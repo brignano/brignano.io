@@ -5,6 +5,7 @@ import {
   SITE_TAGLINE,
   heroMetrics,
 } from "@/lib/constants";
+import { ogImageMetadata } from "@/lib/og-version";
 import { OG_CONTENT_TYPE, OG_SIZE, OgProfilePanel, ogCard } from "@/lib/og-card";
 
 // The home page's share card: the landing-page fold, drawn from the same
@@ -21,6 +22,10 @@ export const dynamic = "force-static";
 export const alt = `${SITE_NAME} — ${SITE_TAGLINE}`;
 export const size = OG_SIZE;
 export const contentType = OG_CONTENT_TYPE;
+
+// Versioned URL per deploy (lib/og-version.ts).
+export const generateImageMetadata = () =>
+  ogImageMetadata({ alt, size, contentType });
 
 export default async function Image() {
   return ogCard({

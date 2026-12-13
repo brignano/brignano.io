@@ -8,7 +8,7 @@
 // happened (see lib/og-card.tsx). So for each page in the build this asserts:
 //
 //   - exactly one og:image and one twitter:image tag, both absolute PNG URLs;
-//   - each points at the page's own route (/notes/x -> /notes/x/opengraph-image),
+//   - each points at the page's own route (/notes/x -> /notes/x/opengraph-image/<deploy id>),
 //     so a new page fails until it gets an opengraph-image.tsx that draws it
 //     from the page's own data, rather than borrowing a parent's card;
 //   - the card was actually rendered into the build.
@@ -71,13 +71,18 @@ for (const file of pages.sort()) {
     }
     const url = new URL(found[0]);
     const want = `${route}/${kind}`;
-    if (url.origin !== ORIGIN || url.pathname !== want) {
+    // The deploy id rides in the path: /notes/x/opengraph-image/<sha>.
+    // Per-note cards (/notes/[slug]) keep the plain path: Next 16 does not
+    // prerender a [slug] card that has generateImageMetadata.
+    const id = url.pathname.startsWith(`${want}/`) ? url.pathname.slice(want.length + 1) : "";
+    const plain = url.pathname === want && route.startsWith("/notes/");
+    if (url.origin !== ORIGIN || !(plain || /^[\w-]+$/.test(id))) {
       failures.push(
-        `${where} is ${url.origin}${url.pathname}; want ${ORIGIN}${want}, the page's own card.`
+        `${where} is ${url.origin}${url.pathname}; want ${ORIGIN}${want}/<deploy id>, the page's own card.`
       );
       continue;
     }
-    const body = join(APP, `${want.slice(1)}.body`);
+    const body = join(APP, plain ? `${want.slice(1)}.body` : `${want.slice(1)}/${id}.body`);
     if (!(await exists(body))) {
       failures.push(`${where}: ${want} was not prerendered (no ${body}).`);
       continue;

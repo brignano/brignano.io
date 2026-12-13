@@ -30,7 +30,7 @@
       ]
     },
     {
-      "source": "/((?:.*/)?(?:opengraph-image|twitter-image))",
+      "source": "/((?:.*/)?(?:opengraph-image|twitter-image)/[^/]+)",
       "headers": [
         {
           "key": "Content-Type",
@@ -38,7 +38,7 @@
         },
         {
           "key": "Cache-Control",
-          "value": "public, max-age=3600, stale-while-revalidate=86400"
+          "value": "public, max-age=31536000, immutable"
         }
       ]
     },
