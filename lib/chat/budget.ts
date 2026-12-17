@@ -48,6 +48,30 @@ async function countInRedis(day: string): Promise<number> {
 }
 
 /**
+ * Writes a timestamp to Redis and reports whether it worked. The daily cron in
+ * vercel.json calls this through /api/chat/health so the free Upstash
+ * database never sits idle long enough to be archived.
+ */
+export async function checkRedis(): Promise<
+  "connected" | "not connected" | "not set up"
+> {
+  if (!REDIS_URL || !REDIS_TOKEN) return "not set up";
+  try {
+    const res = await fetch(`${REDIS_URL}/set/chat:keepalive/${Date.now()}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${REDIS_TOKEN}` },
+      signal: AbortSignal.timeout(REDIS_TIMEOUT_MS),
+      cache: "no-store",
+    });
+    const body = (await res.json()) as { result?: unknown };
+    return res.ok && body.result === "OK" ? "connected" : "not connected";
+  } catch (error) {
+    console.error("chat: Redis health check failed", error);
+    return "not connected";
+  }
+}
+
+/**
  * Counts one chat request against today's budget. Returns false once the
  * day's limit is used up.
  */
