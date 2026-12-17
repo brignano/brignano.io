@@ -115,7 +115,7 @@ The floating chat widget (`components/chat-widget.tsx`) posts to `app/api/chat/r
 
 It needs an `ANTHROPIC_API_KEY` environment variable (set it in the Vercel project settings, or `.env.local` for `npm run dev`). Without one, the widget shows a "not configured" message. Set a monthly spend limit in the Anthropic Console as a backstop; the route also caps message length, conversation length, reply length, and per-IP request rate.
 
-The route also enforces a site-wide daily request budget (`CHAT_DAILY_LIMIT`, default 300). Once it's used up, the widget asks visitors to email instead until the next UTC day. To share the count across all function instances, connect an Upstash Redis store (Vercel Marketplace → Upstash), which sets `KV_REST_API_URL`/`KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN`). Without one, each instance counts on its own.
+The route also enforces a site-wide daily request budget (`CHAT_DAILY_LIMIT`, default 300). Once it's used up, the widget asks visitors to email instead until the next UTC day. To share the count across all function instances, connect an Upstash Redis store (Vercel Marketplace → Upstash), which sets `KV_REST_API_URL`/`KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN`, with or without a custom prefix, or just an Upstash `REDIS_URL`). Without one, each instance counts on its own.
 
 To check the store, open [`/api/chat/health`](https://brignano.io/api/chat/health): it says `"database": "connected"` when the count is shared. A daily Vercel cron (`vercel.json`) calls the same route so the free Upstash database never goes idle long enough to be archived.
 
