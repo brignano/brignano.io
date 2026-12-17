@@ -10,10 +10,36 @@ const REDIS_TIMEOUT_MS = 2000;
 // Keys are per UTC day; keep each one a little past its day, then let it go.
 const KEY_TTL_SECONDS = 2 * 24 * 60 * 60;
 
-const REDIS_URL =
-  process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
-const REDIS_TOKEN =
-  process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
+const { url: REDIS_URL, token: REDIS_TOKEN } = findRedis(process.env);
+
+// Finds the Upstash REST URL and token. The Vercel Marketplace names them
+// UPSTASH_REDIS_REST_* or KV_REST_API_*, sometimes with a custom prefix
+// (e.g. STORAGE_KV_REST_API_URL), and some setups only set REDIS_URL
+// (rediss://default:<token>@<host>.upstash.io:6379), which maps to REST too.
+export function findRedis(env: Record<string, string | undefined>): {
+  url?: string;
+  token?: string;
+} {
+  for (const [key, url] of Object.entries(env)) {
+    const match = key.match(/^(.*?)(UPSTASH_REDIS_REST|KV_REST_API)_URL$/);
+    const token = match && env[`${match[1]}${match[2]}_TOKEN`];
+    if (url && token) return { url, token };
+  }
+  for (const [key, value] of Object.entries(env)) {
+    if (!value || !/(^|_)(REDIS|KV)_URL$/.test(key)) continue;
+    try {
+      const parsed = new URL(value);
+      if (parsed.hostname.endsWith(".upstash.io") && parsed.password)
+        return {
+          url: `https://${parsed.hostname}`,
+          token: decodeURIComponent(parsed.password),
+        };
+    } catch {
+      // not a URL; keep looking
+    }
+  }
+  return {};
+}
 
 let local = { day: "", count: 0 };
 
