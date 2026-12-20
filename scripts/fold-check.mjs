@@ -1,7 +1,9 @@
 // Fold check: screenshots the first screen of every page at phone and desktop
 // width, in both themes, and fails when something is wrong with that first
 // screen — the fixed chat launcher covering a link or button, or the page
-// scrolling sideways. Run against a production server:
+// scrolling sideways. It also checks every project card drawing on the page
+// (components/project-art.tsx): a label that runs out of its drawing or into
+// the edge of the box drawn around it fails. Run against a production server:
 //
 //   npm run build && npm start &
 //   node scripts/fold-check.mjs            # BASE_URL=http://localhost:3000
@@ -40,8 +42,59 @@ const intersects = (a, b) =>
   a.y < b.y + b.height &&
   a.y + a.height > b.y;
 
+// Room, in drawing units (the viewBox is 240 wide), a label must keep on each
+// side inside the box drawn around it. Fonts differ by machine (CI renders
+// wider, Windows falls back for symbols like ⇄), so a label that only just
+// fits on one machine spills on another.
+const ART_LABEL_ROOM = 6;
+
+function checkArt(page, name) {
+  return page.evaluate(
+    ({ name, room }) => {
+      const out = [];
+      for (const svg of document.querySelectorAll("svg.project-art")) {
+        const box = svg.getBoundingClientRect();
+        if (!box.width) continue;
+        const unit = box.width / svg.viewBox.baseVal.width;
+        const rects = [...svg.querySelectorAll("rect")].map((r) =>
+          r.getBoundingClientRect()
+        );
+        for (const text of svg.querySelectorAll("text")) {
+          const t = text.getBoundingClientRect();
+          const label = text.textContent;
+          if (t.left < box.left - 0.5 || t.right > box.right + 0.5) {
+            out.push(
+              `${name}: drawing label "${label}" runs out of its drawing`
+            );
+            continue;
+          }
+          // The smallest box drawn around the label's start is its frame.
+          const x = t.left + 1,
+            y = (t.top + t.bottom) / 2;
+          const frame = rects
+            .filter((r) => r.width > 20 * unit && r.height > 10 * unit)
+            .filter(
+              (r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
+            )
+            .sort((a, b) => a.width * a.height - b.width * b.height)[0];
+          if (!frame) continue;
+          const left = (t.left - frame.left) / unit;
+          const right = (frame.right - t.right) / unit;
+          if (Math.min(left, right) < room) {
+            out.push(
+              `${name}: drawing label "${label}" has ${Math.min(left, right).toFixed(1)} of ${room} units of room in its box`
+            );
+          }
+        }
+      }
+      return out;
+    },
+    { name, room: ART_LABEL_ROOM }
+  );
+}
+
 async function checkPage(page, name, viewport) {
-  const problems = [];
+  const problems = [...(await checkArt(page, name))];
 
   const scrollWidth = await page.evaluate(
     () => document.documentElement.scrollWidth
