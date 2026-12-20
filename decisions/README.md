@@ -17,3 +17,4 @@ not here.
 | [0006](0006-holiday-only-bar.md) | The bar under the header is for holidays only (superseded by 0007) | 2026-11-23 |
 | [0007](0007-holidays-get-a-drawn-scene.md) | Each holiday gets a drawn scene on the home page | 2026-12-20 |
 | [0008](0008-resume-is-one-page-with-a-section-bar.md) | The resume is one page with a section bar, not tabs | 2026-12-20 |
+| [0009](0009-coding-page-layout.md) | /coding puts Languages beside recent GitHub work, and the graph full width | 2026-12-20 |
