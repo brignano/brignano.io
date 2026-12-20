@@ -18,9 +18,10 @@ experience:
       Principal engineer in The Hartford's platform engineering organization. I continue to lead ATLAS, the internal developer platform for 4,000+ engineers, as one centralized experience for developers: the platform, its CLI tooling and desktop application, and the supporting tooling such as platform health.
     highlights:
       - Technical lead on ATLAS, the developer platform behind 4,000+ engineers, 13,000+ repositories, and 95,000+ pipelines
-      - Integrating Terraform and Ansible into the platform
+      - Consolidating build tooling into ATLAS as one unified build platform, including Terraform and Ansible
+      - Lead artifact traceability — artifacts traced through deployments to vulnerabilities, SBOMs, and CBOMs
       - Lead delivery of the CEO-sponsored self-service onboarding initiative — a new machine building in hours
-      - Own the CLI tooling and ATLAS Desktop, now on 2,000+ devices, that bring the platform onto engineers' machines
+      - Own the CLI tooling and ATLAS Desktop (2,000+ devices) that bring the platform to engineers' machines
       - Lead platform health — OpenTelemetry behind live dashboards and a health status page
       - Grow the platform's AI-native layer — MCP servers and a catalog of 140+ vetted skills, servers, and agents
     technologies:
