@@ -45,7 +45,7 @@ const CURRENT_PREVIEW = 3;
 const isPresent = (job: { endDate: string }) =>
   String(job.endDate).toLowerCase() === "present";
 
-// "Senior Staff Software Engineer — Enterprise Platform Engineering" reads as
+// "Principal Software Engineer — Enterprise Platform Engineering" reads as
 // a title plus the team it sits in; on a phone the one long line wrapped to
 // three big lines, so the team goes on a smaller line of its own.
 function splitTitle(title: string): [string, string | undefined] {
@@ -118,9 +118,11 @@ function RoleCard({
       className="role relative"
       /* Print caps bullets off this rank instead of nth-child, so grouping
          can't hand a second group's first role the current role's larger
-         allowance. Mirrors the `index === 0` slice in
+         allowance. Mirrors the `index` caps in
          components/resume-pdf.tsx. */
-      data-role-rank={index === 0 ? "primary" : "secondary"}
+      data-role-rank={
+        index === 0 ? "primary" : index === 1 ? "recent" : "secondary"
+      }
     >
       <span
         aria-hidden="true"
@@ -163,12 +165,16 @@ function RoleCard({
             </ul>
           )}
         </div>
-        <Toggle
-          open={open}
-          controls={bodyId}
-          label={toggleLabel}
-          onClick={onToggle}
-        />
+        {/* A role whose preview already shows every highlight, with no
+            technologies to reveal, has nothing behind the toggle. */}
+        {(total > preview || !!job.technologies?.length) && (
+          <Toggle
+            open={open}
+            controls={bodyId}
+            label={toggleLabel}
+            onClick={onToggle}
+          />
+        )}
       </div>
     </li>
   );
