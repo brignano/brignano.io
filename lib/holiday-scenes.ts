@@ -203,24 +203,26 @@ function kwanzaa(day: number) {
   return s;
 }
 
+/** A firework: rays out from a point, blooming and fading on a loop. */
+function burst(x: number, y: number, rad: number, c: string, d: number) {
+  let b = `<g class="hs-bu" ${delay(d)}>`;
+  for (let a = 0; a < 360; a += 20) {
+    const t = (a * Math.PI) / 180;
+    const x1 = x + Math.cos(t) * rad * 0.35;
+    const y1 = y + Math.sin(t) * rad * 0.35;
+    const x2 = x + Math.cos(t) * rad;
+    const y2 = y + Math.sin(t) * rad;
+    b += `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${c}" stroke-width="2.5" stroke-linecap="round"/><circle cx="${f(x2)}" cy="${f(y2)}" r="2.5" fill="${c}"/>`;
+  }
+  return b + "</g>";
+}
+
 function newYear() {
   const r = seeded(11);
   let s = sky("--mark-violet", 22);
   for (let i = 0; i < 50; i++) {
     s += `<circle class="hs-tw" ${delay(r() * 3)} cx="${f(r() * W)}" cy="${f(r() * 110)}" r="1" fill="${SNOW}" opacity=".7"/>`;
   }
-  const burst = (x: number, y: number, rad: number, c: string, d: number) => {
-    let b = `<g class="hs-bu" ${delay(d)}>`;
-    for (let a = 0; a < 360; a += 20) {
-      const t = (a * Math.PI) / 180;
-      const x1 = x + Math.cos(t) * rad * 0.35;
-      const y1 = y + Math.sin(t) * rad * 0.35;
-      const x2 = x + Math.cos(t) * rad;
-      const y2 = y + Math.sin(t) * rad;
-      b += `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${c}" stroke-width="2.5" stroke-linecap="round"/><circle cx="${f(x2)}" cy="${f(y2)}" r="2.5" fill="${c}"/>`;
-    }
-    return b + "</g>";
-  };
   s +=
     burst(720, 60, 46, "var(--attention)", 0) +
     burst(880, 44, 34, "var(--mark-magenta)", 1.1) +
@@ -500,10 +502,186 @@ function holi() {
   return s;
 }
 
+/** A tulip on a stem, swaying from its base. */
+function tulip(x: number, base: number, h: number, c: string, d: number) {
+  const top = base - h;
+  return (
+    `<g class="hs-hg" style="--d:${d.toFixed(2)}s;--o:100%">` +
+    `<path d="M${x},${base} Q${x + 3},${f(top + h * 0.5)} ${x},${f(top + 10)}" stroke="var(--success)" stroke-width="3" fill="none"/>` +
+    `<path d="M${x},${f(base - h * 0.25)} q-16,-10 -14,-30 q8,14 14,22z" fill="var(--success)"/>` +
+    `<path d="M${x - 9},${f(top + 12)} L${x - 9},${f(top - 2)} L${x - 4},${f(top + 4)} L${x},${f(top - 6)} L${x + 4},${f(top + 4)} L${x + 9},${f(top - 2)} L${x + 9},${f(top + 12)} Q${x},${f(top + 22)} ${x - 9},${f(top + 12)}Z" fill="${c}"/></g>`
+  );
+}
+
+/** A decorated egg standing in the grass. */
+function egg(x: number, base: number, sz: number, c: string, band: string, kind: number) {
+  const cy = base - sz * 0.62;
+  let e = `<g transform="translate(${x},${f(cy)})"><ellipse rx="${f(sz * 0.42)}" ry="${f(sz * 0.6)}" fill="${c}"/>`;
+  const w = sz * 0.42;
+  if (kind === 0) e += `<path d="M${f(-w)},-2 l${f(w / 3)},-6 l${f(w / 3)},6 l${f(w / 3)},-6 l${f(w / 3)},6 l${f(w / 3)},-6 l${f(w / 3)},6" stroke="${band}" stroke-width="2.5" fill="none"/>`;
+  if (kind === 1) e += `<rect x="${f(-w)}" y="-5" width="${f(w * 2)}" height="5" fill="${band}"/><rect x="${f(-w * 0.9)}" y="${f(sz * 0.2)}" width="${f(w * 1.8)}" height="3" fill="${band}"/>`;
+  if (kind === 2) for (const [dx, dy] of [[-0.4, -0.3], [0.3, -0.1], [-0.1, 0.25], [0.35, 0.35], [0, -0.55]]) e += `<circle cx="${f(dx * sz * 0.5)}" cy="${f(dy * sz * 0.5)}" r="${f(sz * 0.06)}" fill="${band}"/>`;
+  return e + "</g>";
+}
+
+function easter() {
+  const r = seeded(4);
+  let s = sky("--mark-teal", 10);
+  s += `<circle cx="1280" cy="40" r="22" fill="var(--attention)"/>`;
+  s += `<path d="M0,168 Q400,150 800,166 T1600,160 V200 H0Z" fill="color-mix(in srgb, var(--success) 40%, var(--bg))"/>`;
+  const petals = ["var(--mark-magenta)", "var(--attention)", "var(--mark-violet)", "var(--danger)", "color-mix(in srgb, var(--mark-magenta) 50%, var(--hs-snow))"];
+  for (let i = 0; i < 26; i++) {
+    const x = 20 + r() * (W - 40);
+    if (x > 690 && x < 910) continue;
+    s += tulip(Math.round(x), 186, 40 + r() * 40, petals[i % petals.length], r() * 3);
+  }
+  const shells = ["var(--mark-teal)", "var(--attention)", "var(--mark-magenta)", "var(--mark-violet)", "var(--action)"];
+  const eggs: [number, number][] = [[720, 34], [760, 44], [805, 38], [848, 46], [890, 32], [470, 30], [1130, 30]];
+  eggs.forEach(([x, sz], i) => (s += egg(x, 190, sz, shells[i % 5], SNOW, i % 3)));
+  for (let x = 0; x < W; x += 6) {
+    const h = 6 + ((x * 37) % 11);
+    s += `<path d="M${x},200 l2,-${h} l2,${h}z" fill="var(--success)"/>`;
+  }
+  return s;
+}
+
+function earthDay() {
+  const r = seeded(22);
+  let s = sky("--mark-teal", 12);
+  // Sun with slow-glowing rays.
+  s += `<g class="hs-gl"><circle cx="300" cy="56" r="40" fill="var(--attention)" opacity=".25"/></g><circle cx="300" cy="56" r="24" fill="var(--attention)"/>`;
+  for (let i = 0; i < 5; i++) {
+    const y = 30 + r() * 60;
+    const x = 500 + i * 230 + r() * 60;
+    s += `<g opacity=".8"><ellipse cx="${f(x)}" cy="${f(y)}" rx="34" ry="11" fill="${SNOW}"/><ellipse cx="${f(x + 16)}" cy="${f(y - 8)}" rx="18" ry="11" fill="${SNOW}"/></g>`;
+  }
+  s += `<path d="M0,164 Q300,140 620,160 T1240,150 T1600,146 V200 H0Z" fill="color-mix(in srgb, var(--success) 45%, var(--bg))"/>`;
+  s += `<path d="M0,184 Q400,166 820,180 T1600,174 V200 H0Z" fill="var(--success)"/>`;
+  // The planet, held in the middle.
+  const cx = 800;
+  const cy = 112;
+  s += `<circle cx="${cx}" cy="${cy}" r="62" fill="var(--action)"/>`;
+  s += `<path d="M${cx - 40},${cy - 40} q22,-8 34,6 q10,14 -6,22 q-14,6 -8,22 q4,14 -12,14 q-14,-4 -16,-22 q-2,-16 -12,-20 q4,-14 20,-22z" fill="var(--success)"/>`;
+  s += `<path d="M${cx + 14},${cy - 6} q18,-14 34,-2 q12,12 2,26 q-8,12 -4,26 q-14,8 -22,-6 q-6,-14 -14,-18 q-6,-14 4,-26z" fill="var(--success)"/>`;
+  s += `<circle cx="${cx}" cy="${cy}" r="62" fill="none" stroke="color-mix(in srgb, var(--action) 60%, var(--hs-snow))" stroke-width="3"/>`;
+  // Leafy trees and sprouts on the hills.
+  const tree2 = (x: number, base: number, h: number) =>
+    `<rect x="${x - 3}" y="${f(base - h * 0.45)}" width="6" height="${f(h * 0.45)}" fill="var(--hs-wood)"/>` +
+    `<circle cx="${x}" cy="${f(base - h * 0.62)}" r="${f(h * 0.3)}" fill="color-mix(in srgb, var(--success) 75%, var(--ink))"/>` +
+    `<circle cx="${f(x - h * 0.18)}" cy="${f(base - h * 0.5)}" r="${f(h * 0.2)}" fill="color-mix(in srgb, var(--success) 75%, var(--ink))"/>` +
+    `<circle cx="${f(x + h * 0.18)}" cy="${f(base - h * 0.5)}" r="${f(h * 0.2)}" fill="color-mix(in srgb, var(--success) 75%, var(--ink))"/>`;
+  for (const [x, b, h] of [[80, 172, 70], [180, 170, 50], [460, 166, 60], [1090, 162, 64], [1190, 160, 46], [1420, 158, 72], [1530, 160, 50]]) s += tree2(x, b, h);
+  for (let i = 0; i < 20; i++) {
+    const x = 40 + r() * (W - 80);
+    s += `<g class="hs-sw" ${delay(r() * 3)}><path d="M${f(x)},192 v-10" stroke="var(--success)" stroke-width="2"/><ellipse cx="${f(x - 4)}" cy="182" rx="5" ry="2.5" fill="var(--success)"/><ellipse cx="${f(x + 4)}" cy="180" rx="5" ry="2.5" fill="var(--success)"/></g>`;
+  }
+  return s;
+}
+
+/** An eight-point star (two overlapping squares), a common motif in Islamic geometric art. */
+const star8 = (x: number, y: number, rad: number, fill: string) =>
+  `<rect x="${f(x - rad * 0.7)}" y="${f(y - rad * 0.7)}" width="${f(rad * 1.4)}" height="${f(rad * 1.4)}" fill="${fill}"/>` +
+  `<rect x="${f(x - rad * 0.7)}" y="${f(y - rad * 0.7)}" width="${f(rad * 1.4)}" height="${f(rad * 1.4)}" fill="${fill}" transform="rotate(45 ${f(x)} ${f(y)})"/>`;
+
+function eidAlAdha() {
+  const r = seeded(31);
+  let s = sky("--mark-violet", 18);
+  for (let i = 0; i < 50; i++) {
+    s += `<circle class="hs-tw" ${delay(r() * 3)} cx="${f(r() * W)}" cy="${f(r() * 120)}" r="${f(0.8 + r() * 1.2)}" fill="${SNOW}" opacity=".8"/>`;
+  }
+  s += crescent(760, 56, 34, "var(--attention)") + star5(792, 44, 8, "var(--attention)");
+  const fan: [number, number, number][] = [[240, 18, 40], [420, 28, 44], [580, 12, 34], [980, 12, 34], [1140, 28, 44], [1320, 18, 40]];
+  fan.forEach(([x, drop, sz], i) => (s += fanous(x, drop, sz, i * 0.55)));
+  // A band of eight-point stars along the bottom, like a tiled border.
+  s += `<rect x="0" y="160" width="${W}" height="40" fill="color-mix(in srgb, var(--mark-violet) 40%, var(--bg))"/>`;
+  for (let x = 20, i = 0; x < W; x += 40, i++) {
+    s += star8(x, 180, 11, i % 2 ? "var(--attention)" : "color-mix(in srgb, var(--success) 70%, var(--bg))");
+    s += `<circle cx="${x}" cy="180" r="3.5" fill="color-mix(in srgb, var(--mark-violet) 40%, var(--bg))"/>`;
+  }
+  s += `<rect x="0" y="158" width="${W}" height="3" fill="var(--attention)"/>`;
+  return s;
+}
+
+const RAINBOW = [
+  "var(--danger)",
+  "color-mix(in srgb, var(--danger) 45%, var(--attention))",
+  "color-mix(in srgb, var(--attention) 75%, var(--hs-snow))",
+  "var(--success)",
+  "var(--action)",
+  "var(--mark-violet)",
+];
+
+function pride() {
+  const r = seeded(6);
+  let s = sky("--mark-violet", 8);
+  // Six stripes flowing across the band like a flag in the wind.
+  RAINBOW.forEach((c, i) => {
+    const y = 38 + i * 22;
+    const m = y + 11;
+    s += `<path d="M-20,${m} C260,${m - 30} 520,${m + 30} 800,${m} S1340,${m - 30} 1620,${m}" stroke="${c}" stroke-width="23" fill="none"/>`;
+  });
+  for (let i = 0; i < 30; i++) {
+    const x = r() * W;
+    const y = r() < 0.5 ? 6 + r() * 22 : 176 + r() * 18;
+    s += `<g class="hs-tw" ${delay(r() * 3)}>${star5(x, y, 3 + r() * 4, "var(--attention)")}</g>`;
+  }
+  return s;
+}
+
+function juneteenth() {
+  const r = seeded(19);
+  // The colours of the Juneteenth flag: blue sky, a red horizon arc, a white star with a burst around it.
+  let s = sky("--action", 16);
+  for (let i = 0; i < 40; i++) {
+    s += `<circle class="hs-tw" ${delay(r() * 3)} cx="${f(r() * W)}" cy="${f(r() * 120)}" r="${f(0.8 + r() * 1.4)}" fill="${SNOW}" opacity=".85"/>`;
+  }
+  s += `<path d="M0,170 Q800,110 1600,170 V200 H0Z" fill="var(--danger)"/>`;
+  const cx = 800;
+  const cy = 92;
+  let nova = "";
+  for (let k = 0; k < 24; k++) {
+    const a = (Math.PI / 12) * k;
+    const rr = k % 2 ? 22 : 42;
+    nova += `${f(cx + Math.cos(a) * rr)},${f(cy + Math.sin(a) * rr)} `;
+  }
+  s += `<g class="hs-gl"><polygon points="${nova}" fill="none" stroke="${SNOW}" stroke-width="3"/></g>`;
+  s += star5(cx, cy, 24, SNOW);
+  for (const [x, d] of [[420, 0.4], [1180, 1.9], [260, 2.8], [1340, 1.1]] as const) s += burst(x, 70, 28, "var(--attention)", d);
+  return s;
+}
+
+function independenceDay() {
+  const r = seeded(7);
+  let s = sky("--action", 20);
+  for (let i = 0; i < 40; i++) {
+    s += `<circle class="hs-tw" ${delay(r() * 3)} cx="${f(r() * W)}" cy="${f(r() * 120)}" r="1" fill="${SNOW}" opacity=".7"/>`;
+  }
+  s +=
+    burst(700, 70, 44, "var(--danger)", 0) +
+    burst(880, 56, 38, SNOW, 1.2) +
+    burst(500, 64, 32, "var(--action)", 2.2) +
+    burst(1100, 72, 40, "var(--danger)", 0.7) +
+    burst(1300, 48, 28, SNOW, 1.8) +
+    burst(300, 50, 30, "var(--danger)", 2.9) +
+    burst(1480, 70, 30, "var(--action)", 0.3) +
+    burst(110, 72, 30, SNOW, 1.5);
+  // Bunting along the top: red, white and blue half-fans.
+  for (let x = 0, i = 0; x < W; x += 80, i++) {
+    const c = ["var(--danger)", SNOW, "var(--action)"][i % 3];
+    s += `<path d="M${x},0 h80 a40,22 0 0,1 -80,0z" fill="${c}"/>`;
+  }
+  // A low treeline at dusk.
+  let tl = "M0,200 ";
+  for (let x = 0; x <= W; x += 40) tl += `L${x},${170 + ((x * 13) % 17)} Q${x + 20},${152 + ((x * 7) % 13)} ${x + 40},${170 + (((x + 40) * 13) % 17)} `;
+  s += `<path d="${tl} L${W},200Z" fill="var(--hs-city)"/>`;
+  return s;
+}
+
 /** Holidays that have a drawn scene. The rest get the line on its own. */
 export const SCENE_IDS = [
   "winter", "hanukkah", "kwanzaa", "new-year", "thanksgiving",
   "lunar-new-year", "valentines", "eid-al-fitr", "pi-day", "st-patricks", "holi",
+  "easter", "earth-day", "eid-al-adha", "pride", "juneteenth", "independence-day",
 ];
 
 /** The scene's SVG markup, or null for a holiday without one. */
@@ -521,6 +699,12 @@ export function sceneMarkup(id: string, step: number): string | null {
     case "pi-day": body = piDay(); break;
     case "st-patricks": body = stPatricks(); break;
     case "holi": body = holi(); break;
+    case "easter": body = easter(); break;
+    case "earth-day": body = earthDay(); break;
+    case "eid-al-adha": body = eidAlAdha(); break;
+    case "pride": body = pride(); break;
+    case "juneteenth": body = juneteenth(); break;
+    case "independence-day": body = independenceDay(); break;
     default: return null;
   }
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${body}</svg>`;
