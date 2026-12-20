@@ -3,7 +3,6 @@ import Link from "next/link";
 import BreadcrumbSchema from "@/components/breadcrumb-schema";
 import { NOTES_LABEL, NOTES_PATH, noteHref } from "@/lib/notes-path";
 import { caseStudies, type CaseStudy } from "@/lib/work";
-import CaretText from "@/components/caret-text";
 
 // One case study at /notes/<slug>. app/notes/[slug]/page.tsx decides whether
 // a slug is a case study or a post.
@@ -60,7 +59,7 @@ export default function CaseStudyArticle({ study }: { study: CaseStudy }) {
             {study.eyebrow}
           </p>
           <h1 className="font-sans text-4xl sm:text-5xl mb-5 leading-[1.05]">
-            <CaretText>{study.title}</CaretText>
+            {study.title}
           </h1>
           <p className="text-lg sm:text-xl text-ink-soft leading-relaxed mb-10">
             {study.lede}

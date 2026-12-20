@@ -4,7 +4,6 @@ import BreadcrumbSchema from "@/components/breadcrumb-schema";
 import NotesList from "@/components/notes-list";
 import { NOTES_LEAD } from "@/lib/constants";
 import { getNotes, NOTES_LABEL, NOTES_PATH } from "@/lib/notes";
-import CaretText from "@/components/caret-text";
 
 const TITLE = `${NOTES_LABEL} — Anthony Brignano`;
 const DESCRIPTION =
@@ -44,7 +43,7 @@ export default async function Notes() {
       <main className="max-w-6xl mx-auto md:px-16 px-6 lg:mt-24 mt-16 pb-12">
         <header className="mb-8 md:mb-10 max-w-3xl">
           <h1 className="font-sans text-4xl sm:text-5xl mb-4">
-            <CaretText>{NOTES_LABEL}</CaretText>
+            {NOTES_LABEL}
           </h1>
           <p className="text-ink-soft text-lg">
             {NOTES_LEAD} Nothing here is stated that

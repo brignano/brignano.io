@@ -7,7 +7,6 @@ import { mdxComponents } from "@/components/mdx";
 import { formatPostDate } from "@/lib/blog";
 import { NOTES_LABEL, NOTES_PATH, noteHref } from "@/lib/notes-path";
 import type { Post } from "@/types/blog";
-import CaretText from "@/components/caret-text";
 
 // One post at /notes/<slug>. app/notes/[slug]/page.tsx decides whether a slug
 // is a case study or a post.
@@ -102,7 +101,7 @@ export default function PostArticle({ post }: { post: Post }) {
               )}
             </p>
             <h1 className="font-sans text-4xl sm:text-5xl mb-5 leading-[1.05]">
-              <CaretText>{post.title}</CaretText>
+              {post.title}
             </h1>
             <p className="text-lg sm:text-xl text-ink-soft leading-relaxed">
               {post.description}
