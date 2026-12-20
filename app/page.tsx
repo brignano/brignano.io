@@ -17,6 +17,7 @@ import { noteHref } from "@/lib/notes-path";
 import { caseStudies } from "@/lib/work";
 import { event } from "@/lib/gtag";
 import ProjectStatus from "@/components/project-status";
+import CaretText from "@/components/caret-text";
 
 const HOME_BREADCRUMBS = [
   {
@@ -71,9 +72,9 @@ export default function Home() {
                 data-aos="fade-up"
                 data-aos-duration={600}
                 data-aos-delay={80}
-                className="caret cursor-blink font-sans text-4xl sm:text-5xl lg:text-6xl mb-3 sm:mb-6 lg:mb-5 leading-[1.05]"
+                className="font-sans text-[2.125rem] sm:text-5xl lg:text-6xl mb-3 sm:mb-6 lg:mb-5 leading-[1.05]"
               >
-                {SITE_TAGLINE}.
+                <CaretText>{`${SITE_TAGLINE}.`}</CaretText>
               </h1>
               <p
                 data-aos="fade-up"

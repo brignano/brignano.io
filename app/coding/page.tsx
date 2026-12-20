@@ -22,6 +22,7 @@ import {
 } from "@/lib/github";
 import { fetchRecentContributions } from "@/lib/contributions";
 import LocalTime from "../../components/local-time";
+import CaretText from "@/components/caret-text";
 
 const CODING_BREADCRUMBS = [
   {
@@ -237,8 +238,8 @@ export default async function Page() {
           <p className="eyebrow">
             Coding
           </p>
-          <h1 className="caret cursor-blink mt-1 font-sans text-4xl sm:text-5xl">
-            {CODING_HEADING}
+          <h1 className="mt-1 font-sans text-4xl sm:text-5xl">
+            <CaretText>{CODING_HEADING}</CaretText>
           </h1>
         </header>
 

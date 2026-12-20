@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
+import CaretText from "@/components/caret-text";
 
 export const metadata: Metadata = {
   title: "Page not found | Anthony Brignano",
@@ -34,8 +35,8 @@ export default function NotFound() {
         <p className="eyebrow mb-3 sm:mb-5">
           404 · Page not found
         </p>
-        <h1 className="caret cursor-blink font-sans text-4xl sm:text-5xl lg:text-6xl mb-3 sm:mb-6 leading-[1.05] max-w-2xl">
-          This trail doesn&apos;t go anywhere.
+        <h1 className="font-sans text-4xl sm:text-5xl lg:text-6xl mb-3 sm:mb-6 leading-[1.05] max-w-2xl">
+          <CaretText>{"This trail doesn't go anywhere."}</CaretText>
         </h1>
         <p className="text-base sm:text-lg text-ink-soft mb-8 max-w-xl leading-relaxed">
           The page you&apos;re looking for has moved, never existed, or the link
