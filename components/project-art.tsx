@@ -31,8 +31,8 @@ const ART: Record<string, ReactNode> = {
       <rect x="34" y="78" width="46" height="18" rx="4" className="a-soft" />
       <rect x="30" y="74" width="54" height="26" rx="7" className="a-mark-stroke" strokeWidth="2.5" />
       <rect x="96" y="70" width="104" height="34" rx="6" className="a-mark" />
-      <text x="104" y="84" className="a-on" style={{ fontSize: 9 }}>Step 2 of 4</text>
-      <text x="104" y="97" className="a-on" style={{ fontSize: 9, fontWeight: 600 }}>Click Save</text>
+      <text x="106" y="84" className="a-on" style={{ fontSize: 9 }}>Step 2 of 4</text>
+      <text x="106" y="97" className="a-on" style={{ fontSize: 9, fontWeight: 600 }}>Click Save</text>
     </>
   ),
   // The model and the real thing side by side; the difference becomes a PR.
