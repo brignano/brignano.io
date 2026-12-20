@@ -408,6 +408,7 @@ html[data-chat-open] #scroll-to-top {
   /* Skills has 9 categories — give it 3 columns (vs the default 2) and tight
      spacing so it doesn't overflow onto a third page. */
   main .skill-list {
+    break-inside: avoid;
     display: grid !important;
     grid-template-columns: repeat(3, 1fr) !important;
     gap: 5pt 14pt !important;
