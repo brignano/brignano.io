@@ -3066,6 +3066,19 @@
   .lede { color: var(--ink-soft); margin: 0; }
   .ctas { display: flex; gap: 12px; flex-wrap: wrap; }
 
+  /* The holiday wash: a static field of cursor blocks in the holiday's colours,
+     behind everything, fading out under the hero. Can't be clicked, focused or
+     read; never moves. */
+  .pg { position: relative; isolation: isolate; }
+  .pg > :not(.wash) { position: relative; z-index: 1; }
+  .wash { position: absolute; inset: 0 0 auto 0; height: 560px; z-index: 0; pointer-events: none; display: none;
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--h) 16%, transparent), transparent 85%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent); mask-image: linear-gradient(to bottom, #000 30%, transparent); }
+  .wash svg { width: 100%; height: 100%; display: block; }
+  .on .wash { display: block; }
+  .site-head { background: transparent; }
+  .moment { background: color-mix(in srgb, var(--card) 92%, transparent); }
+
   /* The holiday moment */
   .moment { display: none; position: relative; border: 1px solid var(--line); border-left: 4px solid var(--h); border-radius: var(--radius-card); background: var(--card); padding: 16px 48px 16px 16px; }
   .moment .eyebrow-line { font-family: var(--mono); font-size: 12px; color: var(--slate); margin: 0 0 10px; }
@@ -3119,10 +3132,10 @@
   <ul>
     <li><b>Its own colour.</b> The logo's cursor in the header, the moment's edge and the full stop on the headline take the holiday's colour (all existing design tokens). That shows on every page, not just home.</li>
     <li><b>Something only that holiday has, counted in cursor blocks.</b> Hanukkah lights one more candle a night. Kwanzaa names the day's principle. Christmas counts down the days. New Year's Eve counts down to midnight where <i>you</i> are.</li>
-    <li><b>A line from you.</b> One sentence in your words per holiday (how you spend it, what you're thankful for). That's what makes it personal. I won't write these for you; dashed boxes mark them.</li>
+    <li><b>The whole page feels it, quietly.</b> A soft wash of the holiday's colours sits behind the header and the top of the page, made of scattered cursor blocks (snow for winter, confetti for New Year's, the kinara's colours for Kwanzaa). It's painted behind everything, so it can't cover text, take clicks or catch keyboard focus, and it never moves. It fades out as the page goes on.</li>
   </ul>
   <p>The × hides it for that holiday only; the next one still shows. Nothing moves except the cursor blinking three times, and that stops under reduced motion.</p>
-  <p>Rejected: bringing back garlands and art around the edges (you turned that down in November as an add-on); a full re-theme of the page per holiday (a lot of art to draw and keep up for 20 holidays).</p>
+  <p>Rejected: garlands and pieces floating over the page (in November they covered text and got in the way of clicks and keyboard focus); a line in your own words per holiday (dropped at your ask); a full re-theme of the page per holiday (a lot of art to draw and keep up for 20 holidays).</p>
 </div>
 
 <div class="wf-pick" role="group" aria-label="Show holiday">
@@ -3142,6 +3155,7 @@
 
 <template id="wf-page">
   <div class="pg">
+    <div class="wash" aria-hidden="true"></div>
     <header class="site-head">
       <svg viewBox="0 0 51.6 24" role="img" aria-label="Anthony Brignano"><path style="fill:var(--ink)" d="M6.38 24Q3.57 24 1.79 22.71Q0 21.42 0 19.11Q0 16.74 1.53 15.46Q3.06 14.170 5.98 13.56L11.53 12.43Q11.53 10.86 10.85 10.06Q10.16 9.25 8.89 9.25Q7.62 9.25 6.91 9.86Q6.21 10.46 6 11.61L0.3 11.41Q0.82 8.3 3.04 6.81Q5.26 5.32 8.89 5.32Q13.08 5.32 15.16 7.22Q17.25 9.11 17.25 12.87V18.53Q17.25 19.34 17.52 19.6Q17.79 19.86 18.29 19.86H18.72V23.6Q18.46 23.69 17.86 23.76Q17.27 23.83 16.7 23.83Q15.690 23.83 14.72 23.48Q13.74 23.14 13.12 22.22Q12.49 21.3 12.49 19.57L12.93 20.01Q12.59 21.22 11.75 22.12Q10.9 23.02 9.56 23.51Q8.22 24 6.38 24ZM7.86 20.26Q8.94 20.26 9.76 19.83Q10.58 19.41 11.06 18.57Q11.53 17.74 11.53 16.51V15.78L8.05 16.58Q7.03 16.81 6.45 17.3Q5.88 17.8 5.88 18.58Q5.88 19.38 6.37 19.82Q6.87 20.26 7.86 20.26ZM29.94 24Q28.06 24 26.71 23.21Q25.36 22.42 24.59 21L24.49 23.6H18.96V0H24.68V8.28Q25.42 6.97 26.77 6.15Q28.11 5.32 29.94 5.32Q32.18 5.32 33.84 6.48Q35.49 7.63 36.4 9.73Q37.3 11.83 37.3 14.66Q37.3 17.48 36.4 19.59Q35.49 21.69 33.84 22.84Q32.18 24 29.94 24ZM28.15 19.77Q29.6 19.77 30.52 18.44Q31.43 17.1 31.43 14.66Q31.43 12.21 30.54 10.88Q29.66 9.55 28.16 9.55Q27.06 9.55 26.27 10.14Q25.48 10.74 25.08 11.88Q24.68 13.02 24.68 14.66Q24.68 16.25 25.08 17.4Q25.48 18.55 26.27 19.16Q27.06 19.77 28.15 19.770Z"/><path class="logo-cursor" style="fill:var(--h, var(--mark-current, var(--attention)))" d="M40.29 5.32h11.3v18.28h-11.3z"/></svg>
       <nav><span>Projects</span><span>Notes</span><span>Coding</span><span>Resume</span></nav>
@@ -3193,15 +3207,17 @@ function nyClock() {
 
 const H = {
   winter: {
+    palette: ['var(--mark-teal)','var(--info)','var(--neutral-300)'],
     color: 'var(--mark-teal)',
     eyebrow: 'Sunday, December 20',
     blocks: B(11, (i) => i <= 5),
     line: '5 days to Christmas.',
     sub: 'A block fills in each morning from the 15th.',
-    me: yours('One line on how you spend the week.'),
+    me: '',
     more: '',
   },
   hanukkah: {
+    palette: ['var(--action)','var(--attention)','var(--neutral-300)'],
     color: 'var(--action)',
     eyebrow: 'Hanukkah · night 3 of 8',
     // 9 branches; the helper (shamash) in the middle is taller and always lit.
@@ -3209,10 +3225,11 @@ const H = {
     blocks: B(9, (i) => i === 4 || i >= 9 - 3, (i) => (i === 4 ? 'tall flame' : i >= 9 - 3 ? 'flame' : '')),
     line: 'Happy Hanukkah. Night 3.',
     sub: 'One more candle tonight, lit from the helper in the middle.',
-    me: yours('Optional: a line of your own, or none.'),
+    me: '',
     more: 'What is Hanukkah? ↗',
   },
   kwanzaa: {
+    palette: ['var(--danger)','var(--ink)','var(--success)'],
     color: 'var(--success)',
     eyebrow: 'Kwanzaa · day 2 of 7',
     // Kinara: 3 red, 1 black, 3 green. Day 1 lights the black; day 2 the red beside it.
@@ -3227,21 +3244,23 @@ const H = {
     more: 'What is Kwanzaa? ↗',
   },
   newyear: {
+    palette: ['var(--mark-violet)','var(--attention)','var(--mark-teal)','var(--mark-magenta)'],
     color: 'var(--mark-violet)',
     eyebrow: 'New Year\'s Eve · your time zone',
     blocks: B(12, (i) => i < 6),
     line: '<span class="clock">6:12:48</span> till 2027.',
     sub: 'Counting down to midnight where you are. At midnight it reads "Welcome to 2027."',
-    me: yours('One thing I want to build in 2027: …'),
+    me: '',
     more: '',
   },
   thanksgiving: {
+    palette: ['var(--danger)','var(--attention)','var(--success)'],
     color: 'var(--danger)',
     eyebrow: 'Thanksgiving · Thursday, November 26',
     blocks: '',
     line: 'Happy Thanksgiving.',
-    sub: 'Three things I\'m thankful for this year:',
-    me: '<ul class="me"><li><span class="wf-note">your words</span> …</li><li><span class="wf-note">your words</span> …</li><li><span class="wf-note">your words</span> …</li></ul>',
+    sub: 'Hope your plate\'s full.',
+    me: '',
     more: '',
   },
 };
@@ -3265,6 +3284,13 @@ function render() {
     pg.querySelector('.line').innerHTML = h.line + '<span class="caret" aria-hidden="true"></span>';
     pg.querySelector('.sub').textContent = h.sub;
     pg.querySelector('.me-slot').innerHTML = h.me;
+    const w = pg.querySelector('.wash');
+    const W = pg.offsetWidth, Hh = 560; let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    const n = Math.round(W / 9);
+    w.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none">${Array.from({ length: n }, () => {
+      const x = rnd() * W, y = rnd() * Hh, sz = 4 + rnd() * 6;
+      return `<rect x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="${(sz * 0.62).toFixed(1)}" height="${sz.toFixed(1)}" rx="1" fill="${h.palette[Math.floor(rnd() * h.palette.length)]}" opacity="${(0.25 + rnd() * 0.3).toFixed(2)}"/>`;
+    }).join('')}</svg>`;
     const more = pg.querySelector('.more');
     more.textContent = h.more; more.style.display = h.more ? '' : 'none';
   }
