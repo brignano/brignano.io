@@ -328,7 +328,7 @@ export const nowBuilding: NowItem[] = [
   },
   {
     label: "Driftwood",
-    detail: "Terraform · CloudFormation · TypeScript",
+    detail: "Terraform · CloudFormation",
     href: "https://www.github.com/brignano/driftwood",
   },
   {
@@ -425,7 +425,7 @@ export const projects: Project[] = [
     description:
       "A free casino helper, with two tools so far. Count cards is a Hi-Lo card counter and trainer for blackjack: tap each card to keep the running and true count, or practise against a dealt shoe. Pot odds knows the price of every call: a desktop pot-odds and equity calculator for Texas Hold'em: enter the pot and the bet, optionally your cards and the board, and it shows the equity you need, the equity you have from 5,000 simulated hands, your outs and the cards that hurt you — then a call-or-fold verdict. Leave it running and it tracks your PokerStars hands from the files PokerStars saves, so after a session you can price-check every call and fold and see how loose or aggressive each player at your tables is. Windows and Mac downloads, nothing to install.",
     blurb: "Free casino tools: pot odds for Texas Hold'em and a card counter for blackjack.",
-    meta: "Web and desktop · for poker and blackjack players",
+    meta: "Web and desktop · for card players",
     tech: ["Python", "Tkinter", "PyInstaller", "JavaScript", "GitHub Actions"],
     status: "live",
     kind: "product",
