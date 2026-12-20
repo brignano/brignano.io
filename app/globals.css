@@ -533,6 +533,7 @@ html[data-holiday-art] .holiday-slot[data-home] { height: calc(13rem + 2px); mar
 /* Gentle motion, only for visitors who haven't asked for less. */
 @media (prefers-reduced-motion: no-preference) {
   .holiday-scene .hs-tw { animation: hs-twinkle 1.6s ease-in-out var(--d, 0s) infinite alternate; }
+  .holiday-scene .hs-gl { animation: hs-glow 4s ease-in-out var(--d, 0s) infinite alternate; }
   .holiday-scene .hs-fl {
     transform-box: fill-box; transform-origin: 50% 100%;
     animation: hs-flicker 1.4s ease-in-out var(--d, 0s) infinite alternate;
@@ -547,6 +548,7 @@ html[data-holiday-art] .holiday-slot[data-home] { height: calc(13rem + 2px); mar
   }
 }
 @keyframes hs-twinkle { 0%, 30% { opacity: 1; } 100% { opacity: 0.12; } }
+@keyframes hs-glow { from { opacity: 1; } to { opacity: 0.5; } }
 @keyframes hs-flicker {
   0% { transform: scale(1, 1); }
   50% { transform: scale(0.9, 1.12) skewX(2deg); }

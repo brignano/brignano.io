@@ -11,7 +11,8 @@
 //
 // Motion is opt-in by class, and globals.css only animates them under
 // `prefers-reduced-motion: no-preference`:
-//   .hs-tw  twinkle (lights, snow, stars)   .hs-fl  candle flame flicker
+//   .hs-tw  twinkle (snow, night stars)     .hs-gl  slow glow (string lights)
+//   .hs-fl  candle flame flicker
 //   .hs-bu  firework burst                  .hs-sw  leaf sway
 // `--d` on an element staggers its start.
 
@@ -34,7 +35,7 @@ const sky = (token: string, pct: number) =>
 
 const BULBS = ["var(--danger)", "var(--attention)", "var(--action)", "var(--mark-magenta)", "var(--hs-snow)"];
 
-/** A pine with a few strings of coloured lights and, on tall ones, a star. */
+/** A pine with rows of coloured lights and, on tall ones, a star. Both hold still. */
 function tree(x: number, base: number, h: number, r: () => number) {
   const w = h * 0.55;
   let p = "";
@@ -53,7 +54,7 @@ function tree(x: number, base: number, h: number, r: () => number) {
     const n = 1 + row;
     for (let i = 0; i < n; i++) {
       const bx = x - half + ((i + 0.5) / n) * half * 2 + (r() - 0.5) * 3;
-      p += `<circle class="hs-tw" ${delay(r() * 2)} cx="${f(bx)}" cy="${f(y)}" r="${f(Math.max(1.8, h * 0.028))}" fill="${BULBS[(row + i) % BULBS.length]}"/>`;
+      p += `<circle cx="${f(bx)}" cy="${f(y)}" r="${f(Math.max(1.8, h * 0.028))}" fill="${BULBS[(row + i) % BULBS.length]}"/>`;
     }
   }
   if (h >= 100) {
@@ -64,7 +65,7 @@ function tree(x: number, base: number, h: number, r: () => number) {
       const rad = k % 2 ? s * 0.45 : s;
       star += `${f(x + Math.cos(a) * rad)},${f(top - 2 + Math.sin(a) * rad)} `;
     }
-    p += `<polygon class="hs-tw" ${delay(r())} points="${star}" fill="var(--attention)"/>`;
+    p += `<polygon points="${star}" fill="var(--attention)"/>`;
   }
   return p;
 }
@@ -96,7 +97,7 @@ function lights(colors: string[]) {
       const c = colors[n % colors.length];
       bulbs +=
         `<rect x="${f(x - 2.5)}" y="${f(y + 1)}" width="5" height="4" fill="var(--ink-soft)"/>` +
-        `<g class="hs-tw" ${delay((n * 0.37) % 2.4)}><circle cx="${f(x)}" cy="${f(y + 9)}" r="9" fill="${c}" opacity=".22"/>` +
+        `<g class="hs-gl" ${delay((n * 0.53) % 4)}><circle cx="${f(x)}" cy="${f(y + 9)}" r="9" fill="${c}" opacity=".22"/>` +
         `<ellipse cx="${f(x)}" cy="${f(y + 9)}" rx="4.5" ry="6.5" fill="${c}"/></g>`;
       n++;
     }
