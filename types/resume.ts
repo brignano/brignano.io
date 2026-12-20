@@ -6,7 +6,6 @@ export interface ResumeData {
   education?: Education[];
   skills?: Skill[];
   certifications?: Certification[];
-  projects?: Project[];
 }
 
 export interface LeadershipRole {
@@ -64,10 +63,3 @@ export interface Certification {
   credentialId?: string;
 }
 
-export interface Project {
-  name: string;
-  description: string;
-  technologies: string[];
-  url?: string;
-  github?: string;
-}
