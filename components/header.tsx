@@ -1,16 +1,11 @@
 "use client";
 
-import { useState, useEffect, useRef, useSyncExternalStore } from "react";
+import { useState, useEffect, useRef } from "react";
 import Logo from "@/components/logo";
 import { usePathname } from "next/navigation";
-import {
-  Bars3Icon,
-  MoonIcon,
-  SunIcon,
-  XMarkIcon,
-} from "@heroicons/react/24/outline";
+import { Bars3Icon, XMarkIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
-import { setTheme } from "@/lib/theme";
+import ThemeMenu from "@/components/theme-menu";
 import { PAGES } from "@/lib/pages";
 
 // Nav is inline from `sm` up. Below that, five words plus the monogram and the
@@ -28,26 +23,7 @@ import { PAGES } from "@/lib/pages";
 const HIDE_AFTER_PX = 80;
 const MIN_DELTA_PX = 6;
 
-// The `dark` class on <html> is the source of truth — an inline script in
-// <head> sets it before paint. Subscribing to it rather than mirroring it into
-// state keeps the toggle in sync with anything else that changes the class, and
-// avoids a setState-in-effect on mount. The server snapshot is light; the class
-// the script picked wins on the first client render after hydration.
-const subscribeToTheme = (onChange: () => void) => {
-  const observer = new MutationObserver(onChange);
-  observer.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["class"],
-  });
-  return () => observer.disconnect();
-};
-
 export default function Header() {
-  const isDarkMode = useSyncExternalStore(
-    subscribeToTheme,
-    () => document.documentElement.classList.contains("dark"),
-    () => false
-  );
   const [animateHeader, setAnimateHeader] = useState(false);
   const [hidden, setHidden] = useState(false);
   // The path the menu was opened on. Navigating changes the path, which closes
@@ -64,18 +40,6 @@ export default function Header() {
   })();
   const menuOpen = menuOpenOn !== null && menuOpenOn === pathname;
   const closeMenu = () => setMenuOpenOn(null);
-
-  const toggleTheme = () => {
-    const newDark = !isDarkMode;
-    // Flipping the class notifies the store above, which re-renders the icon.
-    // `setTheme` moves the three things that must never drift together:
-    // `.dark` (Tailwind's variant), `data-theme` (the design tokens), and
-    // <meta name="theme-color"> (the browser's own chrome and overscroll
-    // gutter). If these drift, the page renders one theme's tokens under
-    // another theme's utilities — or, for the meta tag, inside another theme's
-    // browser chrome.
-    setTheme(newDark);
-  };
 
   useEffect(() => {
     // run header drop animation on mount
@@ -188,17 +152,7 @@ export default function Header() {
           <ul className="flex items-center gap-x-8">{links("inline")}</ul>
         </nav>
         <div className="flex items-center gap-x-2 shrink-0">
-          <button
-            aria-label="Toggle Theme"
-            onClick={() => toggleTheme()}
-            className="btn btn-icon shrink-0 rounded-full bg-card text-ink-soft hover:bg-surface-hover hover:text-interactive-ink"
-          >
-            {isDarkMode ? (
-              <MoonIcon className="size-5 cursor-pointer" />
-            ) : (
-              <SunIcon className="size-5 cursor-pointer" />
-            )}
-          </button>
+          <ThemeMenu />
           <button
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}

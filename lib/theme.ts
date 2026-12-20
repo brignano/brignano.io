@@ -69,13 +69,39 @@ export function resolveTheme(): boolean {
   );
 }
 
-/** Apply a theme and remember it as the visitor's choice. Used by the header
- *  toggle and the `t` keyboard shortcut, so both persist the same way. */
-export function setTheme(dark: boolean): void {
-  applyTheme(dark);
+/** What the visitor picked in the header's theme menu. "system" is stored as
+ *  the absence of a choice, so visitors from before the menu keep theirs. */
+export type ThemeChoice = "light" | "dark" | "system";
+
+/** Fired on window whenever the choice changes, so the menu's icon follows the
+ *  `t` shortcut and the shortcut follows the menu. */
+export const THEME_CHOICE_EVENT = "themechoicechange";
+
+export function getThemeChoice(): ThemeChoice {
   try {
-    localStorage.setItem("theme", dark ? "dark" : "light");
+    const stored = localStorage.theme;
+    if (stored === "light" || stored === "dark") return stored;
+  } catch {
+    /* storage disabled: nothing was remembered */
+  }
+  return "system";
+}
+
+/** Remember a choice and apply it. "system" forgets the stored theme and
+ *  hands the decision back to the OS (and ThemeSync's live listener). */
+export function setThemeChoice(choice: ThemeChoice): void {
+  try {
+    if (choice === "system") localStorage.removeItem("theme");
+    else localStorage.setItem("theme", choice);
   } catch {
     // ignore (e.g. storage disabled)
   }
+  applyTheme(resolveTheme());
+  window.dispatchEvent(new Event(THEME_CHOICE_EVENT));
+}
+
+/** Apply a theme and remember it as the visitor's choice. Used by the `t`
+ *  keyboard shortcut, which flips straight between light and dark. */
+export function setTheme(dark: boolean): void {
+  setThemeChoice(dark ? "dark" : "light");
 }
