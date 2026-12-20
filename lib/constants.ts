@@ -8,8 +8,11 @@ export interface SocialLink {
   icon: ReactNode;
 }
 
-// Brand impression > keyword density in the title (the site ranks #1 on the
-// name already); keywords live in the description (TSD §5.7).
+// Brand impression > keyword density in the title; keywords live in the
+// description (TSD §5.7). The site does NOT reliably rank first for the name:
+// a 2026-12-20 check found LinkedIn, X, ZoomInfo and GitHub ahead of it
+// (brignano.io#429), so name-search signals live in the Person/WebSite
+// JSON-LD in app/layout.tsx and the description below leads with the name.
 // Exported so the generated social card (app/opengraph-image.tsx) renders the
 // same name + tagline as the site — single source of truth, no drift.
 export const SITE_NAME = "Anthony Brignano";
@@ -31,7 +34,7 @@ const SITE_TITLE = "Anthony Brignano — I build platforms engineers ship on";
 // Meta description: kept ~155 chars so Google doesn't truncate (it trims
 // around 150–160 in results).
 const SITE_DESCRIPTION =
-  "I build internal developer platforms for 4,000+ engineers — CI/CD, DevOps intelligence, and AI-native tooling that makes software delivery faster and safer.";
+  "Anthony Brignano builds internal developer platforms for 4,000+ engineers: CI/CD, DevOps intelligence and AI-native tooling for faster, safer delivery.";
 // Social previews show fewer characters than search results (~125 before they
 // truncate on mobile), so the OG/Twitter description is a tighter variant.
 const SITE_OG_DESCRIPTION =
@@ -84,6 +87,15 @@ export const siteMetadata: Metadata = {
     },
   },
 };
+
+// Profiles that are his, for the Person schema's `sameAs` (app/layout.tsx).
+// A superset of the visible icons in socialLinks: adding one here changes no
+// UI. Canonical URLs (no www) so they match what search engines index.
+export const sameAsProfiles = [
+  "https://www.linkedin.com/in/brignano",
+  "https://github.com/brignano",
+  "https://www.npmjs.com/~brignano",
+];
 
 export const socialLinks: SocialLink[] = [
   {
