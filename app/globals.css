@@ -549,6 +549,10 @@ html[data-holiday-art] .holiday-slot[data-home] { height: calc(13rem + 2px); mar
     transform-box: fill-box; transform-origin: center;
     animation: hs-sway 3.2s ease-in-out var(--d, 0s) infinite alternate;
   }
+  .holiday-scene .hs-hg {
+    transform-box: fill-box; transform-origin: 50% var(--o, 0%);
+    animation: hs-hang 3.6s ease-in-out var(--d, 0s) infinite alternate;
+  }
 }
 @keyframes hs-twinkle { 0%, 30% { opacity: 1; } 100% { opacity: 0.12; } }
 @keyframes hs-glow { from { opacity: 1; } to { opacity: 0.5; } }
@@ -564,3 +568,4 @@ html[data-holiday-art] .holiday-slot[data-home] { height: calc(13rem + 2px); mar
   75%, 100% { transform: scale(1.08); opacity: 0; }
 }
 @keyframes hs-sway { from { transform: rotate(-10deg); } to { transform: rotate(10deg); } }
+@keyframes hs-hang { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
