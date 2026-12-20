@@ -3068,7 +3068,8 @@
 
   /* The holiday scene: a drawn band between the header and the page. Static,
      painted (not laid over anything), so it can't cover text or take clicks. */
-  .scene { display: none; height: 120px; overflow: hidden; border-bottom: 1px solid var(--line); }
+  /* Phone: an inset, rounded panel with room above it, so it doesn't sit on the header. */
+  .scene { display: none; height: 128px; overflow: hidden; margin: 16px 24px 0; border: 1px solid var(--line); border-radius: var(--radius-card); }
   .scene svg { width: 100%; height: 100%; display: block; }
   .on .scene { display: block; }
 
@@ -3112,7 +3113,7 @@
     .hero .main { grid-column: 1; display: grid; gap: 20px; }
     .hero .facts { grid-column: 2; grid-row: 1 / span 2; grid-template-columns: 1fr; border-left: 1px solid var(--line); padding-left: 28px; align-self: end; }
     .hero h2 { font-size: 60px; }
-    .scene { height: 200px; }
+    .scene { height: 200px; margin: 0; border-width: 0 0 1px; border-radius: 0; }
     .hero { padding-top: 48px; }
     .moment { padding: 20px 56px 20px 20px; }
     .moment .line { font-size: 28px; }
