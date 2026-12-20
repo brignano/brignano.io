@@ -474,6 +474,10 @@ html[data-chat-open] #scroll-to-top {
   transition: transform var(--sheet-out) var(--sheet-ease);
 }
 .project-sheet.sheet.is-in { transform: none; transition-duration: var(--sheet-in); }
+/* Following a finger: no easing until it lets go. */
+.project-sheet.sheet.is-dragging { transition: none; }
+/* Focus starts on the sheet itself (for screen readers), so it gets no ring. */
+.project-sheet:focus { outline: none; }
 .project-sheet.sheet::backdrop { opacity: 0; transition: opacity var(--sheet-out) linear; }
 .project-sheet.sheet.is-in::backdrop { opacity: 1; transition-duration: var(--sheet-in); }
 @media (max-width: 40rem) {
@@ -495,8 +499,9 @@ html[data-chat-open] #scroll-to-top {
 /* The page stays still behind the sheet: no scrolling, no reflow when the
    scrollbar goes. */
 html:has(.project-sheet[open]) { overflow: hidden; scrollbar-gutter: stable; }
-/* Grab handle on a phone (decorative; ✕, Esc, the backdrop and back close it).
-   Also design#242. */
+/* Grab handle on a phone: drag it (or the header, or the text from its top)
+   down to close. Decorative to assistive tech: ✕, Esc, the backdrop and back
+   also close it. Swipe and handle belong in design#242. */
 .project-sheet-grabber { display: none; }
 .project-sheet-stage {
   display: grid;

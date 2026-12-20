@@ -68,10 +68,13 @@ export default function ProjectSheetProvider({
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog || !project || dialog.open) return;
+    // Focus the sheet itself, not Close: a ring on ✕ the moment it opens reads
+    // as a highlight (Safari shows it even after a tap). Screen readers still
+    // land in the dialog and hear its title; Tab goes on to Close.
+    dialog.setAttribute("autofocus", "");
     dialog.showModal();
-    dialog.scrollTop = 0;
-    // showModal focuses Close; keep the page from scrolling to it.
-    dialog.querySelector<HTMLElement>(".dialog-close")?.focus({ preventScroll: true });
+    dialog.focus({ preventScroll: true });
+    dialog.querySelector(".dialog-body")?.scrollTo(0, 0);
     // Commit the off-screen start, then slide in.
     void dialog.getBoundingClientRect();
     requestAnimationFrame(() => dialog.classList.add("is-in"));
@@ -136,9 +139,79 @@ export default function ProjectSheetProvider({
     // `slug` is read for the comparison above; re-subscribing is cheap.
   }, [projects, slug, slideOut]);
 
+  // Phone: drag the sheet down to close it, like an iOS sheet. A drag starts
+  // on the handle or header, or in the text once it is scrolled to the top;
+  // otherwise the text scrolls as usual. Past 100px, or a quick flick, it
+  // closes; short of that it springs back.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const phone = window.matchMedia("(max-width: 40rem)");
+    let startY = 0;
+    let startT = 0;
+    let dy = 0;
+    let fromTop = false;
+    let dragging = false;
+
+    const onStart = (e: TouchEvent) => {
+      if (!phone.matches || !dialog.open || e.touches.length !== 1) return;
+      const target = e.target as HTMLElement;
+      if (target.closest("a, button")) return;
+      const body = dialog.querySelector<HTMLElement>(".dialog-body");
+      fromTop = !body?.contains(target) || body.scrollTop <= 0;
+      startY = e.touches[0].clientY;
+      startT = e.timeStamp;
+      dy = 0;
+      dragging = false;
+    };
+    const onMove = (e: TouchEvent) => {
+      if (!fromTop || startT === 0) return;
+      dy = e.touches[0].clientY - startY;
+      if (!dragging) {
+        if (dy <= 4) {
+          if (dy < -4) startT = 0; // an upward move is a scroll
+          return;
+        }
+        dragging = true;
+        dialog.classList.add("is-dragging");
+      }
+      e.preventDefault(); // the sheet moves, not the text
+      dialog.style.transform = `translateY(${Math.max(0, dy)}px)`;
+    };
+    const onEnd = (e: TouchEvent) => {
+      const wasDragging = dragging;
+      dragging = false;
+      startT = startT && e.timeStamp - startT;
+      if (!wasDragging) return;
+      dialog.classList.remove("is-dragging");
+      const flick = dy > 30 && dy / Math.max(startT, 1) > 0.5;
+      startT = 0;
+      if (dy > 100 || flick) {
+        // Slide on down from where the finger left it.
+        slideOut();
+        dialog.style.transform = "";
+        if (pushedRef.current && slugInUrl()) window.history.back();
+        else window.history.replaceState(null, "", urlWith(null));
+      } else {
+        dialog.style.transform = ""; // spring back
+      }
+    };
+    dialog.addEventListener("touchstart", onStart, { passive: true });
+    dialog.addEventListener("touchmove", onMove, { passive: false });
+    dialog.addEventListener("touchend", onEnd);
+    dialog.addEventListener("touchcancel", onEnd);
+    return () => {
+      dialog.removeEventListener("touchstart", onStart);
+      dialog.removeEventListener("touchmove", onMove);
+      dialog.removeEventListener("touchend", onEnd);
+      dialog.removeEventListener("touchcancel", onEnd);
+    };
+  }, [slideOut]);
+
   const onClose = () => {
     closingRef.current = false;
-    dialogRef.current?.classList.remove("is-in");
+    dialogRef.current?.classList.remove("is-in", "is-dragging");
+    dialogRef.current?.style.removeProperty("transform");
     // Closed some other way (a second Esc can force it): drop the ?p= step.
     if (slugInUrl()) {
       if (pushedRef.current) window.history.back();
@@ -158,6 +231,7 @@ export default function ProjectSheetProvider({
       <dialog
         ref={dialogRef}
         className="dialog sheet project-sheet"
+        tabIndex={-1}
         aria-labelledby="project-sheet-title"
         data-mark={project?.mark}
         onCancel={(e) => {
