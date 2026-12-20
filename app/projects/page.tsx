@@ -3,7 +3,6 @@ import BreadcrumbSchema from "@/components/breadcrumb-schema";
 import ProjectCard from "@/components/project-card";
 import ProjectSheetProvider from "@/components/project-sheet";
 import { PROJECTS_LEAD, projects } from "@/lib/constants";
-import CaretText from "@/components/caret-text";
 
 const TITLE = "Projects — Anthony Brignano";
 const DESCRIPTION =
@@ -41,7 +40,7 @@ export default function Projects() {
       <main className="max-w-6xl mx-auto md:px-16 px-6 lg:mt-24 mt-16 pb-12">
         <header className="mb-12 md:mb-16 max-w-3xl">
           <h1 className="font-sans text-4xl sm:text-5xl mb-4">
-            <CaretText>Projects</CaretText>
+            Projects
           </h1>
           <p className="text-ink-soft text-lg">
             {PROJECTS_LEAD} Open any one for the details.
