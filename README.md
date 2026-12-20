@@ -219,6 +219,18 @@ Notes about the analytics setup:
 - Page views, including client-side navigations, come from GA4's **enhanced measurement** ("Page changes based on browser history events"), which is on by default for a web data stream. Keep it on; there is no manual pageview code.
 - Custom events show up in GA under Reports → Engagement → Events.
 
+Key events (brignano.io#443). Each name is sent the same way from every page, so it can be marked as a key event in GA4 (Admin → Data display → Events → star the event):
+
+| Event | When | Parameters |
+| --- | --- | --- |
+| `contact_click` | Any `mailto:` link is clicked, or a chat conversation gets its first answer | `method` (`email` or `chat`), `link_location` |
+| `resume_view` | /resume loads | — |
+| `resume_download` | The résumé PDF link is clicked | `link_location` |
+| `project_link_clicked` | A project's link is clicked (home, /projects) | `project`, `link`, `location` |
+| `social_click` | A link to a profile in `socialLinks` is clicked | `network`, `link_location` |
+
+Mail, PDF and social clicks come from one document-level listener, `components/analytics-clicks.tsx`, so new links are covered without extra code. `link_location` is `header`, `footer`, `chat` or `page`. Other outbound links are left to enhanced measurement's `click` event.
+
 To enable Google Analytics:
 
 ```env

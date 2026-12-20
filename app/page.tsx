@@ -191,16 +191,6 @@ export default function Home() {
                       href={link.href}
                       target="_blank"
                       className="flex items-center border-b border-line group"
-                      onClick={() => {
-                        const ctaName = String(link.name)
-                          .toLowerCase()
-                          .replace(/\s+/g, "_");
-                        event("social_link_clicked", {
-                          cta: ctaName,
-                          href: link.href,
-                          transport_type: "beacon",
-                        });
-                      }}
                     >
                       {link.icon} <span className="ml-1">{link.name}</span>
                     </Link>

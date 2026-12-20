@@ -268,13 +268,11 @@ export default function ResumeView({ data }: { data: ResumeData }) {
   const [openRoles, setOpenRoles] = useState<Set<number>>(() => new Set());
   const [openLeads, setOpenLeads] = useState<Set<number>>(() => new Set());
 
-  const handleDownloadPDF = () => {
-    event("pdf_downloaded", {
-      cta: "resume_download",
-      origin: "resume",
-      transport_type: "beacon",
-    });
-  };
+  // A key event in GA4 (brignano.io#443). The PDF link's click is sent by
+  // components/analytics-clicks.tsx as resume_download.
+  useEffect(() => {
+    event("resume_view");
+  }, []);
 
   const handleShare = async () => {
     const url = window?.location.href ?? "/resume";
@@ -419,7 +417,6 @@ export default function ResumeView({ data }: { data: ResumeData }) {
               href="/resume.pdf"
               target="_blank"
               rel="noopener noreferrer"
-              onClick={handleDownloadPDF}
               className="btn btn-primary lg:basis-full"
             >
               View PDF

@@ -286,6 +286,11 @@ export default function ChatWidget() {
         });
       }
       setAnnouncement(reply);
+      // A conversation that got its first answer is a contact, the same key
+      // event as an email link (components/analytics-clicks.tsx, #443).
+      if (history.length === 1) {
+        track("contact_click", { method: "chat", link_location: "chat" });
+      }
     } catch (err) {
       // Keep a partial reply. Otherwise take the unanswered question back out
       // (the server needs the conversation to alternate) so it can be retried.

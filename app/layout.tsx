@@ -10,6 +10,7 @@ import HolidayBand from "@/components/holiday-band";
 import { holidayScript } from "@/lib/holiday-script";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { GA_MEASUREMENT_ID } from "@/lib/gtag";
+import AnalyticsClicks from "@/components/analytics-clicks";
 import { SITE_NAME, sameAsProfiles, siteMetadata } from "@/lib/constants";
 import { THEME_COLORS } from "@/lib/theme";
 import ScrollToTop from "@/components/scroll-to-top";
@@ -186,6 +187,7 @@ export default function RootLayout({
             />
           </>
         )}
+        <AnalyticsClicks />
         <ToastProvider>
           <Header />
           <HolidayBand />
