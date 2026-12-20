@@ -412,7 +412,7 @@ const ResumePDF: React.FC<ResumePDFProps> = ({ data }) => {
                           browser-print rules in globals.css — change both
                           together. */}
                       {job.highlights
-                        .slice(0, index === 0 ? 8 : 4)
+                        .slice(0, index === 0 ? 8 : index === 1 ? 5 : 4)
                         .map((highlight, i) => (
                           <View key={i} style={styles.highlight}>
                             <Text style={styles.bullet}>•</Text>

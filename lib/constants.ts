@@ -17,7 +17,7 @@ export const SITE_TAGLINE = "I build the platforms thousands of engineers ship o
 // The hero eyebrow. Lives here for the same reason the tagline does: the social
 // card reproduces the landing-page fold, and the two drifted apart last time
 // this string only existed inside app/page.tsx.
-export const SITE_ROLE = "Senior Staff Software Engineer · The Hartford";
+export const SITE_ROLE = "Principal Software Engineer · The Hartford";
 // The lead line of /projects and /notes. Here rather than inline in the pages
 // because each page's share card (opengraph-image.tsx) draws the same line.
 export const PROJECTS_LEAD = "Things I build on my own time.";
