@@ -1,6 +1,6 @@
 personalInfo:
   name: Anthony Brignano
-  title: Principal Software Engineer — Enterprise Platform Engineering
+  title: Senior Staff Software Engineer — Enterprise Platform Engineering
   email: hi@brignano.io
   location: Connecticut, USA
   website: https://brignano.io
@@ -10,7 +10,7 @@ summary: |
   Platform engineering leader who treats developer experience as a product. I'm the technical lead on ATLAS, The Hartford's internal developer platform for 4,000+ engineers, and led the company's move of 10,000+ repositories to GitHub Enterprise Cloud with zero downtime. Ten years across support, reliability, full-stack, data, quality, and platform roles mean I design for the engineers a platform serves.
 experience:
   - company: The Hartford
-    position: Principal Software Engineer — Enterprise Platform Engineering
+    position: Senior Staff Software Engineer — Enterprise Platform Engineering
     location: Hartford, CT
     startDate: 2023
     endDate: Present
