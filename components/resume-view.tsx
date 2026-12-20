@@ -9,6 +9,7 @@ import BreadcrumbSchema from "@/components/breadcrumb-schema";
 import { useToast } from "@/components/toast-provider";
 import { event } from "@/lib/gtag";
 import { featuredProjects } from "@/lib/constants";
+import CaretText from "@/components/caret-text";
 
 // The PDF is generated at build time by app/resume.pdf/route.ts; the hero's
 // View PDF button opens /resume.pdf in a new tab, in the browser's viewer.
@@ -386,8 +387,8 @@ export default function ResumeView({ data }: { data: ResumeData }) {
           <p className="font-mono text-xs uppercase tracking-[0.1em] text-slate">
             Resume
           </p>
-          <h1 className="caret cursor-blink font-sans text-[34px] lg:text-[40px] leading-[1.1]">
-            {personalInfo.name}
+          <h1 className="font-sans text-[34px] lg:text-[40px] leading-[1.1]">
+            <CaretText>{personalInfo.name}</CaretText>
           </h1>
           <p className="resume-role text-lg font-semibold leading-snug">
             {title}
