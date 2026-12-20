@@ -677,11 +677,144 @@ function independenceDay() {
   return s;
 }
 
-/** Holidays that have a drawn scene. The rest get the line on its own. */
+/** A carved pumpkin with a softly glowing face. */
+function jackOLantern(x: number, base: number, sz: number, d: number) {
+  const cy = base - sz * 0.5;
+  const glow = "color-mix(in srgb, var(--attention) 55%, var(--hs-snow))";
+  return (
+    `<ellipse cx="${f(x - sz * 0.3)}" cy="${f(cy)}" rx="${f(sz * 0.42)}" ry="${f(sz * 0.5)}" fill="color-mix(in srgb, var(--attention) 70%, var(--danger))"/>` +
+    `<ellipse cx="${f(x + sz * 0.3)}" cy="${f(cy)}" rx="${f(sz * 0.42)}" ry="${f(sz * 0.5)}" fill="color-mix(in srgb, var(--attention) 70%, var(--danger))"/>` +
+    `<ellipse cx="${x}" cy="${f(cy)}" rx="${f(sz * 0.5)}" ry="${f(sz * 0.52)}" fill="var(--attention)"/>` +
+    `<rect x="${f(x - 3)}" y="${f(cy - sz * 0.66)}" width="6" height="${f(sz * 0.18)}" fill="var(--success)"/>` +
+    `<g class="hs-gl" ${delay(d)}>` +
+    `<path d="M${f(x - sz * 0.32)},${f(cy - sz * 0.08)} l${f(sz * 0.12)},${f(-sz * 0.18)} l${f(sz * 0.12)},${f(sz * 0.18)}z" fill="${glow}"/>` +
+    `<path d="M${f(x + sz * 0.08)},${f(cy - sz * 0.08)} l${f(sz * 0.12)},${f(-sz * 0.18)} l${f(sz * 0.12)},${f(sz * 0.18)}z" fill="${glow}"/>` +
+    `<path d="M${f(x - sz * 0.32)},${f(cy + sz * 0.1)} Q${x},${f(cy + sz * 0.42)} ${f(x + sz * 0.32)},${f(cy + sz * 0.1)} l${f(-sz * 0.1)},${f(sz * 0.08)} l${f(-sz * 0.08)},${f(-sz * 0.06)} l${f(-sz * 0.14)},${f(sz * 0.08)} l${f(-sz * 0.14)},${f(-sz * 0.08)} l${f(-sz * 0.08)},${f(sz * 0.06)}z" fill="${glow}"/></g>`
+  );
+}
+
+function halloween() {
+  const r = seeded(13);
+  let s = sky("--mark-violet", 20);
+  for (let i = 0; i < 40; i++) {
+    s += `<circle class="hs-tw" ${delay(r() * 3)} cx="${f(r() * W)}" cy="${f(r() * 110)}" r="1" fill="${SNOW}" opacity=".7"/>`;
+  }
+  s += `<circle cx="1040" cy="58" r="34" fill="color-mix(in srgb, var(--attention) 35%, var(--hs-snow))"/>`;
+  const ink = "var(--hs-city)";
+  // Bare, twisty trees at the edges.
+  const bare = (x: number, dir: number) =>
+    `<path d="M${x},200 C${x + dir * 6},150 ${x - dir * 8},120 ${x + dir * 4},80 M${x + dir * 2},120 Q${x + dir * 30},100 ${x + dir * 52},104 M${x - dir * 2},100 Q${x - dir * 26},84 ${x - dir * 40},62 M${x + dir * 3},88 Q${x + dir * 22},66 ${x + dir * 30},46" stroke="${ink}" stroke-width="7" fill="none" stroke-linecap="round"/>`;
+  s += bare(160, 1) + bare(420, -1) + bare(1240, 1) + bare(1480, -1);
+  s += `<path d="M0,184 Q400,170 800,182 T1600,178 V200 H0Z" fill="${ink}"/>`;
+  // Bats, flapping in place.
+  const bat = (x: number, y: number, sz: number, d: number) =>
+    `<g transform="translate(${f(x)},${f(y)}) scale(${f(sz / 20)})"><path class="hs-sw" ${delay(d)} d="M0,0 q-6,-8 -14,-6 q-4,0 -6,4 q4,-1 6,2 q3,-3 6,0 q3,-3 6,2 q2,-2 2,-2 q0,0 2,2 q3,-5 6,-2 q3,-3 6,0 q2,-3 6,-2 q-2,-4 -6,-4 q-8,-2 -14,6z" fill="${ink}"/></g>`;
+  s += bat(600, 40, 34, 0) + bat(700, 70, 26, 1.1) + bat(900, 36, 30, 2) + bat(1150, 96, 24, 0.6) + bat(300, 54, 24, 1.6);
+  s += jackOLantern(740, 190, 44, 0) + jackOLantern(812, 190, 34, 1.4) + jackOLantern(870, 190, 26, 2.6) + jackOLantern(260, 188, 26, 0.8) + jackOLantern(1360, 188, 30, 2);
+  return s;
+}
+
+/** A string of cut-paper flags (papel picado) hung across the top. */
+function papelPicado(y: number, colors: string[]) {
+  let p = `<path d="M0,${y} Q400,${y + 14} 800,${y} T1600,${y}" stroke="var(--ink-soft)" stroke-width="1.2" fill="none"/>`;
+  let i = 0;
+  for (let x = 10; x < W; x += 58, i++) {
+    const c = colors[i % colors.length];
+    const yy = y + 4 + Math.sin((x / W) * Math.PI * 2) * 4;
+    p += `<g class="hs-hg" ${delay((i * 0.37) % 3.6)}><path d="M${x},${f(yy)} h44 v34 l-5.5,6 l-5.5,-6 l-5.5,6 l-5.5,-6 l-5.5,6 l-5.5,-6 l-5.5,6 l-5.5,-6z" fill="${c}"/>`;
+    p += `<circle cx="${x + 22}" cy="${f(yy + 16)}" r="6" fill="color-mix(in srgb, var(--mark-magenta) 10%, var(--bg))"/>`;
+    for (const [dx, dy] of [[10, 8], [34, 8], [10, 26], [34, 26]]) p += `<rect x="${x + dx - 2.5}" y="${f(yy + dy - 2.5)}" width="5" height="5" transform="rotate(45 ${x + dx} ${f(yy + dy)})" fill="color-mix(in srgb, var(--mark-magenta) 10%, var(--bg))"/>`;
+    p += "</g>";
+  }
+  return p;
+}
+
+/** A marigold (cempasúchil): ruffled rings of petals. */
+function marigold(x: number, y: number, rad: number) {
+  let m = "";
+  const rings: [number, string][] = [[1, "color-mix(in srgb, var(--attention) 70%, var(--danger))"], [0.7, "var(--attention)"], [0.4, "color-mix(in srgb, var(--attention) 60%, var(--hs-snow))"]];
+  for (const [k, c] of rings) {
+    for (let a = 0; a < 360; a += 40) {
+      const t = (a * Math.PI) / 180;
+      m += `<circle cx="${f(x + Math.cos(t) * rad * k * 0.55)}" cy="${f(y + Math.sin(t) * rad * k * 0.55)}" r="${f(rad * k * 0.5)}" fill="${c}"/>`;
+    }
+  }
+  return m;
+}
+
+function diaDeMuertos() {
+  const r = seeded(29);
+  let s = sky("--mark-magenta", 10);
+  s += papelPicado(4, ["var(--mark-magenta)", "var(--attention)", "var(--mark-teal)", "var(--mark-violet)", "var(--action)", "var(--success)"]);
+  s += `<path d="M0,178 Q400,166 800,176 T1600,172 V200 H0Z" fill="color-mix(in srgb, var(--attention) 30%, var(--bg))"/>`;
+  // Candles in the middle, marigolds all along the ground.
+  const candle = (x: number, h: number, d: number) =>
+    `<rect x="${x - 7}" y="${190 - h}" width="14" height="${h}" rx="2" fill="${SNOW}" stroke="var(--line-strong)" stroke-width="1"/>` + flame(x, 190 - h - 7, d);
+  s += candle(740, 46, 0) + candle(770, 62, 0.4) + candle(830, 56, 0.8) + candle(860, 40, 1.2);
+  for (let i = 0; i < 40; i++) {
+    const x = r() * W;
+    if (x > 720 && x < 880) continue;
+    s += marigold(x, 178 + r() * 16, 10 + r() * 8);
+  }
+  s += marigold(800, 182, 18);
+  return s;
+}
+
+/** A clay oil lamp (diya) with its flame. */
+function diya(x: number, y: number, d: number) {
+  return (
+    `<path d="M${x - 18},${y} Q${x},${y + 18} ${x + 18},${y} Q${x + 22},${y - 4} ${x + 26},${y - 6} Q${x + 10},${y - 2} ${x},${y - 2} Q${x - 10},${y - 2} ${x - 18},${y}Z" fill="color-mix(in srgb, var(--danger) 70%, var(--hs-wood))"/>` +
+    `<path d="M${x - 16},${y + 2} Q${x},${y + 14} ${x + 16},${y + 2}" stroke="var(--attention)" stroke-width="2" fill="none"/>` +
+    flame(x + 20, y - 12, d)
+  );
+}
+
+/** A round rangoli: rings of petals in bright colours. */
+function rangoli(x: number, y: number) {
+  const cols = ["var(--mark-magenta)", "var(--attention)", "var(--mark-teal)", "var(--mark-violet)", "var(--danger)"];
+  let g = `<g transform="translate(${x},${y}) scale(1,0.38)">`;
+  [64, 48, 32, 18].forEach((rad, k) => {
+    g += `<circle r="${rad}" fill="${cols[k]}"/>`;
+    const n = 8 + k * 2;
+    for (let i = 0; i < n; i++) {
+      const t = (i / n) * Math.PI * 2;
+      g += `<ellipse cx="${f(Math.cos(t) * rad)}" cy="${f(Math.sin(t) * rad)}" rx="7" ry="7" fill="${cols[(k + 2) % cols.length]}"/>`;
+    }
+  });
+  return g + `<circle r="7" fill="var(--hs-snow)"/></g>`;
+}
+
+function diwali() {
+  const r = seeded(37);
+  let s = sky("--mark-violet", 22);
+  for (let i = 0; i < 50; i++) {
+    s += `<circle class="hs-tw" ${delay(r() * 3)} cx="${f(r() * W)}" cy="${f(r() * 120)}" r="${f(0.8 + r() * 1.2)}" fill="${SNOW}" opacity=".8"/>`;
+  }
+  s += lights(["var(--attention)", "color-mix(in srgb, var(--attention) 50%, var(--hs-snow))", "var(--attention)", "var(--danger)"]);
+  // Star lanterns (akash kandil) hanging from the top.
+  const kandil = (x: number, drop: number, sz: number, c: string, d: number) => {
+    let k = `<g class="hs-hg" ${delay(d)}><line x1="${x}" y1="0" x2="${x}" y2="${f(drop)}" stroke="var(--attention)" stroke-width="1.5"/>`;
+    k += star5(x, drop + sz, sz, c) + `<circle cx="${x}" cy="${f(drop + sz)}" r="${f(sz * 0.3)}" fill="var(--attention)"/>`;
+    for (let t = -1; t <= 1; t++) k += `<line x1="${f(x + t * 3)}" y1="${f(drop + sz * 1.8)}" x2="${f(x + t * 4)}" y2="${f(drop + sz * 2.6)}" stroke="${c}" stroke-width="1.6"/>`;
+    return k + "</g>";
+  };
+  s += kandil(430, 30, 20, "var(--mark-magenta)", 0) + kandil(1170, 30, 20, "var(--danger)", 1.2) + kandil(240, 50, 16, "var(--success)", 2.2) + kandil(1380, 50, 16, "var(--mark-teal)", 0.6);
+  s += `<rect x="0" y="176" width="${W}" height="24" fill="color-mix(in srgb, var(--mark-violet) 30%, var(--bg))"/>`;
+  s += rangoli(800, 178);
+  for (let i = 0; i < 18; i++) {
+    const x = 60 + i * 86 + (r() - 0.5) * 10;
+    if (x > 690 && x < 910) continue;
+    s += diya(x, 186, (i * 0.31) % 1.4);
+  }
+  return s;
+}
+
+/** Holidays that have a drawn scene. Every holiday in lib/holidays.ts has one. */
 export const SCENE_IDS = [
   "winter", "hanukkah", "kwanzaa", "new-year", "thanksgiving",
   "lunar-new-year", "valentines", "eid-al-fitr", "pi-day", "st-patricks", "holi",
   "easter", "earth-day", "eid-al-adha", "pride", "juneteenth", "independence-day",
+  "halloween", "dia-de-muertos", "diwali",
 ];
 
 /** The scene's SVG markup, or null for a holiday without one. */
@@ -705,6 +838,9 @@ export function sceneMarkup(id: string, step: number): string | null {
     case "pride": body = pride(); break;
     case "juneteenth": body = juneteenth(); break;
     case "independence-day": body = independenceDay(); break;
+    case "halloween": body = halloween(); break;
+    case "dia-de-muertos": body = diaDeMuertos(); break;
+    case "diwali": body = diwali(); break;
     default: return null;
   }
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${body}</svg>`;
