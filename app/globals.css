@@ -231,6 +231,22 @@ html[data-chat-open] #scroll-to-top {
   display: none;
 }
 
+/* Phones: the floating chat and back-to-top buttons leave with the header
+   while you scroll down to read, and come back with it on scroll up, so they
+   never sit on a stat or a heading (#420). `visibility` takes them out of the
+   tab order while they're away. */
+@media (max-width: 47.99rem) {
+  html[data-reading] #chat-toggle,
+  html[data-reading] #scroll-to-top {
+    transform: translateY(calc(100% + 1.5rem));
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (max-width: 47.99rem) and (prefers-reduced-motion: reduce) {
+  #chat-toggle, #scroll-to-top { transition: none; }
+}
+
 /* Headings are ink, not the body grey they used to inherit: the page's
    loudest line should be its darkest. A utility on a heading still wins. */
 @layer base {
@@ -559,9 +575,11 @@ html[data-holiday="diwali"] { --holiday-mark: var(--attention); }
 
 /* The slot keeps the page's usual top space (it used to hold the holiday
    bar, ADR-0006). On the home page with a holiday on, it takes the band's
-   height before first paint, so the band filling in never moves the page. */
+   height before first paint, so the band filling in never moves the page.
+   Only the home page gets the deep desktop gap: on inner pages it read as an
+   empty band above the title (#420), so they keep the phone spacing. */
 .holiday-slot { position: relative; height: 2.3125rem; margin-bottom: 2.5rem; }
-@media (min-width: 64rem) { .holiday-slot { margin-bottom: 7rem; } }
+@media (min-width: 64rem) { .holiday-slot[data-home] { margin-bottom: 7rem; } }
 
 .holiday-band {
   --hs-snow: light-dark(var(--neutral-0), var(--neutral-800));

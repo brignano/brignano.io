@@ -39,7 +39,7 @@ export default function CaseStudyArticle({ study }: { study: CaseStudy }) {
           },
         ]}
       />
-      <main className="max-w-7xl mx-auto md:px-16 px-6 lg:mt-24 mt-16 pb-12">
+      <main className="max-w-7xl mx-auto md:px-16 px-6 mt-16 pb-12">
         <article className="max-w-3xl">
           <nav aria-label="Breadcrumb" className="mb-6 text-sm">
             <ol className="flex items-center gap-2 font-mono text-slate">
