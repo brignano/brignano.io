@@ -1,4 +1,4 @@
-# ADR-0008: /coding puts Languages beside recent GitHub work, and the graph full width
+# ADR-0009: /coding puts Languages beside recent GitHub work, and the graph full width
 
 **Status:** accepted · 2026-12-20 · issue #418 · wireframe
 [coding-rework.html](../proposals/wireframes/coding-rework.html) ·

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronDownIcon, ShareIcon } from "@heroicons/react/24/outline";
 import type { Experience, ResumeData } from "@/types/resume";
 import { groupExperienceByCompany } from "@/lib/experience";
@@ -15,8 +15,8 @@ import { featuredProjects } from "@/lib/constants";
 //
 // Layout (proposals/wireframes/resume-digest.html): the same content as the
 // PDF, ordered so it reads before you open anything. One primary action, the
-// summary as the opening paragraph, each role saying what it was while
-// closed, and the long lists (skills, leadership, education, projects) as
+// summary as the opening paragraph, the current role open and each older
+// role one row you tap to open (brignano.io#417), and the long lists (skills, leadership, education, projects) as
 // tight rows instead of stacks of cards. On desktop the name, the actions and
 // an "on this page" list stay pinned on the left.
 
@@ -31,12 +31,14 @@ const RESUME_BREADCRUMBS = [
   },
 ];
 
+// `short` is the phone bar's label: all four fit across 390px, so the bar
+// never scrolls sideways (brignano.io#417). Projects is one line, so it sits
+// under Education rather than having a stop of its own.
 const SECTIONS = [
-  { id: "experience", label: "Experience" },
-  { id: "leadership", label: "Leadership & community" },
-  { id: "skills", label: "Skills" },
-  { id: "education", label: "Education" },
-  { id: "projects", label: "Projects" },
+  { id: "experience", label: "Experience", short: "Experience" },
+  { id: "leadership", label: "Leadership & community", short: "Leadership" },
+  { id: "skills", label: "Skills", short: "Skills" },
+  { id: "education", label: "Education & projects", short: "Education" },
 ] as const;
 
 // How many highlights the current role shows before "Show all". Older roles
@@ -108,11 +110,90 @@ function RoleCard({
 }) {
   const current = isPresent(job);
   const [title, team] = splitTitle(job.position);
-  const preview = current ? CURRENT_PREVIEW : 0;
-  const total = job.highlights.length;
   const bodyId = `role-${index}`;
-  const toggleLabel =
-    preview > 0 ? `Show all ${total} highlights` : `Show ${total} highlights`;
+
+  // Older roles are one row each until tapped: the title, then the years and
+  // team on one line. The whole row is the button (brignano.io#417). Print
+  // keeps the card's own date, title and team lines, so paper is unchanged.
+  if (!current) {
+    return (
+      <li
+        className="role relative"
+        data-role-rank={index === 0 ? "primary" : "secondary"}
+      >
+        <span
+          aria-hidden="true"
+          data-print-hide
+          className="absolute -left-[22px] top-[18px] h-[11px] w-[11px] rounded-full border-2 border-line-strong bg-bg"
+        />
+        <div className="role-card border-b border-line py-3 flex flex-col gap-0.5 print:gap-1">
+          <div className="hidden print:block">
+            <DateRange start={job.startDate} end={job.endDate} />
+          </div>
+          {/* Only the header is the button's hit area, so an open role's
+              text can still be selected and doesn't close on a tap. */}
+          <div className="relative flex flex-col gap-0.5 print:gap-1">
+            <h4 className="text-base font-semibold leading-snug">
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={bodyId}
+                onClick={onToggle}
+                className="group w-full flex items-start justify-between gap-3 text-left cursor-pointer rounded-sm after:absolute after:inset-0 after:content-[''] print:after:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-interactive-ink"
+              >
+                {title}
+                <ChevronDownIcon
+                  data-print-hide
+                  className={`mt-0.5 h-4 w-4 shrink-0 text-slate transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+            </h4>
+            <p data-print-hide className="text-sm text-slate">
+              {[`${String(job.startDate)} – ${String(job.endDate)}`, team]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          </div>
+          {team && (
+            <p className="hidden print:block text-sm text-ink-soft">{team}</p>
+          )}
+          <div id={bodyId} className={open ? "" : "hidden print:block"}>
+            {job.summary && (
+              <p className="role-summary mt-1.5 text-[14.5px] leading-relaxed text-ink-soft">
+                {job.summary}
+              </p>
+            )}
+            <div className="exp-body">
+              <ul className="mt-1.5 list-disc pl-[18px] space-y-1.5 text-[14.5px] leading-relaxed text-ink-soft marker:text-slate">
+                {job.highlights.map((highlight, i) => (
+                  <li key={i}>{highlight}</li>
+                ))}
+              </ul>
+              {open && job.technologies && (
+                <ul className="job-tech mt-3 flex flex-wrap gap-1.5">
+                  {job.technologies.map((tech, i) => (
+                    <li
+                      key={i}
+                      className="text-xs px-2 py-0.5 bg-surface-active text-ink-soft rounded-sm"
+                    >
+                      {tech}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </div>
+      </li>
+    );
+  }
+
+  const preview = CURRENT_PREVIEW;
+  const total = job.highlights.length;
+  // A role whose preview already shows every highlight, with no technologies
+  // to reveal, has nothing behind the toggle.
+  const hasMore = total > preview || !!job.technologies?.length;
 
   return (
     <li
@@ -126,23 +207,12 @@ function RoleCard({
       <span
         aria-hidden="true"
         data-print-hide
-        className={`absolute -left-[22px] top-[19px] h-[11px] w-[11px] rounded-full border-2 ${
-          current
-            ? "border-interactive-ink bg-interactive-ink"
-            : "border-line-strong bg-bg"
-        }`}
+        className="absolute -left-[22px] top-[19px] h-[11px] w-[11px] rounded-full border-2 border-interactive-ink bg-interactive-ink"
       />
       <div className="role-card bg-card border border-line rounded-lg px-4 py-3.5 sm:px-6 sm:py-5 flex flex-col gap-1">
         <DateRange start={job.startDate} end={job.endDate} />
         <h4 className="text-[17px] font-semibold leading-snug">{title}</h4>
         {team && <p className="text-sm text-ink-soft">{team}</p>}
-        {/* Closed, an older role still says what it was; printed, the
-            bullets carry that, so the line is screen-only (globals.css). */}
-        {job.summary && !current && (
-          <p className="role-summary mt-1 text-[14.5px] leading-relaxed text-ink-soft">
-            {job.summary}
-          </p>
-        )}
         <div id={bodyId} className="exp-body">
           <ul className="mt-1.5 list-disc pl-[18px] space-y-1.5 text-[14.5px] leading-relaxed text-ink-soft marker:text-slate">
             {job.highlights.map((highlight, i) => (
@@ -164,13 +234,11 @@ function RoleCard({
             </ul>
           )}
         </div>
-        {/* A role whose preview already shows every highlight, with no
-            technologies to reveal, has nothing behind the toggle. */}
-        {(total > preview || !!job.technologies?.length) && (
+        {hasMore && (
           <Toggle
             open={open}
             controls={bodyId}
-            label={toggleLabel}
+            label={`Show all ${total} highlights`}
             onClick={onToggle}
           />
         )}
@@ -262,14 +330,12 @@ export default function ResumeView({ data }: { data: ResumeData }) {
     experience: !!experience?.length,
     leadership: !!leadership?.length,
     skills: !!skills?.length,
-    education: !!education?.length,
-    projects: !!projects?.length,
+    education: !!education?.length || !!projects?.length,
   };
+  const shownSections = SECTIONS.filter((x) => sectionShown[x.id]);
 
-  // "On this page" on a phone: a sticky bar of section chips under the header.
-  // The current section is highlighted and the bar scrolls sideways to keep it
-  // in view, so you can change sections from anywhere on the page.
-  const chipBar = useRef<HTMLDivElement>(null);
+  // "On this page": the phone's sticky section bar and the desktop sidebar
+  // list both mark the section you're reading.
   const [current, setCurrent] = useState<string | null>(null);
 
   useEffect(() => {
@@ -286,18 +352,21 @@ export default function ResumeView({ data }: { data: ResumeData }) {
       { rootMargin: "-20% 0px -70% 0px" }
     );
     els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
+    // The last section is too short to reach the upper third, so the bottom
+    // of the page counts as being in it.
+    const onScroll = () => {
+      const doc = document.documentElement;
+      if (window.innerHeight + window.scrollY >= doc.scrollHeight - 4) {
+        const last = els[els.length - 1];
+        if (last) setCurrent(last.id);
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      io.disconnect();
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
-
-  useEffect(() => {
-    const bar = chipBar.current;
-    const chip = bar?.querySelector<HTMLElement>('[aria-current="location"]');
-    if (!bar || !chip) return;
-    bar.scrollTo({
-      left: chip.offsetLeft - (bar.clientWidth - chip.clientWidth) / 2,
-      behavior: "smooth",
-    });
-  }, [current]);
 
   // Secondary actions: round icon buttons on a phone, where four labelled
   // buttons wrapped GitHub onto a line of its own; quiet text links beside
@@ -397,11 +466,16 @@ export default function ResumeView({ data }: { data: ResumeData }) {
             <p className="font-mono text-xs uppercase tracking-[0.08em] text-slate mb-1">
               On this page
             </p>
-            {SECTIONS.filter((s) => sectionShown[s.id]).map((s) => (
+            {shownSections.map((s) => (
               <a
                 key={s.id}
                 href={`#${s.id}`}
-                className="py-1 text-sm text-ink-soft hover:text-ink transition-colors"
+                aria-current={s.id === current ? "location" : undefined}
+                className={`-ml-px border-l-2 py-1 pl-3 text-sm transition-colors ${
+                  s.id === current
+                    ? "border-interactive font-medium text-ink"
+                    : "border-transparent text-ink-soft hover:text-ink"
+                }`}
               >
                 {s.label}
               </a>
@@ -409,29 +483,33 @@ export default function ResumeView({ data }: { data: ResumeData }) {
           </nav>
         </aside>
 
-        {/* Phones: section chips that stay under the header. Sticky inside
-            <main>, so it holds for the whole page; --site-header-h (set by the
-            header) keeps it just below the header while that is showing. */}
-        <div
-          ref={chipBar}
+        {/* Phones: the section bar that stays under the header. It is drawn
+            as navigation (an underline under the current section, like the
+            design system's tabs), not as buttons, and its four short labels
+            share the width so none is ever off screen (brignano.io#417).
+            Sticky inside <main>, so it holds for the whole page;
+            --site-header-h (set by the header) keeps it just below the header
+            while that is showing. */}
+        <nav
+          aria-label="Sections"
           data-print-hide
-          className="lg:hidden sticky top-[var(--site-header-h,0px)] z-20 -mx-6 mt-6 flex gap-2 overflow-x-auto border-b border-line bg-bg/90 px-6 py-2.5 backdrop-blur-md transition-[top] duration-300 ease-out motion-reduce:transition-none md:-mx-16 md:px-16 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="lg:hidden sticky top-[var(--site-header-h,0px)] z-20 -mx-6 mt-6 flex bg-bg/90 shadow-[inset_0_-1px_0_var(--line)] backdrop-blur-md transition-[top] duration-300 ease-out motion-reduce:transition-none md:-mx-16 md:px-10"
         >
-          {SECTIONS.filter((x) => sectionShown[x.id]).map((x) => (
+          {shownSections.map((x) => (
             <a
               key={x.id}
               href={`#${x.id}`}
               aria-current={x.id === current ? "location" : undefined}
-              className={`inline-flex min-h-9 shrink-0 items-center rounded-full border px-3.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-interactive-ink ${
+              className={`flex min-h-11 flex-1 basis-0 items-center justify-center whitespace-nowrap border-b-2 px-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-interactive-ink ${
                 x.id === current
-                  ? "border-interactive-ink font-semibold text-interactive-ink"
-                  : "border-line-strong text-ink-soft hover:text-ink"
+                  ? "border-interactive font-semibold text-ink"
+                  : "border-transparent font-medium text-ink-soft hover:text-ink"
               }`}
             >
-              {x.label}
+              {x.short}
             </a>
           ))}
-        </div>
+        </nav>
 
         {/* The summary opens the page: no heading, body size. */}
         <p className="resume-summary mt-6 lg:mt-0 lg:col-start-2 max-w-[62ch] text-[16.5px] lg:text-lg leading-relaxed text-ink-soft">
@@ -503,42 +581,56 @@ export default function ResumeView({ data }: { data: ResumeData }) {
               <ul className="lead-grid mt-4 border-t border-line">
                 {leadership.map((item, index) => {
                   const open = openLeads.has(index);
+                  const bodyId = `lead-${index}`;
+                  // One row each until tapped, like the older roles
+                  // (brignano.io#417). Open, it shows the long form when
+                  // there is one. Print always shows the one-liner and never
+                  // the long form (globals.css), whatever is open here.
+                  const hasBody = !!(item.description || item.details);
                   return (
                     <li
                       key={index}
-                      className="py-3.5 border-b border-line flex flex-col gap-0.5"
+                      className="py-3 border-b border-line flex flex-col gap-0.5"
                     >
-                      <h3 className="text-base font-semibold">
-                        {item.organization}
-                      </h3>
-                      <p className="text-sm text-slate">{item.role}</p>
-                      {/* The one-liner goes everywhere, print included; the
-                          long form is screen-only, behind More. */}
-                      {item.description && (
-                        <p
-                          className={`lead-summary mt-1 text-[14.5px] leading-relaxed text-ink-soft ${open && item.details ? "hidden" : ""}`}
-                        >
-                          {item.description}
-                        </p>
-                      )}
-                      {item.details && (
-                        <>
+                      <div className="relative flex flex-col gap-0.5">
+                        <h3 className="text-base font-semibold leading-snug">
+                          {hasBody ? (
+                            <button
+                              type="button"
+                              aria-expanded={open}
+                              aria-controls={bodyId}
+                              onClick={() => toggleLead(index)}
+                              className="w-full flex items-start justify-between gap-3 text-left cursor-pointer rounded-sm after:absolute after:inset-0 after:content-[''] print:after:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-interactive-ink"
+                            >
+                              {item.organization}
+                              <ChevronDownIcon
+                                data-print-hide
+                                className={`mt-0.5 h-4 w-4 shrink-0 text-slate transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+                                aria-hidden="true"
+                              />
+                            </button>
+                          ) : (
+                            item.organization
+                          )}
+                        </h3>
+                        <p className="text-sm text-slate">{item.role}</p>
+                      </div>
+                      <div id={bodyId}>
+                        {item.description && (
                           <p
-                            id={`lead-${index}`}
-                            className={`lead-detail mt-1 text-[14.5px] leading-relaxed text-ink-soft ${open || !item.description ? "" : "hidden"}`}
+                            className={`lead-summary mt-1 text-[14.5px] leading-relaxed text-ink-soft ${open && !item.details ? "" : "hidden"}`}
+                          >
+                            {item.description}
+                          </p>
+                        )}
+                        {item.details && (
+                          <p
+                            className={`lead-detail mt-1 text-[14.5px] leading-relaxed text-ink-soft ${open ? "" : "hidden"}`}
                           >
                             {item.details}
                           </p>
-                          {item.description && (
-                            <Toggle
-                              open={open}
-                              controls={`lead-${index}`}
-                              label="More"
-                              onClick={() => toggleLead(index)}
-                            />
-                          )}
-                        </>
-                      )}
+                        )}
+                      </div>
                     </li>
                   );
                 })}
@@ -572,89 +664,89 @@ export default function ResumeView({ data }: { data: ResumeData }) {
           )}
 
           {/* Education prints and is in the downloaded PDF — a resume that
-              omits it reads as a gap. */}
-          {education && education.length > 0 && (
+              omits it reads as a gap. Side projects get one line under it,
+              not a section of their own (brignano.io#417): /projects has the
+              full write-ups and the PDF leaves them out. The names come from
+              the homepage's featured three in lib/constants.ts, so the order
+              here is always the projects page's (impact first) and can't
+              drift the way a copy in resume.yml did. */}
+          {sectionShown.education && (
             <section
               id="education"
               aria-labelledby="education-heading"
               className="scroll-mt-28 max-lg:scroll-mt-36"
             >
-              <SectionHeading id="education">Education</SectionHeading>
-              <ul className="mt-4 border-t border-line">
-                {education.map((edu, index) => {
-                  const dates =
-                    edu.startDate && edu.endDate
-                      ? `${edu.startDate} – ${edu.endDate}`
-                      : String(edu.startDate ?? edu.endDate ?? "");
-                  return (
-                    <li
-                      key={index}
-                      className="py-3.5 border-b border-line flex flex-col gap-0.5"
-                    >
-                      <h3 className="text-base font-semibold">
-                        {edu.degree}
-                        {edu.field && `, ${edu.field}`}
-                      </h3>
-                      <p className="text-sm text-slate">
-                        {[edu.institution, dates].filter(Boolean).join(" · ")}
-                      </p>
-                      {edu.gpa && (
-                        <p className="mt-1 text-[14.5px] text-ink-soft">
-                          GPA: {edu.gpa}
-                        </p>
-                      )}
-                      {edu.honors && edu.honors.length > 0 && (
-                        <p className="mt-1 text-[14.5px] text-ink-soft">
-                          {edu.honors.join(" · ")}
-                        </p>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
-
-          {/* Side projects get one line, not a section: /projects has the
-              full write-ups and the PDF leaves them out. The names come from
-              the homepage's featured three in lib/constants.ts, so the order
-              here is always the projects page's (impact first) and can't
-              drift the way a copy in resume.yml did. */}
-          {projects && projects.length > 0 && (
-            <section
-              id="projects"
-              aria-labelledby="projects-heading"
-              className="resume-projects scroll-mt-28 max-lg:scroll-mt-36"
-            >
-              <SectionHeading id="projects">Projects</SectionHeading>
-              <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">
-                On the side, I build{" "}
-                {projects.map((project, i) => (
-                  <span key={project.slug}>
-                    {i > 0 && (i === projects.length - 1 ? " and " : ", ")}
-                    {project.links?.[0] ? (
-                      <a
-                        href={project.links[0].url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-ink underline decoration-line-strong underline-offset-2 hover:text-interactive-ink"
+              <SectionHeading id="education">
+                {education?.length
+                  ? projects?.length
+                    ? "Education & projects"
+                    : "Education"
+                  : "Projects"}
+              </SectionHeading>
+              {education && education.length > 0 && (
+                <ul className="mt-4 border-t border-line">
+                  {education.map((edu, index) => {
+                    const dates =
+                      edu.startDate && edu.endDate
+                        ? `${edu.startDate} – ${edu.endDate}`
+                        : String(edu.startDate ?? edu.endDate ?? "");
+                    return (
+                      <li
+                        key={index}
+                        className="py-3.5 border-b border-line flex flex-col gap-0.5"
                       >
-                        {project.title}
-                      </a>
-                    ) : (
-                      project.title
-                    )}
-                  </span>
-                ))}
-                .{" "}
-                <a
-                  href="/projects"
-                  className="text-interactive-ink hover:underline whitespace-nowrap"
-                  data-print-hide
-                >
-                  See all projects →
-                </a>
-              </p>
+                        <h3 className="text-base font-semibold">
+                          {edu.degree}
+                          {edu.field && `, ${edu.field}`}
+                        </h3>
+                        <p className="text-sm text-slate">
+                          {[edu.institution, dates].filter(Boolean).join(" · ")}
+                        </p>
+                        {edu.gpa && (
+                          <p className="mt-1 text-[14.5px] text-ink-soft">
+                            GPA: {edu.gpa}
+                          </p>
+                        )}
+                        {edu.honors && edu.honors.length > 0 && (
+                          <p className="mt-1 text-[14.5px] text-ink-soft">
+                            {edu.honors.join(" · ")}
+                          </p>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {projects && projects.length > 0 && (
+                <p className="resume-projects mt-3 text-[15px] leading-relaxed text-ink-soft">
+                  On the side, I build{" "}
+                  {projects.map((project, i) => (
+                    <span key={project.slug}>
+                      {i > 0 && (i === projects.length - 1 ? " and " : ", ")}
+                      {project.links?.[0] ? (
+                        <a
+                          href={project.links[0].url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-ink underline decoration-line-strong underline-offset-2 hover:text-interactive-ink"
+                        >
+                          {project.title}
+                        </a>
+                      ) : (
+                        project.title
+                      )}
+                    </span>
+                  ))}
+                  .{" "}
+                  <a
+                    href="/projects"
+                    className="text-interactive-ink hover:underline whitespace-nowrap"
+                    data-print-hide
+                  >
+                    See all projects →
+                  </a>
+                </p>
+              )}
             </section>
           )}
 

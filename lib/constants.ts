@@ -327,9 +327,9 @@ export const nowBuilding: NowItem[] = [
     href: "https://www.github.com/brignano/homelab",
   },
   {
-    label: "Local-LLM routing",
-    detail: "Ollama · Open WebUI",
-    href: "https://www.github.com/brignano/homelab",
+    label: "Driftwood",
+    detail: "Terraform · CloudFormation",
+    href: "https://www.github.com/brignano/driftwood",
   },
   {
     label: "AI-native tooling",
@@ -423,10 +423,10 @@ export const projects: Project[] = [
     slug: "breakeven",
     title: "Breakeven",
     description:
-      "Know the price of every call. A desktop pot-odds and equity calculator for Texas Hold'em: enter the pot and the bet, optionally your cards and the board, and it shows the equity you need, the equity you have from 5,000 simulated hands, your outs and the cards that hurt you — then a call-or-fold verdict. Leave it running and it tracks your PokerStars hands from the files PokerStars saves, so after a session you can price-check every call and fold and see how loose or aggressive each player at your tables is. Windows and Mac downloads, nothing to install.",
-    blurb: "A poker calculator that says call or fold, then reviews your hands after a session.",
-    meta: "Desktop app · for poker players",
-    tech: ["Python", "Tkinter", "PyInstaller", "GitHub Actions"],
+      "A free casino helper, with two tools so far. Count cards is a Hi-Lo card counter and trainer for blackjack: tap each card to keep the running and true count, or practise against a dealt shoe. Pot odds knows the price of every call: a desktop pot-odds and equity calculator for Texas Hold'em: enter the pot and the bet, optionally your cards and the board, and it shows the equity you need, the equity you have from 5,000 simulated hands, your outs and the cards that hurt you — then a call-or-fold verdict. Leave it running and it tracks your PokerStars hands from the files PokerStars saves, so after a session you can price-check every call and fold and see how loose or aggressive each player at your tables is. Windows and Mac downloads, nothing to install.",
+    blurb: "Free casino tools: pot odds for Texas Hold'em and a card counter for blackjack.",
+    meta: "Web and desktop · for card players",
+    tech: ["Python", "Tkinter", "PyInstaller", "JavaScript", "GitHub Actions"],
     status: "live",
     kind: "product",
     links: [
@@ -510,10 +510,10 @@ export const projects: Project[] = [
     slug: "homelab",
     title: "Homelab",
     description:
-      "A mini PC running Proxmox, Docker and Tailscale, with Prometheus and Grafana for metrics and Ollama plus Open WebUI for local inference. Documented well enough that I could rebuild the whole thing from the repo.",
-    blurb: "A mini PC at home that runs my servers and local AI models.",
+      "A mini PC running Proxmox, Docker and Tailscale, with Prometheus and Grafana for metrics, Home Assistant for the house, and a Discord bot that posts a daily digest. Documented well enough that I could rebuild the whole thing from the repo.",
+    blurb: "A mini PC at home that runs my servers, the smart home and a daily digest.",
     meta: "Home server",
-    tech: ["Proxmox", "Docker", "Tailscale", "Prometheus", "Grafana", "Ollama"],
+    tech: ["Proxmox", "Docker", "Tailscale", "Prometheus", "Grafana", "Home Assistant"],
     status: "beta",
     kind: "practice",
     links: [{ label: "Source", url: "https://github.com/brignano/homelab" }],

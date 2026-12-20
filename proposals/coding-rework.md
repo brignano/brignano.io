@@ -1,6 +1,6 @@
 # /coding rework: columns that end together
 
-Status: building · issue #418 · wireframe [coding-rework.html](wireframes/coding-rework.html) (approved 2026-12-20) · decision [ADR-0008](../decisions/0008-coding-page-layout.md)
+Status: building · issue #418 · wireframe [coding-rework.html](wireframes/coding-rework.html) (approved 2026-12-20) · decision [ADR-0009](../decisions/0009-coding-page-layout.md)
 
 ## Problem
 
