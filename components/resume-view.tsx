@@ -8,6 +8,7 @@ import { GitHubIcon, LinkedinIcon } from "@/lib/social-icons";
 import BreadcrumbSchema from "@/components/breadcrumb-schema";
 import { useToast } from "@/components/toast-provider";
 import { event } from "@/lib/gtag";
+import { featuredProjects } from "@/lib/constants";
 
 // The PDF is generated at build time by app/resume.pdf/route.ts; the hero's
 // View PDF button opens /resume.pdf in a new tab, in the browser's viewer.
@@ -254,8 +255,8 @@ export default function ResumeView({ data }: { data: ResumeData }) {
     education,
     skills,
     certifications,
-    projects,
   } = data;
+  const projects = featuredProjects;
 
   const [title, team] = splitTitle(personalInfo.title);
   const currentCompany = experience?.find(isPresent)?.company;
@@ -617,8 +618,10 @@ export default function ResumeView({ data }: { data: ResumeData }) {
           )}
 
           {/* Side projects get one line, not a section: /projects has the
-              full write-ups and the PDF leaves them out, so a second set of
-              descriptions here would only drift. */}
+              full write-ups and the PDF leaves them out. The names come from
+              the homepage's featured three in lib/constants.ts, so the order
+              here is always the projects page's (impact first) and can't
+              drift the way a copy in resume.yml did. */}
           {projects && projects.length > 0 && (
             <section
               id="projects"
@@ -629,19 +632,19 @@ export default function ResumeView({ data }: { data: ResumeData }) {
               <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">
                 On the side, I build{" "}
                 {projects.map((project, i) => (
-                  <span key={project.name}>
+                  <span key={project.slug}>
                     {i > 0 && (i === projects.length - 1 ? " and " : ", ")}
-                    {project.url || project.github ? (
+                    {project.links?.[0] ? (
                       <a
-                        href={project.url ?? project.github}
+                        href={project.links[0].url}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-ink underline decoration-line-strong underline-offset-2 hover:text-interactive-ink"
                       >
-                        {project.name}
+                        {project.title}
                       </a>
                     ) : (
-                      project.name
+                      project.title
                     )}
                   </span>
                 ))}
