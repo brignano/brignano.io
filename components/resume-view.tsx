@@ -126,31 +126,35 @@ function RoleCard({
           data-print-hide
           className="absolute -left-[22px] top-[18px] h-[11px] w-[11px] rounded-full border-2 border-line-strong bg-bg"
         />
-        <div className="role-card relative border-b border-line py-3 flex flex-col gap-0.5 print:gap-1">
+        <div className="role-card border-b border-line py-3 flex flex-col gap-0.5 print:gap-1">
           <div className="hidden print:block">
             <DateRange start={job.startDate} end={job.endDate} />
           </div>
-          <h4 className="text-base font-semibold leading-snug">
-            <button
-              type="button"
-              aria-expanded={open}
-              aria-controls={bodyId}
-              onClick={onToggle}
-              className="group w-full flex items-start justify-between gap-3 text-left cursor-pointer rounded-sm after:absolute after:inset-0 after:content-[''] print:after:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-interactive-ink"
-            >
-              <span>{title}</span>
-              <ChevronDownIcon
-                data-print-hide
-                className={`mt-0.5 h-4 w-4 shrink-0 text-slate transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
-                aria-hidden="true"
-              />
-            </button>
-          </h4>
-          <p data-print-hide className="text-sm text-slate">
-            {[`${String(job.startDate)} – ${String(job.endDate)}`, team]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
+          {/* Only the header is the button's hit area, so an open role's
+              text can still be selected and doesn't close on a tap. */}
+          <div className="relative flex flex-col gap-0.5 print:gap-1">
+            <h4 className="text-base font-semibold leading-snug">
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={bodyId}
+                onClick={onToggle}
+                className="group w-full flex items-start justify-between gap-3 text-left cursor-pointer rounded-sm after:absolute after:inset-0 after:content-[''] print:after:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-interactive-ink"
+              >
+                {title}
+                <ChevronDownIcon
+                  data-print-hide
+                  className={`mt-0.5 h-4 w-4 shrink-0 text-slate transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+            </h4>
+            <p data-print-hide className="text-sm text-slate">
+              {[`${String(job.startDate)} – ${String(job.endDate)}`, team]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          </div>
           {team && (
             <p className="hidden print:block text-sm text-ink-soft">{team}</p>
           )}
@@ -586,29 +590,31 @@ export default function ResumeView({ data }: { data: ResumeData }) {
                   return (
                     <li
                       key={index}
-                      className="relative py-3 border-b border-line flex flex-col gap-0.5"
+                      className="py-3 border-b border-line flex flex-col gap-0.5"
                     >
-                      <h3 className="text-base font-semibold leading-snug">
-                        {hasBody ? (
-                          <button
-                            type="button"
-                            aria-expanded={open}
-                            aria-controls={bodyId}
-                            onClick={() => toggleLead(index)}
-                            className="w-full flex items-start justify-between gap-3 text-left cursor-pointer rounded-sm after:absolute after:inset-0 after:content-[''] print:after:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-interactive-ink"
-                          >
-                            <span>{item.organization}</span>
-                            <ChevronDownIcon
-                              data-print-hide
-                              className={`mt-0.5 h-4 w-4 shrink-0 text-slate transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
-                              aria-hidden="true"
-                            />
-                          </button>
-                        ) : (
-                          item.organization
-                        )}
-                      </h3>
-                      <p className="text-sm text-slate">{item.role}</p>
+                      <div className="relative flex flex-col gap-0.5">
+                        <h3 className="text-base font-semibold leading-snug">
+                          {hasBody ? (
+                            <button
+                              type="button"
+                              aria-expanded={open}
+                              aria-controls={bodyId}
+                              onClick={() => toggleLead(index)}
+                              className="w-full flex items-start justify-between gap-3 text-left cursor-pointer rounded-sm after:absolute after:inset-0 after:content-[''] print:after:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-interactive-ink"
+                            >
+                              {item.organization}
+                              <ChevronDownIcon
+                                data-print-hide
+                                className={`mt-0.5 h-4 w-4 shrink-0 text-slate transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+                                aria-hidden="true"
+                              />
+                            </button>
+                          ) : (
+                            item.organization
+                          )}
+                        </h3>
+                        <p className="text-sm text-slate">{item.role}</p>
+                      </div>
                       <div id={bodyId}>
                         {item.description && (
                           <p
