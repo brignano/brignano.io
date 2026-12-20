@@ -86,6 +86,14 @@ export default function ScrollReveal() {
     };
 
     try {
+      // Whatever is already on screen was painted visible from the server
+      // HTML. Mark it shown before `js-reveal` goes on, so it never blinks out
+      // and fades back in (the hero and header used to flash on every load).
+      const vh = root.clientHeight || window.innerHeight || 0;
+      document.querySelectorAll<HTMLElement>("[data-aos]").forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (vh === 0 || (r.bottom > 0 && r.top < vh)) el.classList.add("is-visible");
+      });
       root.classList.add("js-reveal");
 
       io = new IntersectionObserver(

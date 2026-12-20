@@ -511,6 +511,12 @@ html[data-holiday="diwali"] { --holiday-mark: var(--attention); }
   overflow: hidden; background: var(--card);
   border-bottom: 1px solid var(--line);
 }
+/* It can only fill in after hydration (the date is the visitor's), into space
+   already held, so it eases in rather than popping. */
+@media (prefers-reduced-motion: no-preference) {
+  .holiday-band { animation: hs-in 0.4s ease-out both; }
+}
+@keyframes hs-in { from { opacity: 0; } }
 .holiday-scene { height: 10rem; }
 .holiday-scene svg { display: block; width: 100%; height: 100%; }
 .holiday-line {
@@ -528,17 +534,15 @@ html[data-holiday-art] .holiday-slot[data-home] { height: calc(13rem + 2px); mar
   html[data-holiday-art] .holiday-slot[data-home] { margin-bottom: -4rem; }
 }
 
-/* Phone: an inset, rounded panel with room above it, so it doesn't sit on
-   the header. Two lines of text are held for the line under the picture. */
+/* Phone: the same edge-to-edge strip as on desktop, shorter, with the line
+   lined up with the page's text. (A rounded card inset under the header read
+   as part of the header and cropped the picture inside a box.) Two lines of
+   text are held for the line under the picture. */
 @media (max-width: 47.99rem) {
-  .holiday-band {
-    inset: 1rem 1.5rem auto 1.5rem; width: auto;
-    border: 1px solid var(--line); border-radius: var(--radius-card);
-  }
-  .holiday-scene { height: 6.5rem; }
-  .holiday-line { min-height: 3.5rem; padding: 0.25rem 0.25rem 0.25rem 0.875rem; font-size: 0.875rem; }
-  html[data-holiday] .holiday-slot[data-home] { height: calc(4.5rem + 3px); margin-bottom: -2rem; }
-  html[data-holiday-art] .holiday-slot[data-home] { height: calc(11rem + 3px); margin-bottom: -2rem; }
+  .holiday-scene { height: 6rem; }
+  .holiday-line { min-height: 3.5rem; padding: 0.25rem 0.5rem 0.25rem 1.5rem; font-size: 0.875rem; }
+  html[data-holiday] .holiday-slot[data-home] { height: calc(3.5rem + 2px); margin-bottom: -2rem; }
+  html[data-holiday-art] .holiday-slot[data-home] { height: calc(9.5rem + 2px); margin-bottom: -2rem; }
 }
 
 /* Gentle motion, only for visitors who haven't asked for less. */
@@ -577,3 +581,11 @@ html[data-holiday-art] .holiday-slot[data-home] { height: calc(13rem + 2px); mar
 }
 @keyframes hs-sway { from { transform: rotate(-10deg); } to { transform: rotate(10deg); } }
 @keyframes hs-hang { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+
+/* Only the caret blinks, never the heading. design 0.19.0's
+   `.cursor-blink:not(.stamp)` also matches `h1.caret.cursor-blink`, so every
+   page's whole H1 blinked out three times on load. Fixed upstream in
+   brignano/design#244; drop this once that release is in. */
+@media (prefers-reduced-motion: no-preference) {
+  .caret.cursor-blink { animation: none; }
+}
