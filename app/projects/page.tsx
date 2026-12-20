@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import BreadcrumbSchema from "@/components/breadcrumb-schema";
 import ProjectCard from "@/components/project-card";
+import ProjectSheetProvider from "@/components/project-sheet";
 import { PROJECTS_LEAD, projects } from "@/lib/constants";
 
 const TITLE = "Projects — Anthony Brignano";
@@ -35,6 +36,7 @@ export default function Projects() {
   return (
     <>
       <BreadcrumbSchema items={PROJECTS_BREADCRUMBS} />
+      <ProjectSheetProvider projects={projects}>
       <main className="max-w-6xl mx-auto md:px-16 px-6 lg:mt-24 mt-16 pb-12">
         <header className="mb-12 md:mb-16 max-w-3xl">
           <h1 className="caret cursor-blink font-sans text-4xl sm:text-5xl mb-4">
@@ -73,6 +75,7 @@ export default function Projects() {
           </section>
         )}
       </main>
+      </ProjectSheetProvider>
     </>
   );
 }

@@ -1,9 +1,7 @@
 "use client";
 
-import { useId, useState } from "react";
 import {
   ArrowUpRightIcon,
-  ChevronDownIcon,
   CommandLineIcon,
   CubeIcon,
   ServerStackIcon,
@@ -13,11 +11,13 @@ import type { Project } from "@/lib/constants";
 import { event } from "@/lib/gtag";
 import ProjectArt from "@/components/project-art";
 import ProjectStatus from "@/components/project-status";
+import { useProjectSheet } from "@/components/project-sheet";
 
 // Scannable first, detailed on request: a picture of what it does, what it is
 // and who it's for, one sentence and one action. The full description, the
-// tech and the other links sit behind Details, so the page reads as a set of
-// distinct things rather than nine paragraphs (proposals/wireframes/projects-scan.html).
+// tech and the other links open in a sheet from Details, so the page reads as
+// a set of distinct things and no card ever changes size
+// (proposals/wireframes/projects-scan.html, project-details-sheet.html).
 
 // The practice rows have no picture, just a glyph.
 const GLYPHS: Record<string, typeof CubeIcon> = {
@@ -37,9 +37,8 @@ export default function ProjectCard({
   project: Project;
   variant?: "card" | "row";
 }) {
-  const [open, setOpen] = useState(false);
-  const detailsId = useId();
-  const [primary, ...rest] = project.links ?? [];
+  const openSheet = useProjectSheet();
+  const [primary] = project.links ?? [];
   const Glyph = GLYPHS[project.slug] ?? CubeIcon;
   const row = variant === "row";
 
@@ -57,61 +56,23 @@ export default function ProjectCard({
           <ArrowUpRightIcon className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
         </a>
       )}
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={detailsId}
-        onClick={() => {
-          if (!open) event("project_details_opened", { project: project.slug });
-          setOpen(!open);
-        }}
-        className="inline-flex items-center gap-1 min-h-9 pointer-coarse:min-h-11 text-sm text-ink-soft hover:text-ink transition-colors"
-      >
-        {open ? "Less" : "Details"}
-        <ChevronDownIcon
-          className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`}
-          strokeWidth={2.5}
-          aria-hidden="true"
-        />
-      </button>
-    </div>
-  );
-
-  const details = (
-    <div
-      id={detailsId}
-      hidden={!open}
-      className="mt-3 pt-3 border-t border-line text-sm text-ink-soft space-y-3"
-    >
-      <p>{project.description}</p>
-      <p>
-        <span className="block font-mono uppercase tracking-[0.08em] text-[11px] text-slate">
-          Built with
-        </span>
-        {project.tech.join(" · ")}
-      </p>
-      {rest.length > 0 && (
-        <p className="flex flex-wrap gap-x-4 gap-y-1">
-          {rest.map((link) => (
-            <a
-              key={link.url}
-              href={link.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => track(project, link.label)}
-              className="text-interactive-ink hover:underline"
-            >
-              {link.label} ↗
-            </a>
-          ))}
-        </p>
+      {openSheet && (
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-label={`Details about ${project.title}`}
+          onClick={(e) => openSheet(project.slug, e.currentTarget)}
+          className="inline-flex items-center min-h-9 pointer-coarse:min-h-11 text-sm text-ink-soft hover:text-ink transition-colors cursor-pointer"
+        >
+          Details
+        </button>
       )}
     </div>
   );
 
   if (row) {
     return (
-      <article className="h-full grid grid-cols-[44px_1fr] grid-rows-[auto_1fr_auto_auto] gap-x-3.5 gap-y-1 card px-4 py-3.5">
+      <article className="h-full grid grid-cols-[44px_1fr] grid-rows-[auto_1fr_auto] gap-x-3.5 gap-y-1 card px-4 py-3.5">
         <span
           className="row-span-3 self-start h-11 w-11 rounded-[10px] grid place-items-center card-stage text-mark"
           aria-hidden="true"
@@ -124,7 +85,6 @@ export default function ProjectCard({
         </div>
         <p className="text-[14.5px] leading-normal text-ink-soft">{project.blurb}</p>
         <div>{actions}</div>
-        <div className="col-span-2">{details}</div>
       </article>
     );
   }
@@ -147,7 +107,6 @@ export default function ProjectCard({
         </div>
         <p className="text-[15.5px] leading-normal text-ink-soft">{project.blurb}</p>
         {actions}
-        {details}
       </div>
     </article>
   );

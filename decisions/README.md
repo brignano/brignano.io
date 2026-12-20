@@ -18,3 +18,4 @@ not here.
 | [0007](0007-holidays-get-a-drawn-scene.md) | Each holiday gets a drawn scene on the home page | 2026-12-20 |
 | [0008](0008-resume-is-one-page-with-a-section-bar.md) | The resume is one page with a section bar, not tabs | 2026-12-20 |
 | [0009](0009-coding-page-layout.md) | /coding puts Languages beside recent GitHub work, and the graph full width | 2026-12-20 |
+| [0010](0010-project-details-open-in-a-sheet.md) | Project details open in a sheet, not inside the card | 2026-12-20 |
