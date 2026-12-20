@@ -34,7 +34,7 @@ export default function Home() {
         {/* Hero — full-height, staggered reveal (TSD §5.1) */}
         <section
           id="top"
-          className="relative fold-fit flex flex-col justify-center mb-8 md:mb-16"
+          className="relative fold-fit flex flex-col justify-start sm:justify-center mb-8 md:mb-16"
         >
           {/* Two columns at lg. The hero previously used 672px of a 1152px
               container and left ~624px of the fold empty on the right, which is
@@ -128,12 +128,14 @@ export default function Home() {
                  the hero is taller than the screen, so padding the section
                  can't lift it clear; narrowing the row instead makes the second
                  button wrap under the first when it would otherwise run under
-                 the launcher. scripts/fold-check.mjs asserts this in CI. */
+                 the launcher. scripts/fold-check.mjs asserts this in CI.
+                 Below `sm` the two buttons are a little tighter (14px sides,
+                 15px text) so they still share one row from 375px up. */
                 className="flex flex-wrap md:flex-nowrap gap-3 sm:gap-4 mb-0 sm:mb-8 lg:mb-6 items-center pr-14 sm:pr-0"
               >
                 <Link
                   href="/resume"
-                  className="btn btn-lg btn-primary md:flex-shrink-0"
+                  className="btn btn-lg btn-primary md:flex-shrink-0 max-sm:px-3.5 max-sm:gap-1.5 max-sm:text-[0.9375rem]"
                   onClick={() => {
                     event("cta_clicked", {
                       cta: "resume",
@@ -152,7 +154,7 @@ export default function Home() {
                     engineers-only page on the site. Email works for everyone. */}
                 <a
                   href="mailto:hi@brignano.io"
-                  className="btn btn-lg btn-secondary md:flex-shrink-0"
+                  className="btn btn-lg btn-secondary md:flex-shrink-0 max-sm:px-3.5 max-sm:gap-1.5 max-sm:text-[0.9375rem]"
                   onClick={() => {
                     event("cta_clicked", {
                       cta: "contact",
