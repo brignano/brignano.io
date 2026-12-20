@@ -385,7 +385,7 @@ export const projects: Project[] = [
     slug: "standby",
     title: "Standby",
     description:
-      "When a vendor your team ships with goes down, your team stops shipping. Standby is software a team runs itself that keeps a live, tested copy of its infrastructure state, source code and packages in its own storage, so deploys keep going from the copy. The first version covers HCP Terraform. It is early: I'm looking for design partners.",
+      "When a vendor your team ships with goes down, your team stops shipping. Standby runs in a team's own AWS, Google Cloud or Azure account, or on its own servers, and keeps a live, tested copy of its infrastructure state, source code and packages in another region or cloud, so deploys keep going from the copy. The first version covers HCP Terraform. It is early: I'm looking for design partners.",
     blurb: "Keeps your team shipping when a vendor it relies on goes down.",
     meta: "Deploy tool · for platform teams",
     tech: ["Terraform", "Cloudflare Workers"],
