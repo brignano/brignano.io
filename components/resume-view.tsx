@@ -119,11 +119,9 @@ function RoleCard({
       className="role relative"
       /* Print caps bullets off this rank instead of nth-child, so grouping
          can't hand a second group's first role the current role's larger
-         allowance. Mirrors the `index` caps in
+         allowance. Mirrors the `index === 0` slice in
          components/resume-pdf.tsx. */
-      data-role-rank={
-        index === 0 ? "primary" : index === 1 ? "recent" : "secondary"
-      }
+      data-role-rank={index === 0 ? "primary" : "secondary"}
     >
       <span
         aria-hidden="true"

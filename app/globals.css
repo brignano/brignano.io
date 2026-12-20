@@ -421,14 +421,11 @@ html[data-chat-open] #scroll-to-top {
   }
 
   /* Condense to ~2 pages: cap bullets per role. These MUST mirror the slice()
-     in components/resume-pdf.tsx — current/most-recent role keeps 8, the role
-     before it keeps 5, older roles keep 4. Change both together. Keyed off data-role-rank (set from the
+     in components/resume-pdf.tsx — current/most-recent role keeps 8, older
+     roles keep 4. Change both together. Keyed off data-role-rank (set from the
      role's index in the full list) rather than :first-child, so grouping roles
      under an employer header doesn't promote each group's first card. */
   [data-role-rank="primary"] .exp-body > ul:first-child > li:nth-child(n + 9) {
-    display: none !important;
-  }
-  [data-role-rank="recent"] .exp-body > ul:first-child > li:nth-child(n + 6) {
     display: none !important;
   }
   [data-role-rank="secondary"] .exp-body > ul:first-child > li:nth-child(n + 5) {
