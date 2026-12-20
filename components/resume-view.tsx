@@ -45,7 +45,7 @@ const CURRENT_PREVIEW = 3;
 const isPresent = (job: { endDate: string }) =>
   String(job.endDate).toLowerCase() === "present";
 
-// "Senior Staff Software Engineer — Enterprise Platform Engineering" reads as
+// "Principal Software Engineer — Enterprise Platform Engineering" reads as
 // a title plus the team it sits in; on a phone the one long line wrapped to
 // three big lines, so the team goes on a smaller line of its own.
 function splitTitle(title: string): [string, string | undefined] {

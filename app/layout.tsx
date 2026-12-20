@@ -128,7 +128,7 @@ export default function RootLayout({
               url: "https://brignano.io",
               image: "https://brignano.io/headshot.jpeg",
               description:
-                "Senior Staff Software Engineer building internal developer platforms, CI/CD ecosystems, DevOps intelligence, and AI-native tooling at enterprise scale.",
+                "Principal Software Engineer building internal developer platforms, CI/CD ecosystems, DevOps intelligence, and AI-native tooling at enterprise scale.",
               knowsAbout: [
                 "Platform Engineering",
                 "Developer Experience",
@@ -140,7 +140,7 @@ export default function RootLayout({
                 "AWS",
               ],
               sameAs,
-              jobTitle: "Senior Staff Software Engineer",
+              jobTitle: "Principal Software Engineer",
               worksFor: {
                 "@type": "Organization",
                 name: "The Hartford",
