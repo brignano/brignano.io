@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect } from "react";
-import { applyTheme, resolveTheme } from "@/lib/theme";
+import { applyTheme, resolveTheme, THEME_CHOICE_EVENT } from "@/lib/theme";
 
 // `useLayoutEffect` runs after React's DOM mutations but *before* the browser
 // paints, so restoring the class here never shows a light frame. It warns when
@@ -28,6 +28,23 @@ const useIsomorphicLayoutEffect =
 export default function ThemeSync() {
   useIsomorphicLayoutEffect(() => {
     applyTheme(resolveTheme());
+    // On "System", follow the OS live (e.g. at sunset) without a reload. A
+    // stored light/dark choice wins, so re-resolving is all this needs to do.
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = () => applyTheme(resolveTheme());
+    media.addEventListener("change", onChange);
+    // Another tab changed the choice: follow it here too.
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === null || e.key === "theme") {
+        applyTheme(resolveTheme());
+        window.dispatchEvent(new Event(THEME_CHOICE_EVENT));
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      media.removeEventListener("change", onChange);
+      window.removeEventListener("storage", onStorage);
+    };
   }, []);
 
   return null;
