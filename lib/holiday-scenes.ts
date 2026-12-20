@@ -14,6 +14,7 @@
 //   .hs-tw  twinkle (snow, night stars)     .hs-gl  slow glow (string lights)
 //   .hs-fl  candle flame flicker
 //   .hs-bu  firework burst                  .hs-sw  leaf sway
+//   .hs-hg  hanging sway (lanterns; `--o: 100%` pivots from the bottom, for balloons)
 // `--d` on an element staggers its start.
 
 import type { Holiday } from "@/lib/holidays";
@@ -274,8 +275,236 @@ function thanksgiving() {
   return s;
 }
 
+/** A heart centred on (x, y), `s` wide. */
+const heart = (x: number, y: number, sz: number, fill: string, extra = "") =>
+  `<path ${extra} transform="translate(${f(x)},${f(y)}) scale(${f(sz / 2)})" d="M0,0.8 C-0.6,0.35 -1,0 -1,-0.4 C-1,-0.8 -0.6,-1 -0.3,-1 C-0.12,-1 0,-0.88 0,-0.7 C0,-0.88 0.12,-1 0.3,-1 C0.6,-1 1,-0.8 1,-0.4 C1,0 0.6,0.35 0,0.8Z" fill="${fill}"/>`;
+
+/** A paper lantern hanging from the top edge on a cord, swaying a little. */
+function lantern(x: number, drop: number, sz: number, d: number) {
+  const gold = "var(--attention)";
+  const cy = drop + sz * 0.62;
+  let l = `<g class="hs-hg" ${delay(d)}><line x1="${x}" y1="0" x2="${x}" y2="${f(drop)}" stroke="${gold}" stroke-width="1.5"/>`;
+  l += `<rect x="${f(x - sz * 0.22)}" y="${f(drop)}" width="${f(sz * 0.44)}" height="${f(sz * 0.12)}" rx="1" fill="${gold}"/>`;
+  l += `<ellipse cx="${x}" cy="${f(cy)}" rx="${f(sz * 0.62)}" ry="${f(sz * 0.52)}" fill="var(--danger)"/>`;
+  for (const k of [-0.32, 0, 0.32]) {
+    l += `<ellipse cx="${x}" cy="${f(cy)}" rx="${f(Math.abs(k) * sz * 1.3 || 0.8)}" ry="${f(sz * 0.52)}" fill="none" stroke="${gold}" stroke-width="1" opacity=".55"/>`;
+  }
+  const bot = cy + sz * 0.5;
+  l += `<rect x="${f(x - sz * 0.22)}" y="${f(bot - 1)}" width="${f(sz * 0.44)}" height="${f(sz * 0.12)}" rx="1" fill="${gold}"/>`;
+  for (let t = -2; t <= 2; t++) {
+    l += `<line x1="${f(x + t * 1.6)}" y1="${f(bot + sz * 0.1)}" x2="${f(x + t * 2.4)}" y2="${f(bot + sz * 0.5)}" stroke="var(--danger)" stroke-width="1.4"/>`;
+  }
+  return l + "</g>";
+}
+
+function lunarNewYear() {
+  let s = sky("--danger", 12);
+  const r = seeded(3);
+  // Plum blossom branches reaching in from the bottom corners.
+  const branch = (x0: number, dir: number) => {
+    let b = `<path d="M${x0},200 Q${x0 + dir * 90},150 ${x0 + dir * 220},120 M${x0 + dir * 110},158 Q${x0 + dir * 150},120 ${x0 + dir * 170},92 M${x0 + dir * 180},128 Q${x0 + dir * 230},140 ${x0 + dir * 280},132" stroke="var(--hs-wood)" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+    for (let i = 0; i < 16; i++) {
+      const bx = x0 + dir * (60 + r() * 220);
+      const by = 95 + r() * 75;
+      const pink = "color-mix(in srgb, var(--mark-magenta) 55%, var(--hs-snow))";
+      for (let k = 0; k < 5; k++) {
+        const a = (k / 5) * Math.PI * 2;
+        b += `<circle cx="${f(bx + Math.cos(a) * 4)}" cy="${f(by + Math.sin(a) * 4)}" r="3.6" fill="${pink}"/>`;
+      }
+      b += `<circle cx="${f(bx)}" cy="${f(by)}" r="1.8" fill="var(--attention)"/>`;
+    }
+    return b;
+  };
+  s += branch(0, 1) + branch(W, -1);
+  const lanterns: [number, number, number][] = [
+    [380, 18, 34], [520, 34, 44], [660, 14, 36], [800, 30, 58], [940, 14, 36], [1080, 34, 44], [1220, 18, 34],
+    [250, 10, 28], [1350, 10, 28],
+  ];
+  lanterns.forEach(([x, drop, sz], i) => (s += lantern(x, drop, sz, i * 0.45)));
+  // Red envelopes and gold coins at the foot.
+  const envelope = (x: number, rot: number) =>
+    `<g transform="translate(${x},176) rotate(${rot})"><rect x="-13" y="-18" width="26" height="36" rx="2" fill="var(--danger)"/><path d="M-13,-18 L0,-6 L13,-18" fill="none" stroke="var(--attention)" stroke-width="1.5"/><rect x="-5" y="2" width="10" height="10" fill="none" stroke="var(--attention)" stroke-width="1.5" transform="rotate(45 0 7)"/></g>`;
+  s += envelope(700, -10) + envelope(736, 6) + envelope(880, 12);
+  for (const [x, y] of [[770, 190], [792, 192], [850, 190], [910, 191], [660, 191]]) {
+    s += `<circle cx="${x}" cy="${y}" r="7" fill="var(--attention)"/><rect x="${x - 2}" y="${y - 2}" width="4" height="4" fill="color-mix(in srgb, var(--danger) 12%, var(--bg))"/>`;
+  }
+  return s;
+}
+
+function valentines() {
+  const r = seeded(14);
+  let s = sky("--mark-magenta", 12);
+  const pinks = ["var(--mark-magenta)", "var(--danger)", "color-mix(in srgb, var(--mark-magenta) 50%, var(--hs-snow))"];
+  for (let i = 0; i < 40; i++) {
+    const x = r() * W;
+    if (x > 680 && x < 920) continue;
+    s += heart(x, 20 + r() * 160, 10 + r() * 16, pinks[i % 3], `class="hs-gl" ${delay(r() * 4)} opacity=".8"`);
+  }
+  // A bunch of heart balloons tied together in the middle.
+  const balloons: [number, number, number, string][] = [
+    [760, 64, 46, "var(--danger)"], [830, 50, 52, "var(--mark-magenta)"], [800, 96, 40, pinks[2]],
+    [870, 92, 38, "var(--danger)"], [728, 104, 34, "var(--mark-magenta)"],
+  ];
+  balloons.forEach(([x, y, sz, c], i) => {
+    s += `<g class="hs-hg" style="--d:${(i * 0.6).toFixed(2)}s;--o:100%"><path d="M${x},${f(y + sz * 0.4)} Q${f((x + 800) / 2 + 6)},${f((y + 180) / 2)} 800,186" stroke="var(--ink-soft)" stroke-width="1" fill="none"/>${heart(x, y, sz, c)}</g>`;
+  });
+  s += `<path d="M792,186 l8,-4 l8,4 l-8,4z" fill="var(--danger)"/>`;
+  return s;
+}
+
+/** A crescent opening to the right, centred on (x, y). */
+const crescent = (x: number, y: number, rad: number, fill: string) =>
+  `<path d="M${f(x + rad * 0.35)},${f(y - rad * 0.94)} A${rad},${rad} 0 1,0 ${f(x + rad * 0.35)},${f(y + rad * 0.94)} A${f(rad * 0.82)},${f(rad * 0.82)} 0 1,1 ${f(x + rad * 0.35)},${f(y - rad * 0.94)}Z" fill="${fill}"/>`;
+
+const star5 = (x: number, y: number, rad: number, fill: string) => {
+  let p = "";
+  for (let k = 0; k < 10; k++) {
+    const a = (Math.PI / 5) * k - Math.PI / 2;
+    const rr = k % 2 ? rad * 0.45 : rad;
+    p += `${f(x + Math.cos(a) * rr)},${f(y + Math.sin(a) * rr)} `;
+  }
+  return `<polygon points="${p}" fill="${fill}"/>`;
+};
+
+/** A hanging metal lantern (fanous) with a lit window. */
+function fanous(x: number, drop: number, sz: number, d: number) {
+  const gold = "var(--attention)";
+  let l = `<g class="hs-hg" ${delay(d)}><line x1="${x}" y1="0" x2="${x}" y2="${f(drop)}" stroke="${gold}" stroke-width="1.5"/>`;
+  const top = drop;
+  l += `<circle cx="${x}" cy="${f(top + 3)}" r="3" fill="none" stroke="${gold}" stroke-width="1.5"/>`;
+  l += `<path d="M${f(x - sz * 0.2)},${f(top + sz * 0.3)} L${x},${f(top + 6)} L${f(x + sz * 0.2)},${f(top + sz * 0.3)}Z" fill="${gold}"/>`;
+  l += `<rect x="${f(x - sz * 0.26)}" y="${f(top + sz * 0.3)}" width="${f(sz * 0.52)}" height="${f(sz * 0.62)}" rx="2" fill="${gold}"/>`;
+  l += `<rect x="${f(x - sz * 0.16)}" y="${f(top + sz * 0.38)}" width="${f(sz * 0.32)}" height="${f(sz * 0.46)}" rx="${f(sz * 0.16)}" fill="color-mix(in srgb, var(--attention) 40%, var(--hs-snow))"/>`;
+  l += `<path d="M${f(x - sz * 0.26)},${f(top + sz * 0.92)} L${x},${f(top + sz * 1.12)} L${f(x + sz * 0.26)},${f(top + sz * 0.92)}Z" fill="${gold}"/>`;
+  return l + "</g>";
+}
+
+function eidAlFitr() {
+  const r = seeded(21);
+  let s = sky("--action", 20);
+  for (let i = 0; i < 70; i++) {
+    s += `<circle class="hs-tw" ${delay(r() * 3)} cx="${f(r() * W)}" cy="${f(r() * 120)}" r="${f(0.8 + r() * 1.4)}" fill="${SNOW}" opacity=".85"/>`;
+  }
+  s += crescent(860, 58, 38, "var(--attention)") + star5(894, 44, 9, "var(--attention)");
+  const fan: [number, number, number][] = [[300, 22, 44], [460, 12, 36], [640, 26, 40], [1100, 22, 40], [1280, 12, 36], [1440, 26, 44]];
+  fan.forEach(([x, drop, sz], i) => (s += fanous(x, drop, sz, i * 0.5)));
+  // Domes and minarets along the bottom, as a calm skyline.
+  const city = "color-mix(in srgb, var(--action) 45%, var(--bg))";
+  let x = 0;
+  let k = 0;
+  while (x < W) {
+    const w = 70 + r() * 60;
+    const h = 16 + r() * 18;
+    s += `<rect x="${f(x)}" y="${f(H - h)}" width="${f(w)}" height="${f(h)}" fill="${city}"/>`;
+    if (k % 2 === 0) s += `<path d="M${f(x + w * 0.2)},${f(H - h)} Q${f(x + w * 0.2)},${f(H - h - w * 0.3)} ${f(x + w / 2)},${f(H - h - w * 0.36)} Q${f(x + w * 0.8)},${f(H - h - w * 0.3)} ${f(x + w * 0.8)},${f(H - h)}Z" fill="${city}"/>`;
+    if (k % 3 === 1) s += `<rect x="${f(x + w - 10)}" y="${f(H - h - 46)}" width="10" height="46" fill="${city}"/><path d="M${f(x + w - 12)},${f(H - h - 46)} L${f(x + w - 5)},${f(H - h - 58)} L${f(x + w + 2)},${f(H - h - 46)}Z" fill="${city}"/>`;
+    for (let wx = x + 10; wx < x + w - 10; wx += 16) {
+      if (r() > 0.5) s += `<rect x="${f(wx)}" y="${f(H - h + 10)}" width="5" height="8" rx="2.5" fill="var(--attention)" opacity=".85"/>`;
+    }
+    x += w + 3;
+    k++;
+  }
+  return s;
+}
+
+const PI_DIGITS =
+  "3.14159265358979323846264338327950288419716939937510582097494459230781640628620899862803482534211706798214808651328230664709384460955058223172535940812848111745028410270193852110555964462294895493038196";
+
+function piDay() {
+  let s = sky("--action", 10);
+  for (let row = 0; row < 4; row++) {
+    const off = (row * 23) % 80;
+    s += `<text x="${-off}" y="${24 + row * 26}" font-family="var(--font-mono, monospace)" font-size="18" letter-spacing="6" fill="var(--action)" opacity=".16">${PI_DIGITS.slice(row * 3)}${PI_DIGITS.slice(2)}</text>`;
+  }
+  s += `<path d="M0,186 H${W} V200 H0Z" fill="color-mix(in srgb, var(--action) 18%, var(--bg))"/>`;
+  // A pie with a lattice top, steam rising.
+  const cx = 800;
+  const crust = "color-mix(in srgb, var(--attention) 70%, var(--hs-wood))";
+  s += `<path d="M${cx - 110},150 L${cx - 94},186 H${cx + 94} L${cx + 110},150Z" fill="var(--action)"/>`;
+  s += `<ellipse cx="${cx}" cy="150" rx="114" ry="20" fill="${crust}"/>`;
+  s += `<ellipse cx="${cx}" cy="150" rx="100" ry="14" fill="var(--danger)"/>`;
+  for (let i = -4; i <= 4; i++) {
+    const xx = cx + i * 22;
+    const half = Math.sqrt(Math.max(0, 1 - (i * 22 / 100) ** 2)) * 14;
+    s += `<line x1="${xx}" y1="${f(150 - half)}" x2="${xx}" y2="${f(150 + half)}" stroke="${crust}" stroke-width="6" stroke-linecap="round"/>`;
+  }
+  for (const yy of [142, 150, 158]) {
+    const half = Math.sqrt(Math.max(0, 1 - ((yy - 150) / 14) ** 2)) * 100;
+    s += `<line x1="${f(cx - half)}" y1="${yy}" x2="${f(cx + half)}" y2="${yy}" stroke="${crust}" stroke-width="5" stroke-linecap="round"/>`;
+  }
+  s += `<ellipse cx="${cx}" cy="150" rx="114" ry="20" fill="none" stroke="color-mix(in srgb, var(--attention) 50%, var(--hs-wood))" stroke-width="5"/>`;
+  for (const [x, d] of [[cx - 40, 0], [cx, 1.3], [cx + 40, 2.6]] as const) {
+    s += `<path class="hs-gl" ${delay(d)} d="M${x},128 q-10,-14 0,-28 q10,-14 0,-28" stroke="var(--ink-soft)" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".5"/>`;
+  }
+  s += `<text x="${cx - 220}" y="176" font-family="Georgia, serif" font-size="110" fill="var(--action)" text-anchor="middle">π</text>`;
+  return s;
+}
+
+/** A three-leaf shamrock (no fourth leaf: that's the lucky clover). */
+function shamrock(x: number, y: number, sz: number, fill: string, cls = "") {
+  let g = `<g transform="translate(${f(x)},${f(y)}) scale(${f(sz / 20)})"><g ${cls}>`;
+  for (const rot of [0, 120, 240]) g += `<g transform="rotate(${rot})">${heart(0, -7, 14, fill)}</g>`;
+  g += `<path d="M0,2 Q3,12 8,18" stroke="${fill}" stroke-width="2.4" fill="none"/>`;
+  return g + "</g></g>";
+}
+
+function stPatricks() {
+  const r = seeded(17);
+  let s = sky("--success", 10);
+  const bands = ["var(--danger)", "var(--attention)", "var(--success)", "var(--action)", "var(--mark-violet)"];
+  bands.forEach((c, i) => {
+    const rad = 240 - i * 14;
+    s += `<path d="M${900 - rad},190 A${rad},${rad * 0.72} 0 0,1 ${900 + rad},190" stroke="${c}" stroke-width="14" fill="none" opacity=".55"/>`;
+  });
+  s += `<path d="M0,150 Q300,110 620,150 T1240,140 T1600,130 V200 H0Z" fill="color-mix(in srgb, var(--success) 45%, var(--bg))"/>`;
+  s += `<path d="M0,176 Q400,150 820,172 T1600,166 V200 H0Z" fill="var(--success)"/>`;
+  for (let i = 0; i < 26; i++) {
+    const x = r() * W;
+    s += shamrock(x, 182 + r() * 12, 12 + r() * 6, "color-mix(in srgb, var(--success) 60%, var(--ink))");
+  }
+  for (let i = 0; i < 18; i++) {
+    s += shamrock(r() * W, 14 + r() * 100, 14 + r() * 12, "var(--success)", `class="hs-sw" ${delay(r() * 3)}`);
+  }
+  for (const [x, y] of [[660, 150], [700, 160], [1120, 150]]) s += shamrock(x, y, 26, "color-mix(in srgb, var(--success) 60%, var(--ink))");
+  return s;
+}
+
+function holi() {
+  const r = seeded(8);
+  let s = sky("--attention", 10);
+  const cols = ["var(--mark-magenta)", "var(--attention)", "var(--mark-teal)", "var(--mark-violet)", "var(--action)", "var(--success)", "var(--danger)"];
+  // Soft clouds of coloured powder blooming and fading.
+  const cloud = (x: number, y: number, rad: number, c: string, d: number) => {
+    let g = `<g class="hs-bu" ${delay(d)}>`;
+    for (let i = 0; i < 26; i++) {
+      const a = r() * Math.PI * 2;
+      const dist = r() * rad;
+      g += `<circle cx="${f(x + Math.cos(a) * dist)}" cy="${f(y + Math.sin(a) * dist * 0.7)}" r="${f(rad * (0.2 + r() * 0.3))}" fill="${c}" opacity=".28"/>`;
+    }
+    return g + "</g>";
+  };
+  const spots: [number, number, number][] = [
+    [120, 70, 50], [330, 50, 44], [520, 80, 56], [700, 46, 46], [920, 50, 50], [1110, 78, 58], [1300, 46, 44], [1490, 72, 52],
+  ];
+  spots.forEach(([x, y, rad], i) => (s += cloud(x, y, rad, cols[i % cols.length], (i * 0.45) % 3.6)));
+  for (let i = 0; i < 80; i++) {
+    s += `<circle cx="${f(r() * W)}" cy="${f(r() * 180)}" r="${f(1 + r() * 2)}" fill="${cols[i % cols.length]}" opacity=".7"/>`;
+  }
+  // A brass plate with heaps of colour.
+  const cx = 800;
+  s += `<ellipse cx="${cx}" cy="184" rx="150" ry="16" fill="color-mix(in srgb, var(--attention) 60%, var(--hs-wood))"/>`;
+  s += `<ellipse cx="${cx}" cy="181" rx="136" ry="11" fill="color-mix(in srgb, var(--attention) 75%, var(--hs-snow))"/>`;
+  [-96, -48, 0, 48, 96].forEach((dx, i) => {
+    s += `<path d="M${cx + dx - 26},182 Q${cx + dx},${i === 2 ? 134 : 146} ${cx + dx + 26},182Z" fill="${cols[i]}"/>`;
+  });
+  return s;
+}
+
 /** Holidays that have a drawn scene. The rest get the line on its own. */
-export const SCENE_IDS = ["winter", "hanukkah", "kwanzaa", "new-year", "thanksgiving"];
+export const SCENE_IDS = [
+  "winter", "hanukkah", "kwanzaa", "new-year", "thanksgiving",
+  "lunar-new-year", "valentines", "eid-al-fitr", "pi-day", "st-patricks", "holi",
+];
 
 /** The scene's SVG markup, or null for a holiday without one. */
 export function sceneMarkup(id: string, step: number): string | null {
@@ -286,6 +515,12 @@ export function sceneMarkup(id: string, step: number): string | null {
     case "kwanzaa": body = kwanzaa(step); break;
     case "new-year": body = newYear(); break;
     case "thanksgiving": body = thanksgiving(); break;
+    case "lunar-new-year": body = lunarNewYear(); break;
+    case "valentines": body = valentines(); break;
+    case "eid-al-fitr": body = eidAlFitr(); break;
+    case "pi-day": body = piDay(); break;
+    case "st-patricks": body = stPatricks(); break;
+    case "holi": body = holi(); break;
     default: return null;
   }
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${body}</svg>`;

@@ -43,6 +43,6 @@ as "digital", not festive.
 ## Consequences
 
 Adding a scene is a function in lib/holiday-scenes.ts and its id in
-`SCENE_IDS`. Fifteen holidays don't have one yet. Facts the scenes show (how
+`SCENE_IDS`. The rest are being drawn in calendar order (#408); batch 1 added Lunar New Year, Valentine's Day, Eid al-Fitr, Pi Day, St. Patrick's Day and Holi. Facts the scenes show (how
 candles are placed and lit) are checked against a source and cited in the
 code.
