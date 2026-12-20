@@ -6,10 +6,11 @@
 // Pride and Juneteenth) the visitor gets one of them, alternating by day, so
 // the site keeps changing instead of always favouring the same holiday.
 //
-// To add a holiday: add an entry here, its art in components/holiday-art.tsx,
-// and its styles in app/globals.css. Colours there must come from design
-// tokens (no new hex values). Skip solemn observances (Yom Kippur, Ramadan,
-// Good Friday…): a festive overlay would be wrong for them.
+// To add a holiday: add an entry here, a line in lib/holiday-info.ts and its
+// logo-cursor colour in app/globals.css (`html[data-holiday=…]`). A drawn
+// scene is optional: add one in lib/holiday-scenes.ts (ADR-0007). Colours must
+// come from design tokens (no new hex values). Skip solemn observances (Yom
+// Kippur, Ramadan, Good Friday…): festive art would be wrong for them.
 
 export type Range = { start: Date; end: Date };
 
@@ -360,4 +361,23 @@ export function dayInWindow(holiday: Holiday, date: Date): number {
     }
   }
   return 0;
+}
+
+const ymd = (d: Date) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+
+/**
+ * Every window for the given years as `[id, start, end]`, dates as YYYYMMDD
+ * numbers, grouped by holiday in HOLIDAYS order. The pre-paint script in
+ * app/layout.tsx picks today's holiday from this table before the first
+ * frame (so the band's space is held and nothing jumps), with the same
+ * alternation rule as `activeHoliday`.
+ */
+export function holidayRanges(years: number[]): [string, number, number][] {
+  const out: [string, number, number][] = [];
+  for (const h of HOLIDAYS) {
+    for (const y of years) {
+      for (const { start, end } of h.windows(y)) out.push([h.id, ymd(start), ymd(end)]);
+    }
+  }
+  return out;
 }

@@ -1,81 +1,78 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import {
-  HOLIDAYS,
-  activeHoliday,
-  dayInWindow,
-  type Holiday,
-} from "@/lib/holidays";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { HOLIDAYS, dayInWindow, type Holiday } from "@/lib/holidays";
+import { SCENE_IDS } from "@/lib/holiday-scenes";
+import { HOLIDAY_OFF_KEY } from "@/lib/holiday-script";
 
-const KEY = "holiday-themes-off";
-const EVENT = "holiday-themes-change";
-
-const readOff = (): string[] => {
-  try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
-  } catch {
-    return [];
+declare global {
+  interface Window {
+    __holiday?: string | null;
   }
-};
+}
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+/** Marks <html> the way the pre-paint script does (or clears it). */
+function mark(id: string | null) {
+  const r = document.documentElement;
+  if (id) {
+    r.setAttribute("data-holiday", id);
+    r.toggleAttribute("data-holiday-art", SCENE_IDS.includes(id));
+  } else {
+    r.removeAttribute("data-holiday");
+    r.removeAttribute("data-holiday-art");
+  }
+}
 
 /**
- * Today's holiday theme, if any, and whether the visitor has turned that
- * holiday's decorations off (remembered per holiday in localStorage, so turning
- * one off does not silence the next). The date is only known on the client, so
- * this is `null` until after hydration and the statically generated pages stay
- * cacheable.
+ * Today's holiday, as the pre-paint script in app/layout.tsx found it
+ * (lib/holiday-script.ts), and how far into it we are. `null` until after
+ * hydration, so the statically generated pages stay cacheable; the script has
+ * already held the band's space by then, so nothing moves.
  *
- * Preview any theme with `?holiday=<id>` (and `&day=N` for how far in);
- * `?holiday=off` forces none.
+ * `hide()` closes it for this holiday only (remembered in localStorage), so
+ * the next holiday still shows. Preview any holiday with `?holiday=<id>`, and
+ * a later night of Hanukkah or day of Kwanzaa with `&day=N` (0-based).
  */
 export function useHoliday() {
   const [found, setFound] = useState<{ holiday: Holiday | null; day: number }>({
     holiday: null,
     day: 0,
   });
-  const [offIds, setOffIds] = useState<string[]>([]);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
+    const id = window.__holiday ?? null;
+    // React can drop attributes the script set on <html> while hydrating;
+    // put them back before paint (as ThemeSync does for the theme).
+    mark(id);
+    const holiday = HOLIDAYS.find((h) => h.id === id) ?? null;
     const params = new URLSearchParams(window.location.search);
-    const override = params.get("holiday");
-    const now = new Date();
-    const holiday =
-      override === null
-        ? activeHoliday(now)
-        : (HOLIDAYS.find((h) => h.id === override) ?? null);
-    // `?day=N` previews a later night of Hanukkah or Kwanzaa.
     const asked = Number(params.get("day"));
     const day =
       params.has("day") && Number.isFinite(asked)
         ? asked
         : holiday
-          ? dayInWindow(holiday, now)
+          ? dayInWindow(holiday, new Date())
           : 0;
-    const read = () => setOffIds(readOff());
-    /* eslint-disable react-hooks/set-state-in-effect -- the date and storage are only known on the client */
     setFound({ holiday, day });
-    read();
-    /* eslint-enable react-hooks/set-state-in-effect */
-    window.addEventListener(EVENT, read);
-    return () => window.removeEventListener(EVENT, read);
   }, []);
 
   const id = found.holiday?.id;
-  const off = id ? offIds.includes(id) : false;
-
-  const toggle = useCallback(() => {
+  const hide = useCallback(() => {
     if (!id) return;
     try {
-      const ids = readOff();
-      const next = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
-      localStorage.setItem(KEY, JSON.stringify(next));
+      const v = JSON.parse(localStorage.getItem(HOLIDAY_OFF_KEY) ?? "[]");
+      const ids: string[] = Array.isArray(v) ? v : [];
+      if (!ids.includes(id)) localStorage.setItem(HOLIDAY_OFF_KEY, JSON.stringify([...ids, id]));
     } catch {
-      /* storage blocked: nothing to remember */
+      /* storage blocked: it hides for this visit only */
     }
-    window.dispatchEvent(new Event(EVENT));
+    window.__holiday = null;
+    mark(null);
+    setFound({ holiday: null, day: 0 });
   }, [id]);
 
-  return { ...found, off, toggle };
+  return { ...found, hide };
 }
