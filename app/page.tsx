@@ -81,9 +81,8 @@ export default function Home() {
                 data-aos-delay={180}
                 className="text-base sm:text-lg text-ink-soft mb-5 sm:mb-8 lg:mb-6 max-w-xl leading-relaxed"
               >
-                Think of it as the factory, not the products that roll off it:
-                the shared tools that help engineers ship software faster and
-                more safely.
+                Engineers write the code. I build the system that tests it and
+                gets it live.
               </p>
             </div>
 
