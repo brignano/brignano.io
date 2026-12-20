@@ -10,7 +10,7 @@ import HolidayBand from "@/components/holiday-band";
 import { holidayScript } from "@/lib/holiday-script";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { GA_MEASUREMENT_ID } from "@/lib/gtag";
-import { siteMetadata, socialLinks } from "@/lib/constants";
+import { SITE_NAME, sameAsProfiles, siteMetadata } from "@/lib/constants";
 import { THEME_COLORS } from "@/lib/theme";
 import ScrollToTop from "@/components/scroll-to-top";
 import ScrollReveal from "@/components/scroll-reveal";
@@ -45,6 +45,43 @@ export const viewport = {
   // them (see lib/theme.ts).
 };
 
+const SITE_URL = "https://brignano.io";
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": `${SITE_URL}/#person`,
+      name: SITE_NAME,
+      url: SITE_URL,
+      image: `${SITE_URL}/headshot.jpeg`,
+      description:
+        "Principal Software Engineer building internal developer platforms, CI/CD ecosystems, DevOps intelligence, and AI-native tooling at enterprise scale.",
+      knowsAbout: [
+        "Platform Engineering",
+        "Developer Experience",
+        "CI/CD",
+        "DevOps Intelligence",
+        "AI-native tooling",
+        "GitHub Enterprise",
+        "Terraform",
+        "AWS",
+      ],
+      sameAs: sameAsProfiles,
+      jobTitle: "Principal Software Engineer",
+      worksFor: { "@type": "Organization", name: "The Hartford" },
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      name: SITE_NAME,
+      url: SITE_URL,
+      publisher: { "@id": `${SITE_URL}/#person` },
+    },
+  ],
+};
+
 const isProduction =
   process.env.VERCEL_ENV === "production" ||
   process.env.NODE_ENV === "production";
@@ -54,12 +91,6 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Derive sameAs from the single source of truth (socialLinks); only http(s)
-  // profile URLs, not mailto. (TSD §5.7 Person schema enhancements.)
-  const sameAs = socialLinks
-    .map((link) => link.href)
-    .filter((href) => /^https?:\/\//.test(href));
-
   return (
     <html
       lang="en"
@@ -123,36 +154,15 @@ export default function RootLayout({
       >
         {/* Restores the theme class React drops while hydrating <html>. */}
         <ThemeSync />
-        <Script
-          id="structured-data"
+        {/* Person + WebSite structured data, as a plain <script> so it is in
+            the server-rendered HTML crawlers read first (next/script with
+            afterInteractive injected it only after hydration). WebSite.name
+            is what Google uses for the site name in results. See
+            brignano.io#429 and https://nextjs.org/docs/app/guides/json-ld */}
+        <script
           type="application/ld+json"
-          strategy="afterInteractive"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "Person",
-              name: "Anthony Brignano",
-              url: "https://brignano.io",
-              image: "https://brignano.io/headshot.jpeg",
-              description:
-                "Principal Software Engineer building internal developer platforms, CI/CD ecosystems, DevOps intelligence, and AI-native tooling at enterprise scale.",
-              knowsAbout: [
-                "Platform Engineering",
-                "Developer Experience",
-                "CI/CD",
-                "DevOps Intelligence",
-                "AI-native tooling",
-                "GitHub Enterprise",
-                "Terraform",
-                "AWS",
-              ],
-              sameAs,
-              jobTitle: "Principal Software Engineer",
-              worksFor: {
-                "@type": "Organization",
-                name: "The Hartford",
-              },
-            }),
+            __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
           }}
         />
         {/* Google Analytics (only in production) */}
