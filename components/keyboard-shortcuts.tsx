@@ -130,8 +130,8 @@ export default function KeyboardShortcuts() {
         return;
       }
 
-      // Any other open dialog (the chat panel) owns the keyboard.
-      if (document.querySelector('[role="dialog"]:not([hidden])')) return;
+      // Any other open dialog (the chat panel, the project sheet) owns the keyboard.
+      if (document.querySelector('[role="dialog"]:not([hidden]), dialog[open]')) return;
 
       if (pendingTimer.current) {
         clearPending();

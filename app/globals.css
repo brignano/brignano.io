@@ -456,6 +456,73 @@ html[data-chat-open] #scroll-to-top {
    the lightest neutral in each. */
 .project-art .a-on-term { fill: light-dark(var(--neutral-0), var(--neutral-900)); }
 
+/* Project sheet (ADR-0010) ─────────────────────────────────────────────────
+   components/project-sheet.tsx on design's .dialog.sheet. The motion below
+   is a local patch until brignano/design#242 lands it in the design system:
+   design's sheet moves over --duration-fast (150ms), which reads as a snap
+   for a full-height slide, and closes with no animation in Safari (no
+   `overlay` transition). Here the script adds .is-in a frame after
+   showModal() and waits for the slide out before close(), so both
+   directions animate everywhere. Delete this block when #242 ships. */
+.project-sheet.sheet,
+.project-sheet.sheet[open] {
+  --sheet-in: 320ms;
+  --sheet-out: 220ms; /* OUT_MS in project-sheet.tsx */
+  --sheet-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  opacity: 1;
+  transform: translateX(100%);
+  transition: transform var(--sheet-out) var(--sheet-ease);
+}
+.project-sheet.sheet.is-in { transform: none; transition-duration: var(--sheet-in); }
+/* Following a finger: no easing until it lets go. */
+.project-sheet.sheet.is-dragging { transition: none; }
+/* Focus starts on the sheet itself (for screen readers), so it gets no ring. */
+.project-sheet:focus { outline: none; }
+.project-sheet.sheet::backdrop { opacity: 0; transition: opacity var(--sheet-out) linear; }
+.project-sheet.sheet.is-in::backdrop { opacity: 1; transition-duration: var(--sheet-in); }
+@media (max-width: 40rem) {
+  .project-sheet.sheet,
+  .project-sheet.sheet[open] { transform: translateY(100%); }
+  .project-sheet.sheet.is-in { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .project-sheet.sheet,
+  .project-sheet.sheet[open],
+  .project-sheet.sheet::backdrop {
+    transform: none;
+    opacity: 0;
+    transition: opacity 120ms linear; /* OUT_REDUCED_MS */
+  }
+  .project-sheet.sheet.is-in,
+  .project-sheet.sheet.is-in::backdrop { opacity: 1; }
+}
+/* The page stays still behind the sheet: no scrolling, no reflow when the
+   scrollbar goes. */
+html:has(.project-sheet[open]) { overflow: hidden; scrollbar-gutter: stable; }
+/* Grab handle on a phone: drag it (or the header, or the text from its top)
+   down to close. Decorative to assistive tech: ✕, Esc, the backdrop and back
+   also close it. Swipe and handle belong in design#242. */
+.project-sheet-grabber { display: none; }
+.project-sheet-stage {
+  display: grid;
+  place-items: center;
+  height: 140px;
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius-card);
+}
+@media (max-width: 40rem) {
+  .project-sheet-grabber {
+    display: block;
+    width: 36px;
+    height: 5px;
+    margin: var(--space-2) auto calc(-1 * var(--space-1));
+    border-radius: 3px;
+    background: var(--line-strong);
+  }
+  /* The phone sheet is for reading: the card above already showed the picture. */
+  .project-sheet-stage { display: none; }
+}
+
 /* ── Holidays (ADR-0007) ─────────────────────────────────────────────────
    The pre-paint script in app/layout.tsx marks <html> with
    data-holiday="<id>" (and data-holiday-art when it has a drawn scene).
