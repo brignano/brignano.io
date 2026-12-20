@@ -5,7 +5,7 @@ import { PROJECTS_LEAD, projects } from "@/lib/constants";
 
 const TITLE = "Projects — Anthony Brignano";
 const DESCRIPTION =
-  "Things I build for myself: an analytics dashboard for Airbnb hosts, an architecture-as-code reconciler, a terminal business card, and the design system underneath all of them.";
+  "Things I build on my own time: Driftwood, which shows what broke when an app fails on AWS; Standby, which keeps a team shipping when a vendor goes down; Guidebook, step-by-step help on any website; and more.";
 
 export const metadata: Metadata = {
   title: TITLE,
