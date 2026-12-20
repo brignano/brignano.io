@@ -48,7 +48,8 @@ he spent years as the engineer the platform was supposed to serve.
 - Sits on the Central Connecticut State University computer science industry
   advisory board, judging senior projects and helping shape the curriculum.
 - Builds side projects (listed separately) and runs a homelab with Proxmox,
-  Docker, Tailscale and local LLM inference through Ollama.
+  Docker and Tailscale, Home Assistant for the house, and a Discord bot that
+  posts a daily digest.
 
 ## How he works
 
