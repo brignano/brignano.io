@@ -95,6 +95,7 @@ export const sameAsProfiles = [
   "https://www.linkedin.com/in/brignano",
   "https://github.com/brignano",
   "https://www.npmjs.com/~brignano",
+  "https://x.com/brignano_",
 ];
 
 export const socialLinks: SocialLink[] = [
