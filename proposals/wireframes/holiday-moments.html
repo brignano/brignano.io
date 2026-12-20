@@ -3068,9 +3068,15 @@
 
   /* The holiday scene: a drawn band between the header and the page. Static,
      painted (not laid over anything), so it can't cover text or take clicks. */
-  /* Phone: an inset, rounded panel with room above it, so it doesn't sit on the header. */
-  .scene { display: none; height: 128px; overflow: hidden; margin: 16px 24px 0; border: 1px solid var(--line); border-radius: var(--radius-card); }
+  /* Phone: an inset, rounded panel with room above it, so it doesn't sit on the header.
+     The picture, then one line of words; the × hides both for this holiday. */
+  .scene { display: none; overflow: hidden; margin: 16px 24px 0; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--card); }
+  .scene .art { height: 104px; }
   .scene svg { width: 100%; height: 100%; display: block; }
+  .cap { display: flex; align-items: center; gap: 12px; padding: 4px 4px 4px 14px; border-top: 1px solid var(--line); font-size: 14px; }
+  .cap-line { margin: 0; flex: 1; font-weight: 600; line-height: 1.3; }
+  .cap .more { color: var(--action-ink); text-decoration: none; white-space: nowrap; display: none; }
+  .cap .x { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border: 0; background: none; color: var(--ink-soft); font-size: 16px; border-radius: var(--radius-sm); cursor: pointer; }
   .on .scene { display: block; }
 
   /* The holiday moment */
@@ -3113,10 +3119,12 @@
     .hero .main { grid-column: 1; display: grid; gap: 20px; }
     .hero .facts { grid-column: 2; grid-row: 1 / span 2; grid-template-columns: 1fr; border-left: 1px solid var(--line); padding-left: 28px; align-self: end; }
     .hero h2 { font-size: 60px; }
-    .scene { height: 200px; margin: 0; border-width: 0 0 1px; border-radius: 0; }
+    .scene { margin: 0; border-width: 0 0 1px; border-radius: 0; }
+    .scene .art { height: 200px; }
+    .cap { padding: 4px 56px 4px 64px; font-size: 15px; }
+    .cap .more { display: inline; }
     .hero { padding-top: 48px; }
     .moment { padding: 20px 56px 20px 20px; }
-    .moment .line { font-size: 28px; }
     .blocks i { width: 14px; height: 24px; }
     .blocks i.tall { height: 34px; }
   }
@@ -3128,10 +3136,10 @@
   <ul>
     <li><b>Its own colour.</b> The logo's cursor in the header, the moment's edge and the full stop on the headline take the holiday's colour (all existing design tokens). That shows on every page, not just home.</li>
     <li><b>A real picture of the holiday.</b> Pine trees, snow and a string of lights for Christmas week; a menorah lit for tonight's night of Hanukkah, with dreidels and gelt; the kinara with today's candles lit and a kente band for Kwanzaa; fireworks over a city for New Year's Eve; leaves, pumpkins and wheat for Thanksgiving.</li>
-    <li><b>Something only that holiday has.</b> The card says which night of Hanukkah it is, Kwanzaa's principle of the day, days to Christmas, or the countdown to midnight where you are.</li>
-    <li><b>Usable.</b> The picture is a band of its own, not laid over the page, so it never covers text, takes clicks or catches keyboard focus, and nothing in it moves. It sits on every page; the card only on home.</li>
+    <li><b>One line under it</b> that says something only that holiday has: which night of Hanukkah it is, Kwanzaa's principle of the day, days to Christmas, or the countdown to midnight where you are. No extra card, so your own intro stays near the top.</li>
+    <li><b>Usable.</b> The picture is a band of its own, not laid over the page, so it never covers text, takes clicks or catches keyboard focus, and nothing in it moves. Home page only; other pages just get the logo cursor in the holiday's colour.</li>
   </ul>
-  <p>The × hides it for that holiday only; the next one still shows. Nothing moves except the cursor blinking three times, and that stops under reduced motion.</p>
+  <p>The × hides the picture and the line for that holiday only; the next holiday still shows. Nothing moves except the cursor blinking three times, and that stops under reduced motion.</p>
   <p>Rejected: falling cursor blocks (looked digital, not festive); garlands and pieces floating over the page (in November they covered text and got in the way of clicks and keyboard focus); a line in your own words per holiday (dropped at your ask); a full re-theme of the page per holiday (a lot of art to draw and keep up for 20 holidays).</p>
 </div>
 
@@ -3157,19 +3165,13 @@
       <nav><span>Projects</span><span>Notes</span><span>Coding</span><span>Resume</span></nav>
       <span class="menu" aria-hidden="true">☰</span>
     </header>
-    <div class="scene" aria-hidden="true"></div>
+    <section class="scene" aria-label="Holiday">
+      <div class="art" aria-hidden="true"></div>
+      <div class="cap"><p class="cap-line"></p><a class="more" href="#"></a><button class="x" type="button" aria-label="Hide for this holiday">✕</button></div>
+    </section>
     <div class="bar banner banner-attention"><span><b style="text-decoration:underline dotted var(--attention) 2px;text-underline-offset:4px">Happy holidays!</b> ❄️ <span style="color:var(--ink-soft)">Wishing you a cozy, bright one.</span></span><span aria-hidden="true">✕</span></div>
     <section class="hero">
       <div class="main">
-        <section class="moment" aria-label="Holiday">
-          <p class="eyebrow-line"></p>
-          <button class="x" type="button" aria-label="Hide for this holiday">✕</button>
-          
-          <p class="line"></p>
-          <p class="sub"></p>
-          <div class="me-slot"></div>
-          <a class="more" href="#"></a>
-        </section>
         <div class="hello"><div class="face"></div><div><b>Hi, I'm Anthony.</b><span>Senior Staff Software Engineer · The Hartford</span></div></div>
         <h2>I build the platforms thousands of engineers ship on<span class="dot">.</span></h2>
         <p class="lede">Think of it as the factory, not the products that roll off it: the shared tools that help engineers ship software faster and more safely.</p>
@@ -3330,6 +3332,13 @@ const SCENES = {
   },
 };
 
+const CAP = {
+  winter: '5 days to Christmas. Happy holidays!',
+  hanukkah: 'Happy Hanukkah! Night 3 of 8.',
+  kwanzaa: 'Happy Kwanzaa! Day 2: self-determination.',
+  newyear: '<span class="clock">6:12:48</span> till 2027 where you are.',
+  thanksgiving: 'Happy Thanksgiving!',
+};
 const H = {
   winter: {
     palette: ['var(--mark-teal)','var(--info)','var(--neutral-300)'],
@@ -3351,7 +3360,7 @@ const H = {
     line: 'Happy Hanukkah. Night 3.',
     sub: 'One more candle tonight, lit from the helper in the middle.',
     me: '',
-    more: 'What is Hanukkah? ↗',
+    more: 'What is it? ↗',
   },
   kwanzaa: {
     palette: ['var(--danger)','var(--ink)','var(--success)'],
@@ -3366,7 +3375,7 @@ const H = {
     line: 'Today is Kujichagulia.',
     sub: 'Self-determination: the second of the seven principles, one a day.',
     me: '',
-    more: 'What is Kwanzaa? ↗',
+    more: 'What is it? ↗',
   },
   newyear: {
     palette: ['var(--mark-violet)','var(--attention)','var(--mark-teal)','var(--mark-magenta)'],
@@ -3403,13 +3412,10 @@ function render() {
     if (current === 'before') { pg.style.removeProperty('--h'); continue; }
     const h = H[current];
     pg.style.setProperty('--h', h.color);
-    pg.querySelector('.eyebrow-line').textContent = h.eyebrow;
-    pg.querySelector('.line').innerHTML = h.line + '<span class="caret" aria-hidden="true"></span>';
-    pg.querySelector('.sub').textContent = h.sub;
-    pg.querySelector('.me-slot').innerHTML = h.me;
-    pg.querySelector('.scene').innerHTML = `<svg viewBox="0 0 1280 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${SCENES[current]()}</svg>`;
+    pg.querySelector('.art').innerHTML = `<svg viewBox="0 0 1280 200" preserveAspectRatio="xMidYMax slice">${SCENES[current]()}</svg>`;
+    pg.querySelector('.cap-line').innerHTML = CAP[current];
     const more = pg.querySelector('.more');
-    more.textContent = h.more; more.style.display = h.more ? '' : 'none';
+    more.textContent = h.more; more.hidden = !h.more;
   }
   clearInterval(tick);
   if (current === 'newyear') tick = setInterval(() => document.querySelectorAll('.clock').forEach((c) => (c.textContent = nyClock())), 1000);
@@ -3419,7 +3425,7 @@ document.querySelector('.wf-pick').addEventListener('click', (e) => {
   if (b.dataset.h === 'dark') dark = !dark; else current = b.dataset.h;
   render();
 });
-document.addEventListener('click', (e) => { if (e.target.closest('.moment .x')) e.target.closest('.pg').classList.remove('on'); });
+document.addEventListener('click', (e) => { if (e.target.closest('.scene .x')) e.target.closest('.pg').classList.remove('on'); });
 const q = new URLSearchParams(location.search);
 if (q.get('h')) current = q.get('h');
 if (q.get('dark')) dark = true;
