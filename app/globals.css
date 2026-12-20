@@ -457,3 +457,110 @@ html[data-chat-open] #scroll-to-top {
 /* Text on the terminal: --device stays dark in both themes, so its text is
    the lightest neutral in each. */
 .project-art .a-on-term { fill: light-dark(var(--neutral-0), var(--neutral-900)); }
+
+/* ── Holidays (ADR-0007) ─────────────────────────────────────────────────
+   The pre-paint script in app/layout.tsx marks <html> with
+   data-holiday="<id>" (and data-holiday-art when it has a drawn scene).
+   Each holiday tints the logo cursor; the home page gets the band
+   (components/holiday-band.tsx). Token colours only. */
+html[data-holiday] { --holiday-mark: var(--attention); }
+html[data-holiday="winter"] { --holiday-mark: var(--mark-teal); }
+html[data-holiday="hanukkah"],
+html[data-holiday="pi-day"],
+html[data-holiday="independence-day"] { --holiday-mark: var(--action); }
+html[data-holiday="kwanzaa"],
+html[data-holiday="st-patricks"],
+html[data-holiday="eid-al-fitr"],
+html[data-holiday="eid-al-adha"],
+html[data-holiday="earth-day"] { --holiday-mark: var(--success); }
+html[data-holiday="new-year"],
+html[data-holiday="easter"],
+html[data-holiday="pride"] { --holiday-mark: var(--mark-violet); }
+html[data-holiday="valentines"],
+html[data-holiday="holi"] { --holiday-mark: var(--mark-magenta); }
+html[data-holiday="thanksgiving"],
+html[data-holiday="lunar-new-year"],
+html[data-holiday="juneteenth"] { --holiday-mark: var(--danger); }
+
+/* The slot keeps the page's usual top space (it used to hold the holiday
+   bar, ADR-0006). On the home page with a holiday on, it takes the band's
+   height before first paint, so the band filling in never moves the page. */
+.holiday-slot { position: relative; height: 2.3125rem; margin-bottom: 2.5rem; }
+@media (min-width: 64rem) { .holiday-slot { margin-bottom: 7rem; } }
+
+.holiday-band {
+  --hs-snow: light-dark(var(--neutral-0), var(--neutral-800));
+  --hs-city: light-dark(
+    color-mix(in srgb, var(--ink) 78%, var(--mark-violet)),
+    color-mix(in srgb, var(--bg) 62%, var(--mark-violet))
+  );
+  --hs-black: light-dark(var(--ink), var(--bg));
+  --hs-wood: light-dark(
+    color-mix(in srgb, var(--danger) 55%, var(--ink)),
+    color-mix(in srgb, var(--danger) 45%, var(--bg))
+  );
+  position: absolute; inset: 0 auto auto 0; width: 100%;
+  overflow: hidden; background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+.holiday-scene { height: 10rem; }
+.holiday-scene svg { display: block; width: 100%; height: 100%; }
+.holiday-line {
+  display: flex; align-items: center; min-height: 3rem;
+  padding: 0.25rem 4rem; font-size: 0.9375rem;
+  border-top: 1px solid var(--line);
+  box-shadow: inset 4px 0 0 var(--holiday-mark);
+}
+.holiday-line > div { width: 100%; }
+
+html[data-holiday] .holiday-slot[data-home] { height: calc(3rem + 2px); margin-bottom: -1rem; }
+html[data-holiday-art] .holiday-slot[data-home] { height: calc(13rem + 2px); margin-bottom: -2rem; }
+@media (min-width: 64rem) {
+  html[data-holiday] .holiday-slot[data-home] { margin-bottom: 0; }
+  html[data-holiday-art] .holiday-slot[data-home] { margin-bottom: -4rem; }
+}
+
+/* Phone: an inset, rounded panel with room above it, so it doesn't sit on
+   the header. Two lines of text are held for the line under the picture. */
+@media (max-width: 47.99rem) {
+  .holiday-band {
+    inset: 1rem 1.5rem auto 1.5rem; width: auto;
+    border: 1px solid var(--line); border-radius: var(--radius-card);
+  }
+  .holiday-scene { height: 6.5rem; }
+  .holiday-line { min-height: 3.5rem; padding: 0.25rem 0.25rem 0.25rem 0.875rem; font-size: 0.875rem; }
+  html[data-holiday] .holiday-slot[data-home] { height: calc(4.5rem + 3px); margin-bottom: -2rem; }
+  html[data-holiday-art] .holiday-slot[data-home] { height: calc(11rem + 3px); margin-bottom: -2rem; }
+}
+
+/* Gentle motion, only for visitors who haven't asked for less. */
+@media (prefers-reduced-motion: no-preference) {
+  .holiday-scene .hs-tw { animation: hs-twinkle 1.6s ease-in-out var(--d, 0s) infinite alternate; }
+  .holiday-scene .hs-gl { animation: hs-glow 4s ease-in-out var(--d, 0s) infinite alternate; }
+  .holiday-scene .hs-fl {
+    transform-box: fill-box; transform-origin: 50% 100%;
+    animation: hs-flicker 1.4s ease-in-out var(--d, 0s) infinite alternate;
+  }
+  .holiday-scene .hs-bu {
+    transform-box: fill-box; transform-origin: center;
+    animation: hs-burst 3.6s ease-out var(--d, 0s) infinite both;
+  }
+  .holiday-scene .hs-sw {
+    transform-box: fill-box; transform-origin: center;
+    animation: hs-sway 3.2s ease-in-out var(--d, 0s) infinite alternate;
+  }
+}
+@keyframes hs-twinkle { 0%, 30% { opacity: 1; } 100% { opacity: 0.12; } }
+@keyframes hs-glow { from { opacity: 1; } to { opacity: 0.5; } }
+@keyframes hs-flicker {
+  0% { transform: scale(1, 1); }
+  50% { transform: scale(0.9, 1.12) skewX(2deg); }
+  100% { transform: scale(1.05, 0.94) skewX(-2deg); }
+}
+@keyframes hs-burst {
+  0% { transform: scale(0.2); opacity: 0; }
+  12% { opacity: 1; }
+  45% { transform: scale(1); opacity: 1; }
+  75%, 100% { transform: scale(1.08); opacity: 0; }
+}
+@keyframes hs-sway { from { transform: rotate(-10deg); } to { transform: rotate(10deg); } }

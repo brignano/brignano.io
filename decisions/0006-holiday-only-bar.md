@@ -1,6 +1,6 @@
 # ADR-0006: The bar under the header is for holidays only
 
-**Status:** accepted · 2026-11-23
+**Status:** superseded by [ADR-0007](0007-holidays-get-a-drawn-scene.md) · accepted · 2026-11-23
 **Amends:** [ADR-0005](0005-holiday-is-a-greeting.md)
 
 ## Context

@@ -6,7 +6,8 @@ import "./globals.css";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
 import KeepGoing from "@/components/keep-going";
-import NowBar from "@/components/now-bar";
+import HolidayBand from "@/components/holiday-band";
+import { holidayScript } from "@/lib/holiday-script";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { GA_MEASUREMENT_ID } from "@/lib/gtag";
 import { siteMetadata, socialLinks } from "@/lib/constants";
@@ -95,6 +96,10 @@ export default function RootLayout({
             __html: `(function(){try{var t=localStorage.theme;var d=t==="dark"||(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.classList.toggle("dark",d);r.setAttribute("data-theme",d?"dark":"light");var c=d?${JSON.stringify(THEME_COLORS.dark)}:${JSON.stringify(THEME_COLORS.light)};var m=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<m.length;i++){m[i].removeAttribute("media");m[i].setAttribute("content",c);}}catch(e){}})();`,
           }}
         />
+        {/* Today's holiday, before first paint: tints the logo cursor and holds
+            the home page's band space so nothing jumps (lib/holiday-script.ts,
+            ADR-0007). */}
+        <script dangerouslySetInnerHTML={{ __html: holidayScript() }} />
         {/* Resource hints for performance */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
@@ -171,7 +176,7 @@ export default function RootLayout({
         )}
         <ToastProvider>
           <Header />
-          <NowBar />
+          <HolidayBand />
           <ScrollReveal />
           {children}
           <KeepGoing />
