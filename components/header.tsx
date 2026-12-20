@@ -63,17 +63,23 @@ export default function Header() {
   // Tell sticky bars on a page how much of the top the header covers, so they
   // slide up with it when it hides and sit just below it when it shows.
   useEffect(() => {
+    // `data-reading` lets globals.css tuck the floating chat and back-to-top
+    // buttons away on phones while the header is away, so they don't sit on
+    // the text being read (#420). They come back with the header.
     const root = document.documentElement;
+    const reading = hidden && !menuOpen;
     const apply = () =>
       root.style.setProperty(
         "--site-header-h",
-        hidden && !menuOpen ? "0px" : `${headerEl.current?.offsetHeight ?? 0}px`
+        reading ? "0px" : `${headerEl.current?.offsetHeight ?? 0}px`
       );
     apply();
+    root.toggleAttribute("data-reading", reading);
     window.addEventListener("resize", apply);
     return () => {
       window.removeEventListener("resize", apply);
       root.style.removeProperty("--site-header-h");
+      root.removeAttribute("data-reading");
     };
   }, [hidden, menuOpen]);
 

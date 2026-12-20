@@ -37,7 +37,7 @@ export default function Projects() {
     <>
       <BreadcrumbSchema items={PROJECTS_BREADCRUMBS} />
       <ProjectSheetProvider projects={projects}>
-      <main className="max-w-6xl mx-auto md:px-16 px-6 lg:mt-24 mt-16 pb-12">
+      <main className="max-w-6xl mx-auto md:px-16 px-6 mt-16 pb-12">
         <header className="mb-12 md:mb-16 max-w-3xl">
           <h1 className="font-sans text-4xl sm:text-5xl mb-4">
             Projects
@@ -51,9 +51,21 @@ export default function Projects() {
           {/* Headings must descend in order for assistive tech; the cards are
               h3s, so the grid needs an h2 even though it shows no title. */}
           <h2 className="sr-only">Products</h2>
-          <div className="grid lg:grid-cols-3 md:grid-cols-2 grid-cols-1 gap-4 lg:gap-6">
-            {products.map((project) => (
-              <ProjectCard key={project.slug} project={project} />
+          {/* Three across on desktop, on a six-column grid so a last row of
+              one card can't happen: when the count leaves one over, the last
+              two cards share the bottom row half and half (#420). */}
+          <div className="grid lg:grid-cols-6 md:grid-cols-2 grid-cols-1 gap-4 lg:gap-6">
+            {products.map((project, i) => (
+              <div
+                key={project.slug}
+                className={
+                  products.length % 3 === 1 && i >= products.length - 2
+                    ? "lg:col-span-3"
+                    : "lg:col-span-2"
+                }
+              >
+                <ProjectCard project={project} />
+              </div>
             ))}
           </div>
         </section>
