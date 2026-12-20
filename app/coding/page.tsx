@@ -237,7 +237,7 @@ export default async function Page() {
           <p className="eyebrow">
             Coding
           </p>
-          <h1 className="mt-1 font-sans text-4xl sm:text-5xl font-bold tracking-tight">
+          <h1 className="caret cursor-blink mt-1 font-sans text-4xl sm:text-5xl">
             {CODING_HEADING}
           </h1>
         </header>
@@ -280,7 +280,7 @@ export default async function Page() {
             >
               <h2
                 id="languages"
-                className="font-sans text-2xl font-bold tracking-tight"
+                className="font-sans text-2xl"
               >
                 Languages
               </h2>
@@ -301,7 +301,7 @@ export default async function Page() {
           >
             <h2
               id="lately"
-              className="font-sans text-2xl font-bold tracking-tight"
+              className="font-sans text-2xl"
             >
               Lately on GitHub
             </h2>
@@ -376,7 +376,7 @@ export default async function Page() {
         >
           <h2
             id="on-github"
-            className="font-sans text-2xl font-bold tracking-tight"
+            className="font-sans text-2xl"
           >
             On GitHub
           </h2>

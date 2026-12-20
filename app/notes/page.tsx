@@ -42,7 +42,7 @@ export default async function Notes() {
       <BreadcrumbSchema items={BREADCRUMBS} />
       <main className="max-w-6xl mx-auto md:px-16 px-6 lg:mt-24 mt-16 pb-12">
         <header className="mb-8 md:mb-10 max-w-3xl">
-          <h1 className="font-sans text-4xl sm:text-5xl font-bold tracking-tight mb-4">
+          <h1 className="caret cursor-blink font-sans text-4xl sm:text-5xl mb-4">
             {NOTES_LABEL}
           </h1>
           <p className="text-ink-soft text-lg">

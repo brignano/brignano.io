@@ -462,6 +462,10 @@ html[data-chat-open] #scroll-to-top {
    Each holiday tints the logo cursor; the home page gets the band
    (components/holiday-band.tsx). Token colours only. */
 html[data-holiday] { --holiday-mark: var(--attention); }
+/* The H1 caret and the // of section labels (design ADR-0024) take the same
+   holiday colour as the logo cursor. Only those two: other mark-tinted art
+   keeps the product mark. */
+html[data-holiday] :is(.caret, .comment-label) { --mark-current: var(--holiday-mark); }
 html[data-holiday="winter"] { --holiday-mark: var(--mark-teal); }
 html[data-holiday="hanukkah"],
 html[data-holiday="pi-day"],

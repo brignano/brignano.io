@@ -116,7 +116,9 @@ export default function RootLayout({
           tags here — duplicating them shipped a second, relative og:image.
         */}
       </head>
+      {/* Heavy h1-h3 site-wide: the cursor look (design ADR-0024). */}
       <body
+        data-headings="heavy"
         className={`font-sans antialiased bg-bg text-ink-soft transition-colors`}
       >
         {/* Restores the theme class React drops while hydrating <html>. */}

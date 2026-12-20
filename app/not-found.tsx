@@ -34,7 +34,7 @@ export default function NotFound() {
         <p className="eyebrow mb-3 sm:mb-5">
           404 · Page not found
         </p>
-        <h1 className="font-sans font-bold tracking-tight text-4xl sm:text-5xl lg:text-6xl mb-3 sm:mb-6 leading-[1.05] max-w-2xl">
+        <h1 className="caret cursor-blink font-sans text-4xl sm:text-5xl lg:text-6xl mb-3 sm:mb-6 leading-[1.05] max-w-2xl">
           This trail doesn&apos;t go anywhere.
         </h1>
         <p className="text-base sm:text-lg text-ink-soft mb-8 max-w-xl leading-relaxed">

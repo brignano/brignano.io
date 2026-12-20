@@ -124,7 +124,7 @@ export default function NotesList({ entries }: { entries: NoteEntry[] }) {
                   </span>
                 )}
               </p>
-              <h3 className="text-xl sm:text-[22px] font-semibold tracking-tight leading-snug text-ink group-hover:underline underline-offset-4 decoration-1">
+              <h3 className="text-xl sm:text-[22px] font-semibold leading-snug text-ink group-hover:underline underline-offset-4 decoration-1">
                 {entry.title}
               </h3>
               <p className="text-ink-soft leading-relaxed">{entry.summary}</p>
