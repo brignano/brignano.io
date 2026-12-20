@@ -251,7 +251,7 @@ function SectionHeading({ id, children }: { id: string; children: string }) {
   return (
     <h2
       id={`${id}-heading`}
-      className="text-[22px] sm:text-[24px] font-bold tracking-tight leading-tight"
+      className="text-[22px] sm:text-[24px] leading-tight"
     >
       {children}
     </h2>
@@ -386,7 +386,7 @@ export default function ResumeView({ data }: { data: ResumeData }) {
           <p className="font-mono text-xs uppercase tracking-[0.1em] text-slate">
             Resume
           </p>
-          <h1 className="font-sans font-bold tracking-tight text-[34px] lg:text-[40px] leading-[1.1]">
+          <h1 className="caret cursor-blink font-sans text-[34px] lg:text-[40px] leading-[1.1]">
             {personalInfo.name}
           </h1>
           <p className="resume-role text-lg font-semibold leading-snug">

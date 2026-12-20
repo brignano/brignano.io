@@ -37,7 +37,7 @@ export default function Projects() {
       <BreadcrumbSchema items={PROJECTS_BREADCRUMBS} />
       <main className="max-w-6xl mx-auto md:px-16 px-6 lg:mt-24 mt-16 pb-12">
         <header className="mb-12 md:mb-16 max-w-3xl">
-          <h1 className="font-sans text-4xl sm:text-5xl font-bold tracking-tight mb-4">
+          <h1 className="caret cursor-blink font-sans text-4xl sm:text-5xl mb-4">
             Projects
           </h1>
           <p className="text-ink-soft text-lg">
@@ -58,7 +58,7 @@ export default function Projects() {
 
         {practice.length > 0 && (
           <section className="pt-8 md:pt-10 border-t border-line">
-            <h2 className="font-sans text-2xl sm:text-3xl font-bold tracking-tight mb-2">
+            <h2 className="font-sans text-2xl sm:text-3xl mb-2">
               How the work gets made
             </h2>
             <p className="text-ink-soft mb-6 max-w-2xl">

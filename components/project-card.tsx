@@ -119,7 +119,7 @@ export default function ProjectCard({
           <Glyph className="h-[22px] w-[22px] p-0" />
         </span>
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-[17px] font-bold tracking-tight text-ink">{project.title}</h3>
+          <h3 className="text-[17px] text-ink">{project.title}</h3>
           <ProjectStatus status={project.status} />
         </div>
         <p className="text-[14.5px] leading-normal text-ink-soft">{project.blurb}</p>
@@ -142,7 +142,7 @@ export default function ProjectCard({
           {project.meta}
         </span>
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-[21px] font-bold tracking-tight text-ink">{project.title}</h3>
+          <h3 className="text-[21px] text-ink">{project.title}</h3>
           <ProjectStatus status={project.status} />
         </div>
         <p className="text-[15.5px] leading-normal text-ink-soft">{project.blurb}</p>

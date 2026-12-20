@@ -58,7 +58,7 @@ export default function CaseStudyArticle({ study }: { study: CaseStudy }) {
           <p className="eyebrow mb-3 sm:mb-5">
             {study.eyebrow}
           </p>
-          <h1 className="font-sans font-bold tracking-tight text-4xl sm:text-5xl mb-5 leading-[1.05]">
+          <h1 className="caret cursor-blink font-sans text-4xl sm:text-5xl mb-5 leading-[1.05]">
             {study.title}
           </h1>
           <p className="text-lg sm:text-xl text-ink-soft leading-relaxed mb-10">
@@ -82,7 +82,7 @@ export default function CaseStudyArticle({ study }: { study: CaseStudy }) {
 
           {study.sections.map((section) => (
             <section key={section.heading} className="mb-10">
-              <h2 className="font-sans text-2xl sm:text-3xl font-bold tracking-tight mb-4">
+              <h2 className="font-sans text-2xl sm:text-3xl mb-4">
                 {section.heading}
               </h2>
               <div className="space-y-4 text-base sm:text-lg text-ink-soft leading-relaxed">
@@ -94,7 +94,7 @@ export default function CaseStudyArticle({ study }: { study: CaseStudy }) {
           ))}
 
           <section className="mb-12">
-            <h2 className="font-sans text-xl font-bold tracking-tight mb-3">
+            <h2 className="font-sans text-xl mb-3">
               Stack
             </h2>
             <ul className="flex flex-wrap gap-2">

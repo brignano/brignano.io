@@ -71,7 +71,7 @@ export default function Home() {
                 data-aos="fade-up"
                 data-aos-duration={600}
                 data-aos-delay={80}
-                className="font-sans font-bold tracking-tight text-4xl sm:text-5xl lg:text-6xl mb-3 sm:mb-6 lg:mb-5 leading-[1.05]"
+                className="caret cursor-blink font-sans text-4xl sm:text-5xl lg:text-6xl mb-3 sm:mb-6 lg:mb-5 leading-[1.05]"
               >
                 {SITE_TAGLINE}.
               </h1>
@@ -224,7 +224,7 @@ export default function Home() {
           data-aos-duration={800}
         >
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-2">
-            <h2 className="font-sans text-2xl md:text-4xl font-bold tracking-tight">
+            <h2 className="font-sans text-2xl md:text-4xl">
               Work I&apos;m proud of
             </h2>
             <Link
@@ -284,7 +284,7 @@ export default function Home() {
             data-aos-duration={800}
           >
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-6 md:mb-8">
-              <h2 className="font-sans text-2xl md:text-4xl font-bold tracking-tight">
+              <h2 className="font-sans text-2xl md:text-4xl">
                 On the side
               </h2>
               <Link
@@ -373,10 +373,10 @@ export default function Home() {
             />
           </div>
           <div>
-            <p className="eyebrow mb-3">
-              Off the clock
+            <p className="comment-label mb-3">
+              off the clock
             </p>
-            <h2 className="font-sans text-4xl md:text-5xl lg:text-6xl mb-5 font-bold tracking-tight">
+            <h2 className="font-sans text-4xl md:text-5xl lg:text-6xl mb-5">
               Say hello.
             </h2>
             <p className="text-ink-soft mb-8 max-w-xl text-lg leading-relaxed">
