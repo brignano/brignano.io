@@ -87,6 +87,19 @@ const ART: Record<string, ReactNode> = {
       <text x="141" y="109" className="a-on" style={{ fontWeight: 600 }}>Call</text>
     </>
   ),
+  // A vendor down, and the team deploying from its own tested copy.
+  standby: (
+    <>
+      <rect x="20" y="30" width="88" height="64" rx="8" className="a-card" strokeWidth="1.5" opacity=".55" />
+      <text x="34" y="56" className="a-t">Vendor</text>
+      <text x="34" y="76" className="a-tm">✕ down</text>
+      <line x1="112" y1="62" x2="128" y2="62" className="a-line" strokeWidth="1.5" strokeDasharray="4 4" />
+      <rect x="132" y="30" width="88" height="64" rx="8" className="a-card" strokeWidth="1.5" />
+      <rect x="132" y="30" width="88" height="8" rx="4" className="a-mark" />
+      <text x="146" y="60" className="a-t">Your copy</text>
+      <text x="146" y="80" className="a-tm">✓ deploying</text>
+    </>
+  ),
   // A month-by-month earnings chart.
   hoststats: (
     <>

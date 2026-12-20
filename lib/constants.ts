@@ -338,8 +338,8 @@ export const nowBuilding: NowItem[] = [
   },
 ];
 
-// Ordered most-compelling first (Driftwood, Guidebook and Breakeven lead and are
-// the three on the homepage; HostStats, a side project built for a family
+// Ordered most-compelling first (Sites, Driftwood and Guidebook lead and are
+// the three on the homepage, Sites first because it takes customers today; HostStats, a side project built for a family
 // member, sits last among the products; Design sits with the practice
 // entries because it is the setup underneath the products, not one of them): /projects renders this array as-is and the
 // homepage takes the `featured` ones. Adding a project is one entry here.
@@ -355,17 +355,32 @@ export const nowBuilding: NowItem[] = [
 // previews on workers.dev stay private, so never link those.
 export const projects: Project[] = [
   {
+    slug: "sites",
+    title: "Sites",
+    description:
+      "A better website you can update yourself. Clean, fast sites for local businesses that work on every phone and show up on Google. Each one starts as a free preview on a brignano.io subdomain, then moves to the business's own domain, whether that's the URL they already have or a new one, so the site carries their brand. Owners log in to change their hours, photos or words, and the site updates about a minute later.",
+    blurb: "Websites small businesses can update themselves, with a free preview first.",
+    meta: "Websites · for small businesses",
+    mark: "magenta",
+    tech: ["Cloudflare Workers", "JavaScript", "YAML", "Cloudflare Access"],
+    status: "live",
+    kind: "product",
+    // Leads the homepage: the one product taking customers today.
+    featured: true,
+    links: [{ label: "Get a free preview", url: "https://sites.brignano.io" }],
+  },
+  {
     slug: "driftwood",
     title: "Driftwood",
     description:
       "Diagrams of how a company's systems fit together go out of date the day after they're drawn. Driftwood keeps the diagram as a file in git and checks it against what is really running. When the two stop matching, it opens a pull request with the fix instead of leaving a picture nobody trusts. It also draws the effect of a Terraform change on the pull request, before anything is applied.",
-    blurb: "Keeps your system diagrams honest by checking them against what is really running.",
+    blurb: "When your app fails on AWS, shows what broke, why, and what the last deploy changed.",
     meta: "Developer tool · for platform teams",
     mark: "teal",
     tech: ["TypeScript", "Terraform", "Graphviz (WASM)", "Node"],
     status: "beta",
     kind: "product",
-    // Leads the homepage: it is the strongest idea here.
+    // Second on the homepage: it is the strongest idea here.
     featured: true,
     links: [
       { label: "Open Driftwood", url: "https://driftwood.brignano.io" },
@@ -384,7 +399,7 @@ export const projects: Project[] = [
     tech: ["TypeScript", "Browser extension", "Claude", "Playwright", "Supabase"],
     status: "live",
     kind: "product",
-    // Second on the homepage: an AI-native tool backs the hero's claim.
+    // Third on the homepage: an AI-native tool backs the hero's claim.
     featured: true,
     links: [
       { label: "Try the demo", url: "https://guidebook.brignano.io" },
@@ -404,8 +419,6 @@ export const projects: Project[] = [
     tech: ["Python", "Tkinter", "PyInstaller", "GitHub Actions"],
     status: "live",
     kind: "product",
-    // Third on the homepage: it is live and public, with downloads that work.
-    featured: true,
     links: [
       { label: "See Breakeven", url: "https://breakeven.brignano.io" },
       { label: "Download", url: "https://github.com/brignano/breakeven/releases/latest" },
@@ -413,17 +426,16 @@ export const projects: Project[] = [
     ],
   },
   {
-    slug: "sites",
-    title: "Sites",
+    slug: "standby",
+    title: "Standby",
     description:
-      "A better website you can update yourself. Clean, fast sites for local businesses that work on every phone and show up on Google. Each one starts as a free preview on a brignano.io subdomain, then moves to the business's own domain, whether that's the URL they already have or a new one, so the site carries their brand. Owners log in to change their hours, photos or words, and the site updates about a minute later.",
-    blurb: "Websites small businesses can update themselves, with a free preview first.",
-    meta: "Websites · for small businesses",
-    mark: "magenta",
-    tech: ["Cloudflare Workers", "JavaScript", "YAML", "Cloudflare Access"],
-    status: "live",
+      "When a vendor your team ships with goes down, your team stops shipping. Standby is software a team runs itself that keeps a live, tested copy of its infrastructure state, source code and packages in its own storage, so deploys keep going from the copy. The first version covers HCP Terraform. It is early: I'm looking for design partners.",
+    blurb: "Keeps your team shipping when a vendor goes down. Taking design partners.",
+    meta: "Infrastructure tool · for platform teams",
+    tech: ["Terraform", "Cloudflare Workers"],
+    status: "proof of concept",
     kind: "product",
-    links: [{ label: "Get a free preview", url: "https://sites.brignano.io" }],
+    links: [{ label: "Apply to be a design partner", url: "https://standby.brignano.io" }],
   },
   {
     slug: "card",
