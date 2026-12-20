@@ -13,3 +13,4 @@ The fleet standard for proposals and decisions is in brignano/ai-tools
 | [Visual and UX modernization](site-modernization.md) | shipped | Oct 2026 (P0 to P2) |
 | [Blog (file-based MDX)](blog.md) | shipped | #290; now part of /notes (#348) |
 | [Signature homepage experience ("The Trail")](signature-experience.md) | parked | prototyped twice and removed |
+| [/coding rework: columns that end together](coding-rework.md) | building | #418 |

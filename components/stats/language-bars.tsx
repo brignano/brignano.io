@@ -79,11 +79,26 @@ function Bar({
  * WakaTime's own "Other" bucket always sits last.
  */
 export default function LanguageBars({ data }: { data: StatsData[] }) {
-  const merged = new Map<string, number>();
+  // Keyed case-insensitively, so "SVG" and "svg" are one row; the row takes
+  // the spelling of whichever entry had more time.
+  const byKey = new Map<string, { name: string; seconds: number; top: number }>();
   for (const d of data) {
     const name = isLanguage(d.name) ? d.name : "Other";
-    merged.set(name, (merged.get(name) ?? 0) + d.seconds);
+    const key = name.toLowerCase();
+    const row = byKey.get(key);
+    if (!row) {
+      byKey.set(key, { name, seconds: d.seconds, top: d.seconds });
+    } else {
+      row.seconds += d.seconds;
+      if (d.seconds > row.top) {
+        row.name = name;
+        row.top = d.seconds;
+      }
+    }
   }
+  const merged = new Map<string, number>(
+    [...byKey.values()].map((r) => [r.name, r.seconds])
+  );
   // Tiny entries fold into "Other" too, so the percentages cover all of it.
   for (const [name, seconds] of [...merged]) {
     if (name !== "Other" && seconds < MIN_SECONDS) {
