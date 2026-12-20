@@ -46,13 +46,6 @@
   --mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
-/* Silkscreen is retired (ADR-0014 in @brignano/design). tokens.css 0.12 still
-   points the marketing tier's --display at it, so point it back at Geist here
-   until design#142 ships. */
-.tier-marketing {
-  --display: var(--sans);
-}
-
 /* The page background belongs to the ROOT element, not just <body>.
    <body> carries `bg-bg`, and CSS propagates that to the canvas only while
    <html> has no background of its own — a rule that quietly stops applying if
@@ -666,11 +659,3 @@ html[data-holiday-art] .holiday-slot[data-home] { height: calc(13rem + 2px); mar
 }
 @keyframes hs-sway { from { transform: rotate(-10deg); } to { transform: rotate(10deg); } }
 @keyframes hs-hang { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
-
-/* Only the caret blinks, never the heading. design 0.19.0's
-   `.cursor-blink:not(.stamp)` also matches `h1.caret.cursor-blink`, so every
-   page's whole H1 blinked out three times on load. Fixed upstream in
-   brignano/design#244; drop this once that release is in. */
-@media (prefers-reduced-motion: no-preference) {
-  .caret.cursor-blink { animation: none; }
-}
