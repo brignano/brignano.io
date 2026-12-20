@@ -89,7 +89,8 @@ export default function CodingHero({
         <p className="mt-2 max-w-[58ch] text-base md:text-lg text-ink-soft">
           Tracked by WakaTime
           {trackingSince ? ` since ${monthYear(trackingSince)}` : ""}, across
-          every machine. Most of it is private work that never reaches GitHub.
+          every editor and machine. Most of it is private work, so the GitHub
+          graph below is only the tip of the iceberg.
         </p>
         {/* Says why the recent stretch is flatter, so it doesn't read as less
             coding. Kept on Anthony's call; it can go if the page reads

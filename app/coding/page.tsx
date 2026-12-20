@@ -15,7 +15,12 @@ import DisclaimerLink from "@/components/github-disclaimer-link";
 import ContributionGraph from "@/components/contribution-graph";
 import BreadcrumbSchema from "@/components/breadcrumb-schema";
 import { CODING_HEADING, nowBuilding } from "@/lib/constants";
-import { fetchLatestPublicCommit, LatestCommit } from "@/lib/github";
+import {
+  fetchCommitDetails,
+  fetchLatestPublicCommit,
+  LatestCommit,
+} from "@/lib/github";
+import { fetchRecentContributions } from "@/lib/contributions";
 import LocalTime from "../../components/local-time";
 
 const CODING_BREADCRUMBS = [
@@ -95,23 +100,6 @@ function splitMessage(message?: string | null) {
 function shortSha(sha?: string | null) {
   if (!sha) return "";
   return sha.substring(0, 7);
-}
-
-async function fetchCommitDetails(repoFullName: string, sha: string) {
-  try {
-    const url = `https://api.github.com/repos/${repoFullName}/commits/${sha}`;
-    const res = await fetch(url, {
-      headers: {
-        "User-Agent": "brignano.io-commit-fetch",
-        Accept: "application/vnd.github+json",
-      },
-      next: { revalidate: 60 },
-    });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
-    return null;
-  }
 }
 
 export default async function Page() {
@@ -219,6 +207,24 @@ export default async function Page() {
     ? splitMessage(latestCommit.message).subject
     : "";
 
+  // The last 30 days of public contributions: one number that keeps the
+  // right-hand column standing even when the commit lookup fails. Same
+  // request (and cache entry) as the graph below.
+  const recent = await fetchRecentContributions("brignano", 53, {
+    next: { revalidate: 60 * 60 },
+  }).catch(() => null);
+  // Counted back from the newest day in the data, which is today.
+  const newest = recent?.days[recent.days.length - 1]?.date;
+  const monthAgo = newest
+    ? new Date(Date.parse(newest) - 30 * 86_400_000).toISOString().slice(0, 10)
+    : null;
+  const last30 =
+    recent && monthAgo
+      ? recent.days
+          .filter((d) => d.date > monthAgo)
+          .reduce((sum, d) => sum + d.count, 0)
+      : null;
+
   return (
     <>
       <BreadcrumbSchema items={CODING_BREADCRUMBS} />
@@ -258,7 +264,11 @@ export default async function Page() {
           )}
         </section>
 
-        <div className="mt-12 md:mt-16 grid gap-12 lg:grid-cols-2 lg:gap-16 items-start">
+        {/* Two columns that end together: Languages on the left, the latest
+            public work on the right. The graph gets the full width below,
+            because a year of squares squeezed into half a column leaves its
+            labels too small to read. */}
+        <div className="mt-12 md:mt-16 grid gap-12 lg:grid-cols-2 lg:gap-16">
           {languages.length > 0 && (
             <section
               aria-labelledby="languages"
@@ -282,7 +292,7 @@ export default async function Page() {
           )}
 
           <section
-            aria-labelledby="on-github"
+            aria-labelledby="lately"
             data-aos="fade-up"
             data-aos-duration="700"
             data-aos-once="true"
@@ -290,10 +300,10 @@ export default async function Page() {
             className="min-w-0"
           >
             <h2
-              id="on-github"
+              id="lately"
               className="font-sans text-2xl font-bold tracking-tight"
             >
-              On GitHub
+              Lately on GitHub
             </h2>
             <p className="mt-0.5 mb-4 text-sm text-slate">The public part</p>
 
@@ -305,10 +315,8 @@ export default async function Page() {
                  out to where the chat button floats; that sizes it to its
                  min-content width, so it needs `wrap-anywhere`, not
                  `break-words`, for the long token to count as breakable. */
-              <div className="mb-5 flex min-w-0 flex-col gap-0.5 break-words border-y border-line py-3">
-                <p className="eyebrow">
-                  Last commit
-                </p>
+              <div className="flex min-w-0 flex-col gap-0.5 break-words border-t border-line py-3">
+                <p className="eyebrow">Last commit</p>
                 <a
                   href={String(latestCommit.url)}
                   target="_blank"
@@ -344,9 +352,39 @@ export default async function Page() {
               </div>
             )}
 
-            <ContributionGraph />
+            {last30 !== null && (
+              <div className="flex flex-col gap-0.5 border-y border-line py-3">
+                <p className="eyebrow">Last 30 days</p>
+                <p className="text-ink-soft">
+                  <b className="font-sans text-3xl font-bold tracking-tight text-ink tabular-nums">
+                    {last30.toLocaleString("en-US")}
+                  </b>{" "}
+                  public contributions
+                </p>
+              </div>
+            )}
           </section>
         </div>
+
+        <section
+          aria-labelledby="on-github"
+          data-aos="fade-up"
+          data-aos-duration="700"
+          data-aos-once="true"
+          data-aos-delay="250"
+          className="mt-12 md:mt-16 min-w-0"
+        >
+          <h2
+            id="on-github"
+            className="font-sans text-2xl font-bold tracking-tight"
+          >
+            On GitHub
+          </h2>
+          <p className="mt-0.5 mb-4 text-sm text-slate">
+            Public contributions, one square a day
+          </p>
+          <ContributionGraph />
+        </section>
 
         <p className="mt-12 text-sm text-slate">
           Editor time from <WakaTimeLink url={wakaProfile} />. Commits and
