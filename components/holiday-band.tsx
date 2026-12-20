@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { XMarkIcon } from "@heroicons/react/24/outline";
-import { HOLIDAY_INFO } from "@/lib/holiday-info";
 import { sceneLine, sceneMarkup, sceneStep } from "@/lib/holiday-scenes";
 import { useHoliday } from "@/lib/use-holiday";
 
@@ -13,8 +12,7 @@ import { useHoliday } from "@/lib/use-holiday";
  * picture of it (lib/holiday-scenes.ts) and one line underneath that says
  * something only that holiday has (which night of Hanukkah, Kwanzaa's
  * principle of the day, days to Christmas, the countdown to midnight on New
- * Year's Eve), a link to read more and a close button that hides it for that
- * holiday only. Other pages only get the holiday's colour on the logo cursor.
+ * Year's Eve) and a close button that hides it for that holiday only. Other pages only get the holiday's colour on the logo cursor.
  *
  * The picture is a band of its own, not laid over the page, so it never
  * covers text or takes clicks or focus. Its gentle motion (twinkling lights,
@@ -42,7 +40,6 @@ export default function HolidayBand() {
 
   const show = home && holiday && now;
   const scene = show ? sceneMarkup(holiday.id, sceneStep(holiday.id, day)) : null;
-  const info = holiday ? HOLIDAY_INFO[holiday.id] : undefined;
 
   return (
     <div data-print-hide data-home={home ? "" : undefined} className="holiday-slot">
@@ -65,17 +62,6 @@ export default function HolidayBand() {
                   </span>
                 )}
               </p>
-              {info && (
-                <a
-                  href={info.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`What is ${holiday.label}? (opens in a new tab)`}
-                  className="hidden sm:inline whitespace-nowrap text-interactive-ink hover:underline rounded-sm focus-visible:ring-2 focus-visible:ring-interactive-ink"
-                >
-                  What is it?<span aria-hidden="true"> ↗</span>
-                </a>
-              )}
               <button
                 type="button"
                 onClick={hide}

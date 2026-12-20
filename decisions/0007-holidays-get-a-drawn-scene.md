@@ -24,8 +24,10 @@ as "digital", not festive.
   design-token colours only.
 - **One line under it** that says something only that holiday has: days to
   Christmas, which night of Hanukkah, Kwanzaa's principle of the day, the
-  countdown to midnight on New Year's Eve. A "What is it?" link and a close
-  button that hides it for that holiday only. No card in the hero.
+  countdown to midnight on New Year's Eve, and a close button that hides it
+  for that holiday only. No card in the hero, and no "read more" link: the
+  old Wikipedia links read oddly on a personal site and pointed some
+  holidays at the wrong article (Christmas week went to "Winter festival").
 - **The band is its own space**, never laid over the page, so it can't cover
   text or take clicks or focus. A pre-paint script marks `<html>` with the
   holiday so the band's height is held before the first frame and nothing

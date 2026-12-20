@@ -32,7 +32,10 @@ const delay = (s: number) => `style="--d:${s.toFixed(2)}s"`;
 const sky = (token: string, pct: number) =>
   `<rect width="${W}" height="${H}" fill="color-mix(in srgb, var(${token}) ${pct}%, var(--bg))"/>`;
 
-function tree(x: number, base: number, h: number) {
+const BULBS = ["var(--danger)", "var(--attention)", "var(--action)", "var(--mark-magenta)", "var(--hs-snow)"];
+
+/** A pine with a few strings of coloured lights and, on tall ones, a star. */
+function tree(x: number, base: number, h: number, r: () => number) {
   const w = h * 0.55;
   let p = "";
   for (let i = 0; i < 3; i++) {
@@ -41,10 +44,29 @@ function tree(x: number, base: number, h: number) {
     const ww = w * (0.55 + i * 0.22);
     p += `<polygon points="${f(x)},${f(top)} ${f(x - ww / 2)},${f(bot)} ${f(x + ww / 2)},${f(bot)}" fill="var(--success)"/>`;
   }
-  return (
-    p +
-    `<rect x="${f(x - h * 0.04)}" y="${f(base - h * 0.14)}" width="${f(h * 0.08)}" height="${f(h * 0.14)}" fill="var(--danger)" opacity=".7"/>`
-  );
+  p += `<rect x="${f(x - h * 0.04)}" y="${f(base - h * 0.14)}" width="${f(h * 0.08)}" height="${f(h * 0.14)}" fill="var(--danger)" opacity=".7"/>`;
+  // Lights in rows across the tree, inside its outline.
+  const top = base - h;
+  for (let row = 1; row <= 4; row++) {
+    const y = top + (row / 5) * h * 0.86;
+    const half = ((y - top) / (h * 0.9)) * w * 0.42;
+    const n = 1 + row;
+    for (let i = 0; i < n; i++) {
+      const bx = x - half + ((i + 0.5) / n) * half * 2 + (r() - 0.5) * 3;
+      p += `<circle class="hs-tw" ${delay(r() * 2)} cx="${f(bx)}" cy="${f(y)}" r="${f(Math.max(1.8, h * 0.028))}" fill="${BULBS[(row + i) % BULBS.length]}"/>`;
+    }
+  }
+  if (h >= 100) {
+    const s = h * 0.07;
+    let star = "";
+    for (let k = 0; k < 10; k++) {
+      const a = (Math.PI / 5) * k - Math.PI / 2;
+      const rad = k % 2 ? s * 0.45 : s;
+      star += `${f(x + Math.cos(a) * rad)},${f(top - 2 + Math.sin(a) * rad)} `;
+    }
+    p += `<polygon class="hs-tw" ${delay(r())} points="${star}" fill="var(--attention)"/>`;
+  }
+  return p;
 }
 
 function flame(x: number, y: number, d: number) {
@@ -94,7 +116,7 @@ function winter() {
     [680, 170, 70], [920, 172, 130], [995, 170, 80], [1170, 168, 100],
     [1330, 165, 75], [1385, 168, 110], [1540, 170, 90],
   ];
-  for (const [x, b, h] of trees) s += tree(x, b, h);
+  for (const [x, b, h] of trees) s += tree(x, b, h, r);
   s +=
     `<rect x="872" y="150" width="26" height="22" fill="var(--danger)"/><rect x="883" y="150" width="4" height="22" fill="var(--attention)"/>` +
     `<rect x="944" y="144" width="32" height="28" fill="var(--action)"/><rect x="958" y="144" width="4" height="28" fill="${SNOW}"/>`;

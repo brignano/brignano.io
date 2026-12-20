@@ -6,7 +6,7 @@
 // Pride and Juneteenth) the visitor gets one of them, alternating by day, so
 // the site keeps changing instead of always favouring the same holiday.
 //
-// To add a holiday: add an entry here, a line in lib/holiday-info.ts and its
+// To add a holiday: add an entry here and its
 // logo-cursor colour in app/globals.css (`html[data-holiday=…]`). A drawn
 // scene is optional: add one in lib/holiday-scenes.ts (ADR-0007). Colours must
 // come from design tokens (no new hex values). Skip solemn observances (Yom
