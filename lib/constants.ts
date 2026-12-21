@@ -288,9 +288,18 @@ export type Project = {
   tech: string[];
   status: ProjectStatus;
   kind: ProjectKind;
-  /** Surfaced on the homepage. Keep this to three — the homepage is a preview
-   *  of /projects, not a second copy of it. */
+  /** Named in the resume's one side-projects line. Keep this to three. The
+   *  home page's list is lib/proud.ts, not this flag. */
   featured?: boolean;
+  /** The homepage row under "Work I'm proud of" (lib/proud.ts), in the same
+   *  shape as a case study's `home` in lib/work.ts: a headline that says why
+   *  it's worth showing, then one plain sentence that is honest about its
+   *  stage. Only projects listed in lib/proud.ts need one. Facts only. */
+  home?: {
+    kicker: string;
+    headline: string;
+    line: string;
+  };
   links?: { label: string; url: string }[];
 };
 
@@ -352,7 +361,8 @@ export const nowBuilding: NowItem[] = [
 ];
 
 // Ordered by impact at scale, biggest first; /projects renders this array
-// as-is and the homepage takes the three `featured` ones.
+// as-is and the resume names the three `featured` ones. The home page's
+// "Work I'm proud of" picks its own short list in lib/proud.ts.
 //   1. Driftwood and Standby: tools for platform teams, where one install
 //      changes how a whole engineering org works. Driftwood leads because it
 //      is live in beta; Standby is earlier but aims at the same buyer.
@@ -386,8 +396,15 @@ export const projects: Project[] = [
     tech: ["TypeScript", "Terraform", "Graphviz (WASM)", "Node"],
     status: "beta",
     kind: "product",
-    // Leads the homepage: the strongest idea here, live in beta.
+    // First on the resume's side-projects line: the strongest idea, in beta.
     featured: true,
+    // The nightly map is homelab scripts/fleet-map.sh (cron 05:40), one
+    // Driftwood scan over every build repo. Source is public, hence "in the open".
+    home: {
+      kicker: "Developer tool",
+      headline: "Driftwood redraws a map of every repo I build, every night",
+      line: "It keeps system diagrams true to what's really running. I build it in the open and use it on my own work first.",
+    },
     links: [
       { label: "Open Driftwood", url: "https://driftwood.brignano.io" },
       { label: "npm", url: "https://www.npmjs.com/package/@brignano/driftwood" },
@@ -404,9 +421,16 @@ export const projects: Project[] = [
     tech: ["Terraform", "Cloudflare Workers"],
     status: "proof of concept",
     kind: "product",
-    // Second on the homepage: the same buyer as Driftwood, and an outage
+    // Second on the resume line: the same buyer as Driftwood, and an outage
     // stops every team that ships, so the reach is as wide.
     featured: true,
+    // Honest about the stage: only the page exists. No product code until
+    // design partners sign up (brignano/standby AGENTS.md).
+    home: {
+      kicker: "Deploy tool",
+      headline: "Standby keeps a team shipping when a vendor it relies on goes down",
+      line: "My newest idea. The page is live, and I'm looking for design partners before I build it.",
+    },
     // "See Standby", not "Apply to be a design partner": the long label
     // wrapped and pushed Details onto a row of its own. The page asks.
     links: [{ label: "See Standby", url: "https://standby.brignano.io" }],
@@ -422,7 +446,7 @@ export const projects: Project[] = [
     tech: ["TypeScript", "Browser extension", "Claude", "Playwright", "Supabase"],
     status: "live",
     kind: "product",
-    // Third on the homepage: an AI-native tool backs the hero's claim.
+    // Third on the resume line: an AI-native tool backs the hero's claim.
     featured: true,
     links: [
       { label: "Try the demo", url: "https://guidebook.brignano.io" },
@@ -533,5 +557,5 @@ export const projects: Project[] = [
   },
 ];
 
-/** The homepage preview. Deliberately capped — see `featured` above. */
+/** The resume's side-projects line. Deliberately capped — see `featured`. */
 export const featuredProjects = projects.filter((p) => p.featured);
