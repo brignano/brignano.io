@@ -19,6 +19,13 @@ import { event } from "@/lib/gtag";
 import ProjectStatus from "@/components/project-status";
 import CaretText from "@/components/caret-text";
 
+// One row shape for every entry under "Work I'm proud of", day job or own.
+const WORK_ROW =
+  "group grid gap-1 py-4 md:py-6 md:grid-cols-[12rem_minmax(0,1fr)_auto] md:gap-x-8 md:items-baseline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-interactive-ink rounded-sm";
+const WORK_HEADLINE =
+  "block text-lg md:text-2xl font-semibold tracking-tight leading-snug text-ink text-balance group-hover:underline underline-offset-4 decoration-1";
+const WORK_LINE = "block mt-1 text-sm text-ink-soft leading-relaxed";
+
 const HOME_BREADCRUMBS = [
   {
     name: "Home",
@@ -201,15 +208,18 @@ export default function Home() {
           </div>
         </section>
 
-        {/* The homepage is four sections: who (hero), work, side projects,
-            and a sign-off. It used to be nine, and said "4,000+" six times.
-            Anything deeper has a page of its own: the full role on /resume,
-            the stories on /notes, the commit feed and contribution graph on
-            /coding. Before adding a section here, check it says something the
-            other three don't. Wireframe: proposals/wireframes/home-digest.html. */}
+        {/* The homepage is three sections: who (hero), work, and a sign-off.
+            It used to be nine, and said "4,000+" six times. Anything deeper
+            has a page of its own: the full role on /resume, the stories on
+            /notes, the commit feed and contribution graph on /coding, every
+            project on /projects. Before adding a section here, check it says
+            something the others don't. ADR-0002, ADR-0011. */}
 
-        {/* Work: one card per case study, led by a headline that reads on its
-            own. Card copy is `home` in lib/work.ts. */}
+        {/* Work: what Anthony is proud of, day job and his own together
+            (ADR-0011). One row shape for both groups: area, a headline that
+            reads on its own, one plain line, and where it goes. Case study copy
+            is `home` in lib/work.ts; own-project copy is `home` in
+            lib/constants.ts. */}
         <section
           id="work"
           className="py-10 md:py-16 border-t border-line"
@@ -228,9 +238,10 @@ export default function Home() {
             </Link>
           </div>
           <p className="text-ink-soft mb-6 md:mb-8">
-            Three projects from The Hartford, each with the full story one tap
-            away.
+            What I lead at my day job, and what I build on my own.
           </p>
+
+          <h3 className="comment-label mb-3">at The Hartford</h3>
           {/* One list style across the site (home, /notes): a row per
               story with its area, the outcome and the link. Cards are kept
               for things with a picture (/projects). */}
@@ -239,18 +250,14 @@ export default function Home() {
               <li key={study.slug} className="border-b border-line">
                 <Link
                   href={noteHref(study.slug)}
-                  className="group grid gap-1 py-4 md:py-6 md:grid-cols-[12rem_minmax(0,1fr)_auto] md:gap-x-8 md:items-baseline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-interactive-ink rounded-sm"
+                  className={WORK_ROW}
                 >
                   <span className="font-mono text-xs text-slate">
                     {study.home.kicker}
                   </span>
                   <span>
-                    <span className="block text-lg md:text-2xl font-semibold tracking-tight leading-snug text-ink text-balance group-hover:underline underline-offset-4 decoration-1">
-                      {study.home.headline}
-                    </span>
-                    <span className="block mt-1 text-sm text-ink-soft leading-relaxed">
-                      {study.home.line}
-                    </span>
+                    <span className={WORK_HEADLINE}>{study.home.headline}</span>
+                    <span className={WORK_LINE}>{study.home.line}</span>
                   </span>
                   <span className="text-sm text-interactive-ink md:text-right whitespace-nowrap">
                     Read the story →
@@ -265,87 +272,80 @@ export default function Home() {
             Development Program, and sit on CCSU&apos;s Computer Science
             Industry Advisory Board.
           </p>
-        </section>
 
-        {/* Side projects: the featured three, one line each. The full cards
-            live on /projects. */}
-        {featuredProjects.length > 0 && (
-          <section
-            id="projects"
-            className="py-10 md:py-16 border-t border-line"
-            data-aos="fade-up"
-            data-aos-duration={800}
-          >
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-6 md:mb-8">
-              <h2 className="font-sans text-2xl md:text-4xl">
-                On the side
-              </h2>
-              <Link
-                href="/projects"
-                className="text-sm text-interactive-ink hover:underline"
-              >
-                All projects →
-              </Link>
+          {featuredProjects.length > 0 && (
+            <div id="projects" className="mt-10 md:mt-14">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-3">
+                <h3 className="comment-label">on my own</h3>
+                <Link
+                  href="/projects"
+                  className="text-sm text-interactive-ink hover:underline"
+                >
+                  All projects →
+                </Link>
+              </div>
+              <ul className="border-t border-line-strong">
+                {featuredProjects.map((project) => {
+                  const link = project.links?.[0];
+                  const body = (
+                    <>
+                      <span className="flex items-center gap-3 md:flex-col md:items-start md:gap-2">
+                        <span className="font-mono text-xs text-slate">
+                          {project.home?.kicker ?? project.meta}
+                        </span>
+                        <ProjectStatus status={project.status} />
+                      </span>
+                      <span>
+                        <span className={WORK_HEADLINE}>
+                          {project.home?.headline ?? project.title}
+                        </span>
+                        <span className={WORK_LINE}>
+                          {project.home?.line ?? project.blurb}
+                        </span>
+                      </span>
+                      {link && (
+                        <span className="text-sm text-interactive-ink md:text-right whitespace-nowrap">
+                          {link.label} ↗
+                        </span>
+                      )}
+                    </>
+                  );
+                  return (
+                    <li key={project.slug} className="border-b border-line">
+                      {link ? (
+                        <a
+                          href={link.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={WORK_ROW}
+                          onClick={() => {
+                            event("project_link_clicked", {
+                              project: project.slug,
+                              link: link.label,
+                              location: "home",
+                              transport_type: "beacon",
+                            });
+                          }}
+                        >
+                          {body}
+                        </a>
+                      ) : (
+                        <div className={WORK_ROW}>{body}</div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="mt-6 text-ink-soft">
+                More of what I build in public is on{" "}
+                <Link href="/coding" className="underline text-interactive-ink">
+                  my coding page
+                </Link>
+                .
+              </p>
             </div>
-            <ul className="border-t border-line-strong">
-              {featuredProjects.map((project) => {
-                const link = project.links?.[0];
-                const body = (
-                  <>
-                    <span className="flex items-center gap-3">
-                      <span className="text-lg font-semibold tracking-tight text-ink group-hover:underline underline-offset-4 decoration-1">
-                        {project.title}
-                      </span>
-                      <ProjectStatus status={project.status} />
-                    </span>
-                    <span className="block mt-1 text-sm text-ink-soft leading-relaxed">
-                      {project.blurb}
-                    </span>
-                    {link && (
-                      <span className="block mt-2 md:mt-0 md:col-start-2 md:row-start-1 md:row-span-2 md:self-center text-sm text-interactive-ink whitespace-nowrap">
-                        {link.label} ↗
-                      </span>
-                    )}
-                  </>
-                );
-                const cls =
-                  "group block md:grid md:grid-cols-[minmax(0,1fr)_auto] md:gap-x-8 py-4 md:py-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-interactive-ink rounded-sm";
-                return (
-                  <li key={project.slug} className="border-b border-line">
-                    {link ? (
-                      <a
-                        href={link.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={cls}
-                        onClick={() => {
-                          event("project_link_clicked", {
-                            project: project.slug,
-                            link: link.label,
-                            location: "home",
-                            transport_type: "beacon",
-                          });
-                        }}
-                      >
-                        {body}
-                      </a>
-                    ) : (
-                      <div className={cls}>{body}</div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-            <p className="mt-6 text-ink-soft">
-              More of what I build in public is on{" "}
-              <Link href="/coding" className="underline text-interactive-ink">
-                my coding page
-              </Link>
-              .
-            </p>
-          </section>
-        )}
-
+          )}
+        </section>
         {/* Sign-off: the personal side lives here now, one photo and a few
             words in Anthony's voice, rather than a grid of tiles. The photo
             is his pick (Nov 2026). Captions and copy state only what he gave. */}

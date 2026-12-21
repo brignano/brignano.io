@@ -1,6 +1,6 @@
 # ADR-0002: The home page is four sections
 
-**Status:** accepted · 2026-11-15 · PR #339 · wireframe `proposals/wireframes/home-digest.html`
+**Status:** accepted · 2026-11-15 · PR #339 · amended by ADR-0011 (side projects joined the work section) · wireframe `proposals/wireframes/home-digest.html`
 
 ## Context
 
