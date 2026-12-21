@@ -664,7 +664,7 @@ export default function ResumeView({ data }: { data: ResumeData }) {
               omits it reads as a gap. Side projects get one line under it,
               not a section of their own (brignano.io#417): /projects has the
               full write-ups and the PDF leaves them out. The names come from
-              the homepage's featured three in lib/constants.ts, so the order
+              the `featured` three in lib/constants.ts, so the order
               here is always the projects page's (impact first) and can't
               drift the way a copy in resume.yml did. */}
           {sectionShown.education && (
