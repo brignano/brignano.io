@@ -291,11 +291,10 @@ export type Project = {
   /** Surfaced on the homepage. Keep this to three — the homepage is a preview
    *  of /projects, not a second copy of it. */
   featured?: boolean;
-  /** The homepage row under "Work I'm proud of", in the same shape as a case
-   *  study's `home` in lib/work.ts: a headline that says why it's worth
-   *  showing, then one plain sentence that is honest about its stage. Only
-   *  `featured` projects need one; without it the row falls back to the
-   *  title and blurb. Facts only — nothing a visitor couldn't check. */
+  /** The homepage row under "Work I'm proud of" (lib/proud.ts), in the same
+   *  shape as a case study's `home` in lib/work.ts: a headline that says why
+   *  it's worth showing, then one plain sentence that is honest about its
+   *  stage. Only projects listed in lib/proud.ts need one. Facts only. */
   home?: {
     kicker: string;
     headline: string;
@@ -448,11 +447,6 @@ export const projects: Project[] = [
     kind: "product",
     // Third on the homepage: an AI-native tool backs the hero's claim.
     featured: true,
-    home: {
-      kicker: "Chrome extension",
-      headline: "Guidebook puts step-by-step help on any website",
-      line: "Do a task once to record a guide, then share it with a link. The demo and the Chrome extension are live.",
-    },
     links: [
       { label: "Try the demo", url: "https://guidebook.brignano.io" },
       {
