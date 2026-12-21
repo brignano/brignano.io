@@ -82,8 +82,8 @@ export default function Home() {
                 data-aos-delay={180}
                 className="text-base sm:text-lg text-ink-soft mb-5 sm:mb-8 lg:mb-6 max-w-xl leading-relaxed"
               >
-                Engineers write the code. I build the system that tests it and
-                gets it live.
+                Engineers write the code. I build the system that builds it,
+                tests it, ships it, and tracks exactly what went out.
               </p>
             </div>
 
