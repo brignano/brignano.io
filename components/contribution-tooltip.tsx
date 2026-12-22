@@ -49,6 +49,10 @@ export default function ContributionTooltip({
   const root = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLSpanElement>(null);
   const [day, setDay] = useState<SVGRectElement | null>(null);
+  // Opened by a finger, so the tooltip stays until something closes it.
+  const [touched, setTouched] = useState(false);
+  // This touch began on the open day or its tooltip: lifting it closes them.
+  const closing = useRef(false);
 
   // Mark the day and place the tooltip above it, kept inside the grid's width.
   useLayoutEffect(() => {
@@ -72,7 +76,7 @@ export default function ContributionTooltip({
     };
   }, [day]);
 
-  // A tap leaves the tooltip open, so a tap anywhere else, or Esc, closes it.
+  // A tap leaves the tooltip open, so a tap outside the graph, or Esc, closes it.
   useEffect(() => {
     if (!day) return;
     const onPointerDown = (e: globalThis.PointerEvent) => {
@@ -89,13 +93,43 @@ export default function ContributionTooltip({
     };
   }, [day]);
 
+  // Scrolling away closes a tapped day. Not for the mouse, which closes it by
+  // leaving, or the keyboard, where moving focus scrolls the page itself.
+  useEffect(() => {
+    if (!day || !touched) return;
+    const onScroll = () => setDay(null);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [day, touched]);
+
   // Looked up by position because a dragging finger keeps its first target.
-  const onPointer = (e: PointerEvent) => {
+  const dayAt = (e: PointerEvent) => {
     const hit = document
       .elementFromPoint(e.clientX, e.clientY)
       ?.closest<SVGRectElement>("[data-tip]");
-    if (hit && root.current?.contains(hit)) setDay(hit);
-    else if (e.pointerType === "mouse" && !(day && isBeside(day, e))) setDay(null);
+    return hit && root.current?.contains(hit) ? hit : null;
+  };
+
+  const onPointerDown = (e: PointerEvent) => {
+    const mouse = e.pointerType === "mouse";
+    setTouched(!mouse);
+    if (mouse) return;
+    const hit = dayAt(e);
+    closing.current =
+      day !== null && (hit === day || !!tip.current?.contains(e.target as Node));
+    if (!closing.current) setDay(hit);
+  };
+
+  const onPointerMove = (e: PointerEvent) => {
+    const hit = dayAt(e);
+    if (hit) {
+      if (hit === day) return;
+      closing.current = false;
+      setTouched(e.pointerType !== "mouse");
+      setDay(hit);
+    } else if (e.pointerType === "mouse" && !(day && isBeside(day, e))) {
+      setDay(null);
+    }
   };
 
   const days = () =>
@@ -114,6 +148,7 @@ export default function ContributionTooltip({
     else if (e.key in ARROWS) next = at < 0 ? all.length - 1 : at + ARROWS[e.key];
     else return;
     e.preventDefault();
+    setTouched(false);
     if (all[next]) setDay(all[next]);
   };
 
@@ -124,8 +159,15 @@ export default function ContributionTooltip({
       tabIndex={0}
       aria-label={`${label}. Use the arrow keys to read each day.`}
       className="relative touch-pan-y rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-interactive-ink"
-      onPointerDown={onPointer}
-      onPointerMove={onPointer}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={() => {
+        if (closing.current) setDay(null);
+        closing.current = false;
+      }}
+      onPointerCancel={() => {
+        closing.current = false;
+      }}
       onPointerLeave={(e) => {
         if (e.pointerType === "mouse") setDay(null);
       }}
@@ -145,7 +187,9 @@ export default function ContributionTooltip({
         <span
           ref={tip}
           aria-hidden="true"
-          className="tooltip pointer-events-none"
+          // Under a mouse the tooltip must not cover the days behind it; under
+          // a finger it takes the tap that closes it.
+          className={`tooltip ${touched ? "" : "pointer-events-none"}`}
           style={{
             position: "absolute",
             inset: "auto",
