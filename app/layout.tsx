@@ -180,6 +180,8 @@ export default function RootLayout({
                 __html: `
               window.dataLayer = window.dataLayer || [];
               function gtag(){dataLayer.push(arguments);}
+              // Set by /api/visits?count=off: nothing is sent from this browser.
+              if (/(^|; )visits=off/.test(document.cookie)) window['ga-disable-${GA_MEASUREMENT_ID}'] = true;
               gtag('js', new Date());
               gtag('config', '${GA_MEASUREMENT_ID}');
             `,
