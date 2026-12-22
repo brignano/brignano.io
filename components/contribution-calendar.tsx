@@ -176,8 +176,8 @@ export default function ContributionCalendar({
               width={blockSize}
               height={blockSize}
               rx={2}
-              // The see-through stroke covers the gaps, so moving between
-              // days never flickers and small phone squares are easier to hit.
+              // The see-through stroke covers the gaps, so the small squares
+              // on a phone are easier to hit.
               stroke="transparent"
               strokeWidth={blockMargin}
               pointerEvents="all"

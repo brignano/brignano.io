@@ -250,6 +250,23 @@ await visit("/coding", async (page) => {
   check("and leave the day alone", (await shown()) === days.at(-8), await shown());
   await press(page, "Escape");
   check("Esc closes the day", (await shown()) === null, await shown());
+
+  // Moving the mouse across days swaps the text without blinking off between.
+  await graph.scrollIntoViewIfNeeded();
+  const from = await graph.locator("[data-tip]").nth(150).boundingBox();
+  const x = from.x + from.width / 2;
+  const y = from.y + from.height / 2;
+  for (const [way, dx, dy] of [["across", 1, 0], ["down", 0, 1]]) {
+    let blinks = 0;
+    // Down starts at the top of the column: the first day is a Sunday.
+    const top = await graph.locator("[data-tip]").nth(147).boundingBox();
+    const startY = dy ? top.y + 2 : y;
+    for (let i = 0; i < 80; i += 1) {
+      await page.mouse.move(x + dx * i, startY + dy * i);
+      if ((await shown()) === null) blinks += 1;
+    }
+    check(`the day stays open moving ${way} the graph`, blinks === 0, blinks);
+  }
 });
 
 await browser.close();

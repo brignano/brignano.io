@@ -22,6 +22,18 @@ const ARROWS: Record<string, number> = {
 };
 
 /**
+ * Whether the pointer is in the gap around a day. The outline on the open day
+ * is thinner than the gap, so without this the tooltip would blink off there.
+ */
+function isBeside(day: SVGRectElement, { clientX: x, clientY: y }: PointerEvent) {
+  const d = day.getBoundingClientRect();
+  const gap = d.width / 2;
+  return (
+    x >= d.left - gap && x <= d.right + gap && y >= d.top - gap && y <= d.bottom + gap
+  );
+}
+
+/**
  * Shows the design system's tooltip for the day under the pointer, finger or
  * keyboard cursor. The calendar stays server-rendered and is passed in as
  * `children`; each of its days carries its own text in `data-tip`, in date
@@ -83,7 +95,7 @@ export default function ContributionTooltip({
       .elementFromPoint(e.clientX, e.clientY)
       ?.closest<SVGRectElement>("[data-tip]");
     if (hit && root.current?.contains(hit)) setDay(hit);
-    else if (e.pointerType === "mouse") setDay(null);
+    else if (e.pointerType === "mouse" && !(day && isBeside(day, e))) setDay(null);
   };
 
   const days = () =>
