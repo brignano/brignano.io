@@ -46,37 +46,73 @@ function sectionHeadings(): HTMLElement[] {
   );
 }
 
+// Move focus along with the scroll, so a screen reader and the next Tab both
+// start from the heading the visitor jumped to, not from wherever focus was
+// before. The ring it draws shows where they landed.
+function focusHeading(heading: HTMLElement) {
+  if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
+  heading.focus({ preventScroll: true });
+}
+
+// `g g` and `G` leave the sections, so the last one jumped to lets go of its ring.
+function leaveSection() {
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && active.matches("main h1, main h2")) {
+    active.blur();
+  }
+}
+
+// The heading `j`/`k` (or `g g`, the title) last went to, until the visitor moves the page some other
+// way. A smooth scroll may still be on its way there when the next press comes,
+// so where the page is right now can't say which section is next.
+let lastJump: HTMLElement | null = null;
+
+function forgetJump() {
+  lastJump = null;
+}
+
+function isOnScreen(el: HTMLElement): boolean {
+  const { top, bottom } = el.getBoundingClientRect();
+  return bottom > 0 && top < window.innerHeight;
+}
+
 function jumpToSection(direction: 1 | -1) {
   const headings = sectionHeadings();
-  // A couple of pixels of slack so the heading we just landed on doesn't count
-  // as "still below" and get picked again.
+  const title = document.querySelector<HTMLElement>("main h1");
+  // Step on from where the last jump went, or from the highlighted heading while
+  // it is on screen: near the end of a page several headings can be in view
+  // with no scroll left to tell them apart by position.
+  const stops = title ? [title, ...headings] : headings;
+  const current = stops.findIndex((h) =>
+    lastJump ? h === lastJump : h === document.activeElement && isOnScreen(h)
+  );
+  // A couple of pixels of slack so a heading already in place doesn't count as
+  // "still below".
   const slack = 4;
-  const target =
-    direction === 1
-      ? headings.find(
-          (h) => h.getBoundingClientRect().top > SECTION_OFFSET_PX + slack
-        )
-      : headings
-          .slice()
-          .reverse()
-          .find(
-            (h) => h.getBoundingClientRect().top < SECTION_OFFSET_PX - slack
-          );
+  const top = (h: HTMLElement) => h.getBoundingClientRect().top;
+  let target: HTMLElement | undefined;
+  if (current !== -1) {
+    target = stops[current + direction];
+  } else if (direction === 1) {
+    target = headings.find((h) => top(h) > SECTION_OFFSET_PX + slack);
+  } else {
+    target = headings.findLast((h) => top(h) < SECTION_OFFSET_PX - slack);
+  }
 
-  if (!target) {
-    // Past the last heading: `j` does nothing. Above the first: `k` goes to the
-    // very top, where the page's title lives.
-    if (direction === -1) scrollToY(0);
+  // Past the last heading: `j` does nothing. Above the first: `k` goes to the
+  // very top, where the page's title lives.
+  if (!target && direction === 1) return;
+  if (!target || target === title) {
+    scrollToY(0);
+    if (title) focusHeading(title);
+    else leaveSection();
+    lastJump = title;
     return;
   }
 
-  scrollToY(
-    window.scrollY + target.getBoundingClientRect().top - SECTION_OFFSET_PX
-  );
-  // Move focus too, so a screen reader and the next Tab both start from the
-  // section the visitor jumped to, not from wherever focus was before.
-  if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
-  target.focus({ preventScroll: true });
+  scrollToY(window.scrollY + top(target) - SECTION_OFFSET_PX);
+  focusHeading(target);
+  lastJump = target;
 }
 
 function track(action: string) {
@@ -111,11 +147,17 @@ export default function KeyboardShortcuts() {
     const openHelp = () => {
       if (dialog.open) return;
       clearPending();
+      // Focus the panel itself, not Close: otherwise the first key pressed
+      // lights up ✕. Same as components/project-sheet.tsx.
+      dialog.setAttribute("autofocus", "");
       dialog.showModal();
+      dialog.focus({ preventScroll: true });
       track("shortcuts_opened");
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
+      // Arrows, Space, `g g`: any other key may move the page.
+      if (e.key !== "j" && e.key !== "k") forgetJump();
       if (e.defaultPrevented || e.isComposing) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (isTypingTarget(e.target)) return;
@@ -142,7 +184,9 @@ export default function KeyboardShortcuts() {
           router.push(page.href);
         } else if (e.key === "g") {
           e.preventDefault();
+          leaveSection();
           scrollToY(0);
+          lastJump = document.querySelector<HTMLElement>("main h1");
         }
         return;
       }
@@ -159,6 +203,7 @@ export default function KeyboardShortcuts() {
           break;
         case "G":
           e.preventDefault();
+          leaveSection();
           scrollToY(document.documentElement.scrollHeight);
           break;
         case "j":
@@ -183,9 +228,14 @@ export default function KeyboardShortcuts() {
 
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener(OPEN_SHORTCUTS_EVENT, openHelp);
+    const moves = ["wheel", "touchstart", "pointerdown"] as const;
+    for (const type of moves) {
+      window.addEventListener(type, forgetJump, { passive: true });
+    }
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener(OPEN_SHORTCUTS_EVENT, openHelp);
+      for (const type of moves) window.removeEventListener(type, forgetJump);
       if (pendingTimer.current) clearTimeout(pendingTimer.current);
     };
   }, [router]);

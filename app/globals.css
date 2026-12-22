@@ -163,8 +163,8 @@ html {
   outline: 2px solid var(--action-ink);
   outline-offset: 2px;
 }
-/* Opened with a click, closed with Esc: focus goes back to the button with no
-   ring until the next key press (components/quiet-focus.tsx). */
+/* Last used with a mouse: no ring until the visitor tabs or presses Enter or
+   Space on it (components/quiet-focus.tsx). */
 [data-quiet-focus]:focus-visible {
   outline: none;
   --tw-ring-shadow: 0 0 transparent;
@@ -492,8 +492,8 @@ html[data-chat-open] #scroll-to-top {
 .project-sheet.sheet.is-in { transform: none; transition-duration: var(--sheet-in); }
 /* Following a finger: no easing until it lets go. */
 .project-sheet.sheet.is-dragging { transition: none; }
-/* Focus starts on the sheet itself (for screen readers), so it gets no ring. */
-.project-sheet:focus { outline: none; }
+/* Focus starts on the dialog itself (for screen readers), so it gets no ring. */
+dialog[autofocus]:focus { outline: none; }
 .project-sheet.sheet::backdrop { opacity: 0; transition: opacity var(--sheet-out) linear; }
 .project-sheet.sheet.is-in::backdrop { opacity: 1; transition-duration: var(--sheet-in); }
 @media (max-width: 40rem) {

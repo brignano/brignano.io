@@ -1,0 +1,221 @@
+// Focus check: after something is used with a mouse, pressing a shortcut (or
+// any other key) must not light it up with the focus ring, and using the
+// keyboard to move around must still show one. See components/quiet-focus.tsx.
+// Run against a production server:
+//
+//   npm run build && npm start &
+//   npm run check:focus                    # BASE_URL=http://localhost:3000
+import { chromium } from "playwright";
+
+const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
+const OPEN = 'footer button:has-text("Keyboard shortcuts")';
+const CLOSE = '[aria-label="Close keyboard shortcuts"]';
+
+const failures = [];
+let checks = 0;
+function check(name, ok, got) {
+  checks += 1;
+  if (!ok) failures.push(`${name}: got ${JSON.stringify(got)}`);
+}
+
+const browser = await chromium.launch();
+const viewport = { width: 1280, height: 800 };
+const context = await browser.newContext({ viewport, reducedMotion: "reduce" });
+// With smooth scrolling on, for keys pressed while the page is still moving.
+const moving = await browser.newContext({ viewport, reducedMotion: "no-preference" });
+
+// What has focus, and whether a visitor can see that it does.
+const focus = (page) =>
+  page.evaluate(() => {
+    const el = document.activeElement;
+    const style = getComputedStyle(el);
+    // Tailwind's `ring-2` is a box shadow with a 2px spread and a real colour.
+    const shadow = /(?<!rgba\(0, 0, 0, 0\)) 0px 0px 0px 2px/.test(style.boxShadow);
+    return {
+      tag: el.tagName,
+      text: (el.getAttribute("aria-label") ?? el.textContent).trim().slice(0, 40),
+      ring: el !== document.body && (style.outlineStyle !== "none" || shadow),
+    };
+  });
+
+async function press(page, keys) {
+  for (const key of keys.split(" ")) await page.keyboard.press(key);
+  await page.waitForTimeout(100);
+}
+
+async function visit(path, run, from = context) {
+  const page = await from.newPage();
+  await page.goto(BASE_URL + path, { waitUntil: "domcontentloaded" });
+  // The page is ready once React answers: the panel opens when asked to.
+  await page.waitForFunction(() => {
+    window.dispatchEvent(new Event("brignano:open-shortcuts"));
+    const panel = document.querySelector("dialog[open]");
+    panel?.close();
+    return panel !== null;
+  });
+  await run(page);
+  await page.close();
+}
+
+const closers = {
+  "clicking away": (page) => page.mouse.click(20, 400),
+  "the close button": (page) => page.click(CLOSE),
+  Escape: (page) => page.keyboard.press("Escape"),
+};
+
+await Promise.all(
+  Object.entries(closers).map(([how, close]) =>
+    visit("/", async (page) => {
+      for (const keys of ["x", "t", "j", "Shift+G", "g g", "g z", "ArrowDown", "? Escape"]) {
+        await page.click(OPEN);
+        await press(page, "x");
+        let now = await focus(page);
+        check(`"x" with the panel open`, !now.ring, now);
+        await close(page);
+        await press(page, keys);
+        now = await focus(page);
+        check(`"${keys}" after ${how}`, !now.ring, now);
+      }
+      // k is the one that moves: it highlights the section it went to.
+      await page.click(OPEN);
+      await close(page);
+      await press(page, "k");
+      const now = await focus(page);
+      check(`"k" after ${how}`, now.tag === "H2" && now.ring, now);
+    })
+  )
+);
+
+// Any other clicked button or link stays quiet too.
+await visit("/", async (page) => {
+  await page.click('header a[href="/projects"]');
+  await page.waitForURL("**/projects");
+  await press(page, "t");
+  const now = await focus(page);
+  check('"t" after clicking a menu link', !now.ring, now);
+});
+
+// Keyboard use always shows where focus is.
+await visit("/", async (page) => {
+  await page.click(OPEN);
+  await page.keyboard.press("Escape");
+  await press(page, "Shift+Tab");
+  let now = await focus(page);
+  check("Shift+Tab after a click", now.ring, now);
+  await press(page, "Tab");
+  now = await focus(page);
+  check("Tab back to the clicked button", now.ring && now.tag === "BUTTON", now);
+  await press(page, "Enter");
+  await press(page, "Escape");
+  now = await focus(page);
+  check("panel opened and closed by keyboard", now.ring && now.tag === "BUTTON", now);
+});
+
+// j and k visit every section once, in order, and k ends on the page title.
+await Promise.all(
+  ["/", "/projects", "/resume", "/coding", "/notes/building-my-homelab"].map((path) =>
+    visit(path, async (page) => {
+      const expected = await page.$$eval("main h2", (els) =>
+        els
+          .filter((h) => h.getBoundingClientRect().width > 1 && h.getBoundingClientRect().height > 1)
+          .map((h) => h.textContent.trim().slice(0, 40))
+      );
+      const walk = async (key, times) => {
+        const seen = [];
+        for (let i = 0; i < times; i += 1) {
+          await press(page, key);
+          seen.push((await focus(page)).text);
+        }
+        return seen;
+      };
+      const down = await walk("j", expected.length);
+      check(`j through ${path}`, down.join("|") === expected.join("|"), { down, expected });
+      const up = await walk("k", expected.length - 1);
+      const back = expected.slice(0, -1).reverse();
+      check(`k through ${path}`, up.join("|") === back.join("|"), { up, back });
+      await press(page, "k");
+      let now = await focus(page);
+      check(`k above the first section of ${path}`, now.tag === "H1" && now.ring, now);
+      await press(page, "g g");
+      now = await focus(page);
+      check(`g g lets go of the highlight on ${path}`, !now.ring, now);
+    })
+  )
+);
+
+// Pressed fast, or held down, j and k still step one section at a time, in
+// order, even though the page has not caught up. Scrolling by hand in between
+// starts again from where the page is.
+await Promise.all(
+  ["/", "/resume", "/notes/building-my-homelab"].flatMap((path) =>
+    [35, 120].map((gap) =>
+      visit(
+        path,
+        async (page) => {
+          const seen = await page.evaluate(async (gap) => {
+            const headings = [...document.querySelectorAll("main h2")].filter(
+              (h) => h.getBoundingClientRect().width > 1 && h.getBoundingClientRect().height > 1
+            );
+            const steps = { j: [], k: [], count: headings.length };
+            for (const key of ["j", "k"]) {
+              for (let i = 0; i < headings.length; i += 1) {
+                window.dispatchEvent(new KeyboardEvent("keydown", { key, cancelable: true }));
+                steps[key].push(headings.indexOf(document.activeElement));
+                await new Promise((done) => setTimeout(done, gap));
+              }
+            }
+            return steps;
+          }, gap);
+          const down = Array.from({ length: seen.count }, (_, i) => i);
+          // The last k lands on the title, which is not in the list: -1.
+          const up = down.map((i) => seen.count - 2 - i);
+          check(`j every ${gap}ms on ${path}`, `${seen.j}` === `${down}`, seen.j);
+          check(`k every ${gap}ms on ${path}`, `${seen.k}` === `${up}`, seen.k);
+        },
+        moving
+      )
+    )
+  )
+);
+
+// j straight after g g goes to the first section, though the page is still on
+// its way up from the bottom.
+await visit(
+  "/resume",
+  async (page) => {
+    await press(page, "Shift+G");
+    await page.waitForTimeout(1200);
+    for (const key of ["g", "g", "j"]) await page.keyboard.press(key);
+    const now = await focus(page);
+    const first = await page.$$eval("main h2", (els) =>
+      els.find((h) => h.getBoundingClientRect().width > 1).textContent.trim().slice(0, 40)
+    );
+    check("j straight after g g", now.text === first, { now, first });
+  },
+  moving
+);
+
+await visit("/resume", async (page) => {
+  await press(page, "j j j");
+  await page.mouse.move(640, 400);
+  await page.mouse.wheel(0, -20000);
+  await page.waitForFunction(() => window.scrollY === 0);
+  const first = await page.$$eval("main h2", (els) =>
+    els
+      .find((h) => h.getBoundingClientRect().width > 1 && h.getBoundingClientRect().top > 100)
+      .textContent.trim()
+      .slice(0, 40)
+  );
+  await press(page, "j");
+  const now = await focus(page);
+  check("j after scrolling back up by hand", now.text === first, { now, first });
+});
+
+await browser.close();
+
+if (failures.length) {
+  console.error(`${failures.length} of ${checks} focus checks failed:`);
+  for (const failure of failures) console.error(`  - ${failure}`);
+  process.exit(1);
+}
+console.log(`${checks} focus checks passed.`);

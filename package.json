@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "check:fold": "node scripts/fold-check.mjs",
+    "check:focus": "node scripts/focus-check.mjs",
     "check:og": "node scripts/og-check.mjs"
   },
   "dependencies": {
