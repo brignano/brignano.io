@@ -1,6 +1,6 @@
 # ADR-0013: "Work I'm proud of" is three of my own projects and one from work
 
-**Status:** accepted · 2026-12-22 · # · amends ADR-0011 (the list and its order)
+**Status:** accepted · 2026-12-22 · #473 · amends ADR-0011 (the list and its order)
 
 ## Context
 
