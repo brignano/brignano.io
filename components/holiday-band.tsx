@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { XMarkIcon } from "@heroicons/react/24/outline";
+import IconTip, { opensTip } from "@/components/icon-tip";
 import { sceneLine, sceneMarkup, sceneStep } from "@/lib/holiday-scenes";
 import { useHoliday } from "@/lib/use-holiday";
 
@@ -62,15 +63,22 @@ export default function HolidayBand() {
                   </span>
                 )}
               </p>
-              <button
-                type="button"
-                onClick={hide}
-                aria-label={`Hide ${holiday.label}`}
-                title="Hide for this holiday"
-                className="cursor-pointer -mr-2 shrink-0 grid place-items-center size-10 pointer-coarse:size-11 rounded-sm text-ink-soft hover:text-ink focus-visible:ring-2 focus-visible:ring-interactive-ink"
+              <IconTip
+                id="hide-holiday-tip"
+                label="Hide for this holiday"
+                fallback="left"
+                className="-mr-2 shrink-0"
               >
-                <XMarkIcon className="size-4" strokeWidth={2} aria-hidden="true" />
-              </button>
+                <button
+                  type="button"
+                  onClick={hide}
+                  aria-label={`Hide ${holiday.label}`}
+                  {...opensTip("hide-holiday-tip")}
+                  className="cursor-pointer grid place-items-center size-10 pointer-coarse:size-11 rounded-sm text-ink-soft hover:text-ink focus-visible:ring-2 focus-visible:ring-interactive-ink"
+                >
+                  <XMarkIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+                </button>
+              </IconTip>
             </div>
           </div>
         </section>

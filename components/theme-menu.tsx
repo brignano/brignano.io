@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useSyncExternalStore } from "react";
+import IconTip, { opensTip } from "@/components/icon-tip";
 import type { ComponentType, KeyboardEvent, SVGProps } from "react";
 import {
   ComputerDesktopIcon,
@@ -53,6 +54,7 @@ export default function ThemeMenu() {
   const choice = useSyncExternalStore(subscribe, getThemeChoice, () => "system");
   const id = useId();
   const menuId = `${id}-theme-menu`;
+  const tipId = `${id}-theme-tip`;
   const button = useRef<HTMLButtonElement>(null);
   const popover = useRef<HTMLDivElement>(null);
 
@@ -104,18 +106,20 @@ export default function ThemeMenu() {
 
   return (
     <>
-      <button
-        ref={button}
-        type="button"
-        popoverTarget={menuId}
-        aria-haspopup="menu"
-        aria-expanded="false"
-        aria-label={`Theme: ${current.label}`}
-        title={`Theme: ${current.label}`}
-        className="btn btn-icon shrink-0 rounded-full bg-card text-ink-soft hover:bg-surface-hover hover:text-interactive-ink"
-      >
-        <current.Icon className="size-5" aria-hidden="true" />
-      </button>
+      <IconTip id={tipId} label={`Theme: ${current.label}`} fallback="below" className="shrink-0">
+        <button
+          ref={button}
+          type="button"
+          popoverTarget={menuId}
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-labelledby={tipId}
+          {...opensTip(tipId)}
+          className="btn btn-icon shrink-0 rounded-full bg-card text-ink-soft hover:bg-surface-hover hover:text-interactive-ink"
+        >
+          <current.Icon className="size-5" aria-hidden="true" />
+        </button>
+      </IconTip>
       <div ref={popover} id={menuId} popover="auto" className="popover">
         <div
           className="menu"

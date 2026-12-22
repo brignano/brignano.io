@@ -33,12 +33,8 @@ export default function LocalTime({
     }
   }
 
-  const title = new Date(iso).toLocaleString(undefined, {
-    timeZoneName: "short",
-  });
-
   return (
-    <time dateTime={iso} title={title} className={className}>
+    <time dateTime={iso} className={className}>
       {relative}
     </time>
   );
