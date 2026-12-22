@@ -5,6 +5,7 @@ import { ChevronDownIcon, ShareIcon } from "@heroicons/react/24/outline";
 import type { Experience, ResumeData } from "@/types/resume";
 import { groupExperienceByCompany } from "@/lib/experience";
 import { GitHubIcon, LinkedinIcon } from "@/lib/social-icons";
+import IconTip, { opensTip } from "@/components/icon-tip";
 import BreadcrumbSchema from "@/components/breadcrumb-schema";
 import { useToast } from "@/components/toast-provider";
 import { event } from "@/lib/gtag";
@@ -421,38 +422,44 @@ export default function ResumeView({ data }: { data: ResumeData }) {
             >
               View PDF
             </a>
-            <button
-              type="button"
-              onClick={handleShare}
-              title="Share"
-              className={secondary}
-            >
-              <ShareIcon className="h-5 w-5 lg:hidden" aria-hidden="true" />
-              <span className="sr-only lg:not-sr-only">Share</span>
-            </button>
-            {personalInfo.linkedin && (
-              <a
-                href={personalInfo.linkedin}
-                target="_blank"
-                rel="noopener noreferrer"
-                title="LinkedIn"
+            <IconTip id="share-tip" label="Share" tipClassName="lg:hidden">
+              <button
+                type="button"
+                onClick={handleShare}
+                {...opensTip("share-tip")}
                 className={secondary}
               >
-                <span className="lg:hidden">{LinkedinIcon}</span>
-                <span className="sr-only lg:not-sr-only">LinkedIn ↗</span>
-              </a>
+                <ShareIcon className="h-5 w-5 lg:hidden" aria-hidden="true" />
+                <span className="sr-only lg:not-sr-only">Share</span>
+              </button>
+            </IconTip>
+            {personalInfo.linkedin && (
+              <IconTip id="linkedin-tip" label="LinkedIn" tipClassName="lg:hidden">
+                <a
+                  href={personalInfo.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  {...opensTip("linkedin-tip")}
+                  className={secondary}
+                >
+                  <span className="lg:hidden">{LinkedinIcon}</span>
+                  <span className="sr-only lg:not-sr-only">LinkedIn ↗</span>
+                </a>
+              </IconTip>
             )}
             {personalInfo.github && (
-              <a
-                href={personalInfo.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                title="GitHub"
-                className={secondary}
-              >
-                <span className="lg:hidden">{GitHubIcon}</span>
-                <span className="sr-only lg:not-sr-only">GitHub ↗</span>
-              </a>
+              <IconTip id="github-tip" label="GitHub" tipClassName="lg:hidden">
+                <a
+                  href={personalInfo.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  {...opensTip("github-tip")}
+                  className={secondary}
+                >
+                  <span className="lg:hidden">{GitHubIcon}</span>
+                  <span className="sr-only lg:not-sr-only">GitHub ↗</span>
+                </a>
+              </IconTip>
             )}
           </div>
           <nav

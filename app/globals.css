@@ -666,3 +666,14 @@ html[data-holiday-art] .holiday-slot[data-home] { height: calc(13rem + 2px); mar
 }
 @keyframes hs-sway { from { transform: rotate(-10deg); } to { transform: rotate(10deg); } }
 @keyframes hs-hang { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+
+/* Where an icon's tooltip goes in browsers without `interestfor`, for the two
+   places with no room above the icon (components/icon-tip.tsx). */
+@supports not selector(:interest-source) {
+  [data-tip-fallback="below"] > .tooltip { inset: 100% auto auto 50%; margin: var(--space-1) 0 0; }
+  [data-tip-fallback="left"] > .tooltip {
+    inset: 50% 100% auto auto; translate: 0 -50%; margin: 0 var(--space-1) 0 0;
+  }
+  /* An open menu says more than its button's tooltip, and sits in its place. */
+  .tooltip-wrap:has(> [aria-expanded="true"]) > .tooltip { display: none; }
+}
