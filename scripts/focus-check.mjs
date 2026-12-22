@@ -270,6 +270,81 @@ await visit("/coding", async (page) => {
   }
 });
 
+// On a phone, a tapped day closes on a second tap, a tap on its tooltip, or a
+// scroll; tapping another day moves to it.
+const phone = await browser.newContext({
+  viewport: { width: 390, height: 844 },
+  hasTouch: true,
+  isMobile: true,
+  reducedMotion: "reduce",
+});
+await visit(
+  "/coding",
+  async (page) => {
+    const graph = page.locator('[role="group"][aria-label*="arrow keys"]:visible');
+    if ((await graph.count()) === 0) return;
+    await graph.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await page.waitForTimeout(300);
+    const tip = graph.locator(".tooltip");
+    const tap = async (target) => {
+      const box = await target.boundingBox();
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await page.waitForTimeout(100);
+      return (await tip.count()) ? tip.textContent() : null;
+    };
+    const days = graph.locator("[data-tip]");
+    // The second sits lower, clear of the first one's tooltip.
+    const [one, two] = [days.nth(60), days.nth(111)];
+    const label = (day) => day.getAttribute("data-tip");
+    let now = await tap(one);
+    check("a tap opens a day", now === (await label(one)), now);
+    now = await tap(one);
+    check("a second tap closes it", now === null, now);
+    await tap(one);
+    now = await tap(two);
+    check("a tap on another day moves to it", now === (await label(two)), now);
+    now = await tap(tip);
+    check("a tap on the tooltip closes it", now === null, now);
+    await tap(one);
+    await page.evaluate(() => window.scrollBy(0, 40));
+    await page.waitForTimeout(100);
+    check("scrolling closes it", (await tip.count()) === 0, await tip.count());
+
+    // A finger, moved in small steps the way a real one slides.
+    const cdp = await phone.newCDPSession(page);
+    const slide = async (target, dx, dy) => {
+      const box = await target.boundingBox();
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      const send = (type, touchPoints) =>
+        cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+      await send("touchStart", [{ x, y }]);
+      for (let i = 1; i <= 15; i += 1) {
+        await send("touchMove", [{ x: x + (dx * i) / 15, y: y + (dy * i) / 15 }]);
+      }
+      await page.waitForTimeout(100);
+      await send("touchEnd", []);
+      await page.waitForTimeout(100);
+      return (await tip.count()) ? tip.textContent() : null;
+    };
+    // Three rows up over seven weeks takes the finger under the tooltip.
+    const slid = days.nth(66);
+    const start = await slid.boundingBox();
+    const step = (await days.nth(73).boundingBox()).x - start.x;
+    now = await slide(slid, step * 7, -step * 3);
+    check("a slide keeps up under the tooltip", now === (await label(days.nth(112))), now);
+    // Far enough to reach the next day, but still a tap.
+    await page.keyboard.press("Escape");
+    await tap(one);
+    now = await slide(one, 8, 0);
+    check("a wobbly tap still closes it", now === null, now);
+    await tap(one);
+    now = await slide(tip, 4, 4);
+    check("so does a wobbly tap on the tooltip", now === null, now);
+  },
+  phone
+);
+
 await browser.close();
 
 if (failures.length) {
