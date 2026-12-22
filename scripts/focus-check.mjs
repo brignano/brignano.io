@@ -19,10 +19,10 @@ function check(name, ok, got) {
 }
 
 const browser = await chromium.launch();
-const context = await browser.newContext({
-  viewport: { width: 1280, height: 800 },
-  reducedMotion: "reduce",
-});
+const viewport = { width: 1280, height: 800 };
+const context = await browser.newContext({ viewport, reducedMotion: "reduce" });
+// With smooth scrolling on, for keys pressed while the page is still moving.
+const moving = await browser.newContext({ viewport, reducedMotion: "no-preference" });
 
 // What has focus, and whether a visitor can see that it does.
 const focus = (page) =>
@@ -43,8 +43,8 @@ async function press(page, keys) {
   await page.waitForTimeout(100);
 }
 
-async function visit(path, run) {
-  const page = await context.newPage();
+async function visit(path, run, from = context) {
+  const page = await from.newPage();
   await page.goto(BASE_URL + path, { waitUntil: "domcontentloaded" });
   // The page is ready once React answers: the panel opens when asked to.
   await page.waitForFunction(() => {
@@ -142,6 +142,57 @@ await Promise.all(
     })
   )
 );
+
+// Pressed fast, or held down, j and k still step one section at a time, in
+// order, even though the page has not caught up. Scrolling by hand in between
+// starts again from where the page is.
+await Promise.all(
+  ["/", "/resume", "/notes/building-my-homelab"].flatMap((path) =>
+    [35, 120].map((gap) =>
+      visit(
+        path,
+        async (page) => {
+          const seen = await page.evaluate(async (gap) => {
+            const headings = [...document.querySelectorAll("main h2")].filter(
+              (h) => h.getBoundingClientRect().width > 1 && h.getBoundingClientRect().height > 1
+            );
+            const steps = { j: [], k: [], count: headings.length };
+            for (const key of ["j", "k"]) {
+              for (let i = 0; i < headings.length; i += 1) {
+                window.dispatchEvent(new KeyboardEvent("keydown", { key, cancelable: true }));
+                steps[key].push(headings.indexOf(document.activeElement));
+                await new Promise((done) => setTimeout(done, gap));
+              }
+            }
+            return steps;
+          }, gap);
+          const down = Array.from({ length: seen.count }, (_, i) => i);
+          // The last k lands on the title, which is not in the list: -1.
+          const up = down.map((i) => seen.count - 2 - i);
+          check(`j every ${gap}ms on ${path}`, `${seen.j}` === `${down}`, seen.j);
+          check(`k every ${gap}ms on ${path}`, `${seen.k}` === `${up}`, seen.k);
+        },
+        moving
+      )
+    )
+  )
+);
+
+await visit("/resume", async (page) => {
+  await press(page, "j j j");
+  await page.mouse.move(640, 400);
+  await page.mouse.wheel(0, -20000);
+  await page.waitForFunction(() => window.scrollY === 0);
+  const first = await page.$$eval("main h2", (els) =>
+    els
+      .find((h) => h.getBoundingClientRect().width > 1 && h.getBoundingClientRect().top > 100)
+      .textContent.trim()
+      .slice(0, 40)
+  );
+  await press(page, "j");
+  const now = await focus(page);
+  check("j after scrolling back up by hand", now.text === first, { now, first });
+});
 
 await browser.close();
 

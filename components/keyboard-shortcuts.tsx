@@ -62,49 +62,57 @@ function leaveSection() {
   }
 }
 
+// The heading `j`/`k` last went to, until the visitor moves the page some other
+// way. A smooth scroll may still be on its way there when the next press comes,
+// so where the page is right now can't say which section is next.
+let lastJump: HTMLElement | null = null;
+
+function forgetJump() {
+  lastJump = null;
+}
+
+function isOnScreen(el: HTMLElement): boolean {
+  const { top, bottom } = el.getBoundingClientRect();
+  return bottom > 0 && top < window.innerHeight;
+}
+
 function jumpToSection(direction: 1 | -1) {
   const headings = sectionHeadings();
-  // Step on from the highlighted heading while it is on screen. Near the end of
-  // a page several headings can be in view with no scroll left to tell them
-  // apart by position.
-  const current = headings.findIndex((h) => {
-    if (h !== document.activeElement) return false;
-    const { top, bottom } = h.getBoundingClientRect();
-    return bottom > 0 && top < window.innerHeight;
-  });
-  // A couple of pixels of slack so the heading we just landed on doesn't count
-  // as "still below" and get picked again.
+  const title = document.querySelector<HTMLElement>("main h1");
+  // Step on from the highlighted heading if `j`/`k` just went there, or while
+  // it is on screen: near the end of a page several headings can be in view
+  // with no scroll left to tell them apart by position.
+  const stops = title ? [title, ...headings] : headings;
+  const current = stops.findIndex(
+    (h) => h === document.activeElement && (h === lastJump || isOnScreen(h))
+  );
+  // A couple of pixels of slack so a heading already in place doesn't count as
+  // "still below".
   const slack = 4;
-  const target =
-    current !== -1
-      ? headings[current + direction]
-      : direction === 1
-        ? headings.find(
-            (h) => h.getBoundingClientRect().top > SECTION_OFFSET_PX + slack
-          )
-        : headings
-            .slice()
-            .reverse()
-            .find(
-              (h) => h.getBoundingClientRect().top < SECTION_OFFSET_PX - slack
-            );
+  const top = (h: HTMLElement) => h.getBoundingClientRect().top;
+  let target: HTMLElement | undefined;
+  if (current !== -1) {
+    target = stops[current + direction];
+  } else if (direction === 1) {
+    target = headings.find((h) => top(h) > SECTION_OFFSET_PX + slack);
+  } else {
+    target = headings.findLast((h) => top(h) < SECTION_OFFSET_PX - slack);
+  }
 
-  if (!target) {
-    // Past the last heading: `j` does nothing. Above the first: `k` goes to the
-    // very top, where the page's title lives.
-    if (direction === -1) {
-      scrollToY(0);
-      const title = document.querySelector<HTMLElement>("main h1");
-      if (title) focusHeading(title);
-      else leaveSection();
-    }
+  // Past the last heading: `j` does nothing. Above the first: `k` goes to the
+  // very top, where the page's title lives.
+  if (!target && direction === 1) return;
+  if (!target || target === title) {
+    scrollToY(0);
+    if (title) focusHeading(title);
+    else leaveSection();
+    lastJump = title;
     return;
   }
 
-  scrollToY(
-    window.scrollY + target.getBoundingClientRect().top - SECTION_OFFSET_PX
-  );
+  scrollToY(window.scrollY + top(target) - SECTION_OFFSET_PX);
   focusHeading(target);
+  lastJump = target;
 }
 
 function track(action: string) {
@@ -148,6 +156,8 @@ export default function KeyboardShortcuts() {
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
+      // Arrows, Space, `g g`: any other key may move the page.
+      if (e.key !== "j" && e.key !== "k") forgetJump();
       if (e.defaultPrevented || e.isComposing) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (isTypingTarget(e.target)) return;
@@ -217,9 +227,14 @@ export default function KeyboardShortcuts() {
 
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener(OPEN_SHORTCUTS_EVENT, openHelp);
+    const moves = ["wheel", "touchstart", "pointerdown"] as const;
+    for (const type of moves) {
+      window.addEventListener(type, forgetJump, { passive: true });
+    }
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener(OPEN_SHORTCUTS_EVENT, openHelp);
+      for (const type of moves) window.removeEventListener(type, forgetJump);
       if (pendingTimer.current) clearTimeout(pendingTimer.current);
     };
   }, [router]);
