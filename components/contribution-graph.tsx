@@ -9,8 +9,8 @@ const WEEKS_PHONE = 26;
 // shorter, but this fetch can stay cached for an hour on its own.
 const REVALIDATE_SECONDS = 60 * 60;
 
-// One grid size, swapped between two windows with CSS so the page ships no
-// JavaScript for it. `fluid` scales the grid to fill its column, so the cells
+// One grid size, swapped between two windows with CSS, so picking the window
+// needs no JavaScript. `fluid` scales the grid to fill its column, so the cells
 // grow or shrink with the width instead of leaving half the row empty.
 const SIZE = { blockSize: 14, blockMargin: 4, fontSize: 12 };
 

@@ -1,0 +1,154 @@
+"use client";
+
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
+
+/** Gap between a day and its tooltip, in px. */
+const GAP = 6;
+
+/** Days to move for each arrow key: columns are weeks, rows are weekdays. */
+const ARROWS: Record<string, number> = {
+  ArrowLeft: -7,
+  ArrowRight: 7,
+  ArrowUp: -1,
+  ArrowDown: 1,
+};
+
+/**
+ * Shows the design system's tooltip for the day under the pointer, finger or
+ * keyboard cursor. The calendar stays server-rendered and is passed in as
+ * `children`; each of its days carries its own text in `data-tip`, in date
+ * order. One listener covers the whole grid, which is a single tab stop.
+ */
+export default function ContributionTooltip({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  const root = useRef<HTMLDivElement>(null);
+  const tip = useRef<HTMLSpanElement>(null);
+  const [day, setDay] = useState<SVGRectElement | null>(null);
+
+  // Mark the day and place the tooltip above it, kept inside the grid's width.
+  useLayoutEffect(() => {
+    const box = root.current;
+    const el = tip.current;
+    if (!day || !box || !el) return;
+    day.setAttribute("data-active", "");
+    const place = () => {
+      const b = box.getBoundingClientRect();
+      const d = day.getBoundingClientRect();
+      const centred = d.left - b.left + d.width / 2 - el.offsetWidth / 2;
+      const left = Math.max(0, Math.min(centred, b.width - el.offsetWidth));
+      el.style.left = `${left}px`;
+      el.style.top = `${d.top - b.top - el.offsetHeight - GAP}px`;
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("resize", place);
+      day.removeAttribute("data-active");
+    };
+  }, [day]);
+
+  // A tap leaves the tooltip open, so a tap anywhere else, or Esc, closes it.
+  useEffect(() => {
+    if (!day) return;
+    const onPointerDown = (e: globalThis.PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) setDay(null);
+    };
+    const onKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape") setDay(null);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [day]);
+
+  // Looked up by position because a dragging finger keeps its first target.
+  const onPointer = (e: PointerEvent) => {
+    const hit = document
+      .elementFromPoint(e.clientX, e.clientY)
+      ?.closest<SVGRectElement>("[data-tip]");
+    if (hit && root.current?.contains(hit)) setDay(hit);
+    else if (e.pointerType === "mouse") setDay(null);
+  };
+
+  const days = () =>
+    Array.from(
+      root.current?.querySelectorAll<SVGRectElement>("[data-tip]") ?? []
+    );
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    const all = days();
+    const at = day ? all.indexOf(day) : -1;
+    let next: number;
+    if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = all.length - 1;
+    else if (e.key in ARROWS) next = at < 0 ? all.length - 1 : at + ARROWS[e.key];
+    else return;
+    e.preventDefault();
+    if (all[next]) setDay(all[next]);
+  };
+
+  return (
+    <div
+      ref={root}
+      role="group"
+      tabIndex={0}
+      aria-label={`${label}. Use the arrow keys to read each day.`}
+      className="relative touch-pan-y rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-interactive-ink"
+      onPointerDown={onPointer}
+      onPointerMove={onPointer}
+      onPointerLeave={(e) => {
+        if (e.pointerType === "mouse") setDay(null);
+      }}
+      onFocus={(e) => {
+        // Keyboard focus opens on the latest day; a click picks its own.
+        if (e.currentTarget.matches(":focus-visible")) {
+          setDay((current) => current ?? days().at(-1) ?? null);
+        }
+      }}
+      onBlur={() => setDay(null)}
+      onKeyDown={onKeyDown}
+    >
+      {children}
+      {day && (
+        // `.tooltip` waits hidden for its own trigger; this one is mounted only
+        // while it shows, so those rules are switched off here.
+        <span
+          ref={tip}
+          aria-hidden="true"
+          className="tooltip pointer-events-none"
+          style={{
+            position: "absolute",
+            inset: "auto",
+            margin: 0,
+            translate: "none",
+            visibility: "visible",
+            opacity: 1,
+            transition: "none",
+            zIndex: "var(--z-float)",
+          }}
+        >
+          {day.dataset.tip}
+        </span>
+      )}
+      <span role="status" className="sr-only">
+        {day?.dataset.tip}
+      </span>
+    </div>
+  );
+}
