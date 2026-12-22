@@ -258,9 +258,14 @@ export const socialLinks: SocialLink[] = [
   */
 ];
 
-/** Where a project actually is, stated plainly. Overselling a proof of
- *  concept is the fastest way to make the honest entries unreadable too. */
-export type ProjectStatus = "live" | "beta" | "proof of concept";
+/** Where a project actually is, stated plainly. Overselling an early one is
+ *  the fastest way to make the honest entries unreadable too.
+ *    live     finished enough to rely on: people can use it today, or, for the
+ *             setup entries, I run on it every day
+ *    beta     it works and you can try it, but it is still changing or has not
+ *             been proven with real users yet
+ *    planned  not built yet; there is only a page about it */
+export type ProjectStatus = "live" | "beta" | "planned";
 
 /** `product` is something a visitor can use. `practice` is how the work gets
  *  done — real and public, but nobody is installing my homelab. They render in
@@ -415,11 +420,11 @@ export const projects: Project[] = [
     slug: "standby",
     title: "Standby",
     description:
-      "When a vendor your team ships with goes down, your team stops shipping. Standby runs in a team's own AWS, Google Cloud or Azure account, or on its own servers, and keeps a live, tested copy of its infrastructure state, source code and packages in another region or cloud, so deploys keep going from the copy. The first version covers HCP Terraform. It is early: I'm looking for design partners.",
+      "When a vendor your team ships with goes down, your team stops shipping. Standby will run in a team's own AWS, Google Cloud or Azure account, or on its own servers, and keep a live, tested copy of its infrastructure state, source code and packages in another region or cloud, so deploys keep going from the copy. The first version will cover HCP Terraform. It isn't built yet: I'm looking for design partners to shape it.",
     blurb: "Keeps your team shipping when a vendor it relies on goes down.",
     meta: "Deploy tool · for platform teams",
     tech: ["Terraform", "Cloudflare Workers"],
-    status: "proof of concept",
+    status: "planned",
     kind: "product",
     // Second on the resume line: the same buyer as Driftwood, and an outage
     // stops every team that ships, so the reach is as wide.
@@ -437,7 +442,7 @@ export const projects: Project[] = [
     meta: "Chrome extension · for anyone",
     mark: "violet",
     tech: ["TypeScript", "Browser extension", "Claude", "Playwright", "Supabase"],
-    status: "live",
+    status: "beta",
     kind: "product",
     // Third on the resume line: an AI-native tool backs the hero's claim.
     featured: true,
@@ -481,7 +486,7 @@ export const projects: Project[] = [
     meta: "Websites · for small businesses",
     mark: "magenta",
     tech: ["Cloudflare Workers", "JavaScript", "YAML", "Cloudflare Access"],
-    status: "live",
+    status: "beta",
     kind: "product",
     links: [{ label: "Get a free preview", url: "https://sites.brignano.io" }],
   },
@@ -539,7 +544,7 @@ export const projects: Project[] = [
     blurb: "One setup for my AI coding agents, installed the same way on every machine.",
     meta: "Agent setup",
     tech: ["Shell", "PowerShell", "Claude Code", "MCP"],
-    status: "beta",
+    status: "live",
     kind: "practice",
     links: [{ label: "Source", url: "https://github.com/brignano/ai-tools" }],
   },
@@ -551,7 +556,7 @@ export const projects: Project[] = [
     blurb: "A mini PC at home for my movies, photos and projects. Take the lid off and look around.",
     meta: "Home server",
     tech: ["Proxmox", "Docker", "Tailscale", "Prometheus", "Grafana", "Home Assistant"],
-    status: "beta",
+    status: "live",
     kind: "practice",
     // On the home page's "Work I'm proud of" (lib/proud.ts).
     home: {
