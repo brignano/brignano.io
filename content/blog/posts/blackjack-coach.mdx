@@ -1,0 +1,55 @@
+---
+title: "Building a blackjack coach to sharpen our game"
+description: "My friends play a lot of blackjack. I wanted to sit down and hold my own, so I built the coach I wanted, and it makes all of us sharper."
+date: 2026-12-20
+tags: ["blackjack", "breakeven", "side-projects"]
+published: true
+---
+
+My friends play a lot of blackjack. I wanted to sit down at the table and hold
+my own, and I wanted to know why a play is right, not just that it is. So I
+built the coach I wanted.
+
+It lives in [Breakeven](https://breakeven.brignano.io), my site of free casino
+tools. It started as a poker calculator. Now most of it is blackjack, and it's
+something the whole group can use to get better.
+
+## Eight hands a day, each one explained
+
+The [Daily table](https://breakeven.brignano.io/table/) deals eight hands a
+day. Every move I make is graded, and it tells me the reason and what the
+mistake would cost on a $10 bet. That's the part I was missing: not just
+"stand," but why standing is right with this hand against that dealer card.
+
+Everyone gets the same eight hands each day, so we can compare scores without
+anyone signing up for anything. It scores the moves, never winnings, and
+there's no betting. When eight isn't enough, a Practice switch deals random
+hands for as long as I want.
+
+The grading follows the published basic strategy chart, and all 280 cells of
+that chart are checked in the tests.
+
+## The count, for when the table talks about it
+
+The first blackjack tool I built was
+[Count cards](https://breakeven.brignano.io/count/), a Hi-Lo counter and
+trainer. I don't count cards myself, but it explains what people at the table
+mean when they talk about the count.
+
+Hi-Lo gives every card one of three values. Two through six count +1, seven
+through nine count 0, and tens and aces count −1. Divide that running total by
+the decks left and you get the true count. At +2 or more, the shoe leans toward
+the player. The Daily table asks two count questions a day, so I practise a
+little of that too.
+
+## Built to work anywhere, and only for practice
+
+Both tools are plain web pages. No account, no backend, and nothing I tap
+leaves the browser, so they cost nothing to run and work on a phone.
+
+They're for learning, not for the casino floor. Many casinos, and some states,
+ban using a phone or any device at the table, and the pages say so. Breakeven
+never reads a casino site or screen: you tell it every card.
+
+Eight hands a day doesn't take long. The next time we're at a table, I want
+every one of us playing the right move, and knowing why.
