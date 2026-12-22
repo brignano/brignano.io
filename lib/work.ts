@@ -48,7 +48,7 @@ export const caseStudies: CaseStudy[] = [
     home: {
       kicker: "Developer platform",
       headline: "2,000+ devices run the desktop app I designed and built",
-      line: "Part of ATLAS, the platform that puts setup, builds and AI tools in one place for engineers.",
+      line: "My day job: ATLAS, the platform at The Hartford that puts setup, builds and AI tools in one place for engineers.",
     },
     title: "ATLAS: one platform for 4,000+ engineers",
     eyebrow: "Case study · Developer platform",

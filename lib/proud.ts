@@ -4,7 +4,7 @@
 // their story on /notes; own projects open their own site. Copy lives with
 // the thing it describes: `home` in lib/work.ts or lib/constants.ts.
 //
-// Keep it to four. Everything else is one tap away on /notes and /projects.
+// Keep it to four: three of his own projects and one day-job story. Everything else is one tap away on /notes and /projects.
 import { caseStudies } from "@/lib/work";
 import { projects } from "@/lib/constants";
 import { noteHref } from "@/lib/notes-path";
@@ -19,11 +19,13 @@ export interface ProudItem {
   external: boolean;
 }
 
+// Three of Anthony's own, then one from the day job (his ask, 2026-12-22).
+// Rows say whose they are in their own words, never with group labels.
 const ORDER: { kind: "story" | "project"; slug: string }[] = [
-  { kind: "story", slug: "atlas-developer-platform" },
   { kind: "project", slug: "driftwood" },
-  { kind: "story", slug: "github-enterprise-cloud-migration" },
+  { kind: "project", slug: "homelab" },
   { kind: "project", slug: "standby" },
+  { kind: "story", slug: "atlas-developer-platform" },
 ];
 
 export const proudOf: ProudItem[] = ORDER.map(({ kind, slug }) => {
@@ -46,7 +48,8 @@ export const proudOf: ProudItem[] = ORDER.map(({ kind, slug }) => {
     slug,
     ...project.home,
     href: link.url,
-    label: `${link.label} ↗`,
-    external: true,
+    // A link inside the site (/projects/homelab) opens in place.
+    label: link.url.startsWith("/") ? `${link.label} →` : `${link.label} ↗`,
+    external: !link.url.startsWith("/"),
   };
 });
