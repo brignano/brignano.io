@@ -314,8 +314,10 @@ export default async function Page() {
                  `self-start` so its tap area is its text, not the whole row
                  out to where the chat button floats; that sizes it to its
                  min-content width, so it needs `wrap-anywhere`, not
-                 `break-words`, for the long token to count as breakable. */
-              <div className="flex min-w-0 flex-col gap-0.5 break-words border-t border-line py-3">
+                 `break-words`, for the long token to count as breakable. On
+                 phones the row also stops short of the chat button, which
+                 floats over the bottom right of the first screen. */
+              <div className="flex min-w-0 flex-col gap-0.5 break-words border-t border-line py-3 max-md:pr-16">
                 <p className="eyebrow">Last commit</p>
                 <a
                   href={String(latestCommit.url)}
