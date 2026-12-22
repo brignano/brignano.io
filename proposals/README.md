@@ -14,5 +14,6 @@ The fleet standard for proposals and decisions is in brignano/ai-tools
 | [Blog (file-based MDX)](blog.md) | shipped | #290; now part of /notes (#348) |
 | [Signature homepage experience ("The Trail")](signature-experience.md) | parked | prototyped twice and removed |
 | [Resume on phones: one page with a section bar](resume-phone-nav.md) | building | #421 |
-| [Look inside the homelab in 3D](homelab-3d.md) | building | #462 |
+| [Look inside the homelab in 3D](homelab-3d.md) | shipped, replaced by the timeline | #462 |
+| [How my homelab grew: a timeline](homelab-timeline.md) | building | #481 |
 | [/coding rework: columns that end together](coding-rework.md) | building | #418 |
