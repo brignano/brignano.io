@@ -1,0 +1,78 @@
+---
+title: "Five things my homelab taught me about running software"
+description: "Lessons from six months of running my own server: image tags, dashboards that lie, backups that have to restore, reboots as tests, and the host as code."
+date: 2026-12-21
+tags: ["homelab", "platform-engineering", "observability", "reliability"]
+published: true
+---
+
+My [first homelab post](/notes/building-my-homelab) was about how the lab
+grew. This one is about what it taught me. At work, infrastructure usually
+arrives already running, watched and backed up by someone else. At home every
+one of those is my job, and each lesson below came from finding out I'd done
+it wrong.
+
+## 1. `:latest` is a name, not an instruction
+
+In September I checked the age of every image on the box. All of them were 3
+to 23 months old, and the two pinned images were the two stalest. Floating
+tags never moved because Compose only pulls an image that's missing, and
+nothing ran a pull. Pinned tags never moved because nothing opened the
+upgrade PRs. Pinning only beats floating when something bumps the pins.
+
+Meanwhile Grafana, on `:latest`, had jumped a major version during an
+ordinary restart and dropped the panel type three of my dashboards were built
+on. Nothing errored. Now the daily sync report names any running image older
+than 90 days, stacks where a bad version is cheap update themselves, and the
+proxy, core and monitoring stacks never do.
+
+## 2. A blank dashboard looks exactly like a quiet lab
+
+Those three dashboards had 10 of 11, 32 of 35 and 1 of 2 panels blank, for an
+unknown length of time. When I audited all seven, none of my real incidents
+would have shown up on any of them. Six had been imported by ID, so they were
+organised around which exporters I ran, not what I needed to know.
+
+Then, rebuilding them, I shipped two tiles that queried metrics this Grafana
+version doesn't emit. The alert beside them could never fire, so it read as
+perfectly healthy. Now every panel query gets checked against the metric list
+the running instance actually exports.
+
+## 3. A backup is a restore you haven't tried yet
+
+A nightly Postgres dump only proves a file appeared. So every Sunday a script
+starts a scratch container with no network, replays the newest dump, and
+checks that the databases, roles and tables it should create are all there.
+I fed it a truncated dump, a broken one and an empty directory, and each
+failed loudly.
+
+A review caught what my tests missed. The Postgres image declares a volume,
+so every test run had left a full restored copy of the database behind on
+disk.
+
+## 4. A reboot is a test you didn't schedule
+
+After a kernel upgrade and reboot, the encrypted backup drive didn't come
+back, and that night's backup image didn't run. The disk and key were fine.
+The package that reads `/etc/crypttab` had never been installed, so systemd
+ignored the file and gave up. The fix was one package, plus a watchdog on the
+host that remounts a drive that's present but not mounted, and alerts when it
+had to.
+
+## 5. The host is code too
+
+My containers were in git from day one. The Proxmox host under them wasn't:
+its mounts, cron files and backup job lived only in my setup log. Now an
+Ansible playbook describes it. A plain run is safe on the live box. It
+installs what's missing and reports any difference in the container's config
+without changing it, and restores or restarts each need their own switch. A
+rebuild runbook covers each way of losing the box, from one broken container
+to the host and drive gone.
+
+## The pattern
+
+Every one of these was a check that couldn't fail or a state nobody had
+written down. Work has the same problems at a much bigger scale. The homelab
+is where I get to find them cheaply, and the whole
+[setup log](https://github.com/brignano/homelab/blob/main/docs/setup-log.md)
+is public.
