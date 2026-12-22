@@ -1,7 +1,8 @@
 # ADR-0012: The homelab gets one 3D page, and it leaves private details out
 
 **Status:** accepted · 2026-12-22 · issue #462 · proposal
-[homelab-3d.md](../proposals/homelab-3d.md)
+[homelab-3d.md](../proposals/homelab-3d.md) · wireframe
+[homelab-3d.html](../proposals/wireframes/homelab-3d.html)
 
 ## Context
 

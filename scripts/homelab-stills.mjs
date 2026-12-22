@@ -15,7 +15,7 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
 });
 
-async function open(colorScheme, width, height) {
+async function open(colorScheme, width, height, mask = "none") {
   const page = await browser.newPage({
     viewport: { width: 1280, height: 1000 },
     deviceScaleFactor: 2,
@@ -23,13 +23,13 @@ async function open(colorScheme, width, height) {
     reducedMotion: "reduce",
   });
   await page.goto(`${BASE_URL}/projects/homelab`);
-  // Only the model: no page behind it, no labels, no faded edges.
+  // Only the model: no page behind it, no labels, only the fade asked for.
   await page.addStyleTag({
     content: `html, body { background: none !important; }
       header, #chat-toggle, #scroll-to-top { display: none !important; }
       [data-stage] { width: ${width}px !important; height: ${height}px !important; }
       [data-stage] > span { display: none !important; }
-      [data-stage] canvas { mask: none !important; -webkit-mask: none !important; }`,
+      [data-stage] canvas { -webkit-mask: ${mask} !important; mask: ${mask} !important; }`,
   });
   await page.mouse.move(5, 5); // the model loads on the first sign of a visitor
   await page.mouse.move(9, 9);
@@ -62,7 +62,13 @@ for (const scheme of ["light", "dark"]) {
   await writeFile(`assets/homelab-closed-${scheme}.webp`, webp, "base64");
 }
 
-const { page, shoot } = await open("dark", 500, 375);
+const { page, shoot } = await open(
+  "dark",
+  500,
+  375,
+  // The mug runs off the top; fade it instead of cutting it.
+  "linear-gradient(transparent, currentColor 20%)"
+);
 for (const [room, action] of [
   ["Movies", "Press play"],
   ["Spare desktop", "Wake it up"],

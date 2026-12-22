@@ -133,7 +133,7 @@ export default function HomelabExplorer() {
           ))}
         </ul>
       </div>
-      <div className={styles.panel}>
+      <div>
         <div className={styles.words} aria-live="polite">
           <h2 className="mb-2">{words.title}</h2>
           <p className="mb-2">{words.text}</p>
