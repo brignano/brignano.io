@@ -62,7 +62,7 @@ function leaveSection() {
   }
 }
 
-// The heading `j`/`k` last went to, until the visitor moves the page some other
+// The heading `j`/`k` (or `g g`, the title) last went to, until the visitor moves the page some other
 // way. A smooth scroll may still be on its way there when the next press comes,
 // so where the page is right now can't say which section is next.
 let lastJump: HTMLElement | null = null;
@@ -79,12 +79,12 @@ function isOnScreen(el: HTMLElement): boolean {
 function jumpToSection(direction: 1 | -1) {
   const headings = sectionHeadings();
   const title = document.querySelector<HTMLElement>("main h1");
-  // Step on from the highlighted heading if `j`/`k` just went there, or while
+  // Step on from where the last jump went, or from the highlighted heading while
   // it is on screen: near the end of a page several headings can be in view
   // with no scroll left to tell them apart by position.
   const stops = title ? [title, ...headings] : headings;
-  const current = stops.findIndex(
-    (h) => h === document.activeElement && (h === lastJump || isOnScreen(h))
+  const current = stops.findIndex((h) =>
+    lastJump ? h === lastJump : h === document.activeElement && isOnScreen(h)
   );
   // A couple of pixels of slack so a heading already in place doesn't count as
   // "still below".
@@ -186,6 +186,7 @@ export default function KeyboardShortcuts() {
           e.preventDefault();
           leaveSection();
           scrollToY(0);
+          lastJump = document.querySelector<HTMLElement>("main h1");
         }
         return;
       }

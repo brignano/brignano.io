@@ -178,6 +178,23 @@ await Promise.all(
   )
 );
 
+// j straight after g g goes to the first section, though the page is still on
+// its way up from the bottom.
+await visit(
+  "/resume",
+  async (page) => {
+    await press(page, "Shift+G");
+    await page.waitForTimeout(1200);
+    for (const key of ["g", "g", "j"]) await page.keyboard.press(key);
+    const now = await focus(page);
+    const first = await page.$$eval("main h2", (els) =>
+      els.find((h) => h.getBoundingClientRect().width > 1).textContent.trim().slice(0, 40)
+    );
+    check("j straight after g g", now.text === first, { now, first });
+  },
+  moving
+);
+
 await visit("/resume", async (page) => {
   await press(page, "j j j");
   await page.mouse.move(640, 400);
