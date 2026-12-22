@@ -309,6 +309,35 @@ await visit(
     await page.evaluate(() => window.scrollBy(0, 40));
     await page.waitForTimeout(100);
     check("scrolling closes it", (await tip.count()) === 0, await tip.count());
+
+    // A finger, moved in small steps the way a real one slides.
+    const cdp = await phone.newCDPSession(page);
+    const slide = async (target, dx, dy) => {
+      const box = await target.boundingBox();
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      const send = (type, touchPoints) =>
+        cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+      await send("touchStart", [{ x, y }]);
+      for (let i = 1; i <= 15; i += 1) {
+        await send("touchMove", [{ x: x + (dx * i) / 15, y: y + (dy * i) / 15 }]);
+      }
+      await page.waitForTimeout(100);
+      await send("touchEnd", []);
+      await page.waitForTimeout(100);
+      return (await tip.count()) ? tip.textContent() : null;
+    };
+    // Sliding up a little takes the finger under the tooltip.
+    const slid = days.nth(66);
+    const start = await slid.boundingBox();
+    const step = (await days.nth(73).boundingBox()).x - start.x;
+    now = await slide(slid, step * 7, -step);
+    check("a slide keeps up under the tooltip", now === (await label(days.nth(114))), now);
+    now = await slide(days.nth(114), 5, -5);
+    check("a wobbly tap still closes it", now === null, now);
+    await tap(one);
+    now = await slide(tip, 4, 4);
+    check("so does a wobbly tap on the tooltip", now === null, now);
   },
   phone
 );

@@ -13,6 +13,9 @@ import {
 /** Gap between a day and its tooltip, in px. */
 const GAP = 6;
 
+/** How far a finger may wobble and still count as a tap, in px. */
+const TAP_SLOP = 10;
+
 /** Days to move for each arrow key: columns are weeks, rows are weekdays. */
 const ARROWS: Record<string, number> = {
   ArrowLeft: -7,
@@ -51,8 +54,9 @@ export default function ContributionTooltip({
   const [day, setDay] = useState<SVGRectElement | null>(null);
   // Opened by a finger, so the tooltip stays until something closes it.
   const [touched, setTouched] = useState(false);
-  // This touch began on the open day or its tooltip: lifting it closes them.
-  const closing = useRef(false);
+  // Where a touch on the open day or its tooltip began: lifting it there closes
+  // them, sliding away from there moves to another day instead.
+  const closing = useRef<{ x: number; y: number } | null>(null);
 
   // Mark the day and place the tooltip above it, kept inside the grid's width.
   useLayoutEffect(() => {
@@ -102,29 +106,34 @@ export default function ContributionTooltip({
     return () => window.removeEventListener("scroll", onScroll);
   }, [day, touched]);
 
-  // Looked up by position because a dragging finger keeps its first target.
-  const dayAt = (e: PointerEvent) => {
-    const hit = document
-      .elementFromPoint(e.clientX, e.clientY)
-      ?.closest<SVGRectElement>("[data-tip]");
-    return hit && root.current?.contains(hit) ? hit : null;
-  };
+  // Looked up by position because a dragging finger keeps its first target, and
+  // through the tooltip, which a finger sliding along the days passes under.
+  const dayAt = (e: PointerEvent) =>
+    document
+      .elementsFromPoint(e.clientX, e.clientY)
+      .find(
+        (el): el is SVGRectElement =>
+          el.matches("[data-tip]") && !!root.current?.contains(el)
+      ) ?? null;
 
   const onPointerDown = (e: PointerEvent) => {
     const mouse = e.pointerType === "mouse";
     setTouched(!mouse);
     if (mouse) return;
     const hit = dayAt(e);
-    closing.current =
+    const onOpenDay =
       day !== null && (hit === day || !!tip.current?.contains(e.target as Node));
-    if (!closing.current) setDay(hit);
+    closing.current = onOpenDay ? { x: e.clientX, y: e.clientY } : null;
+    if (!onOpenDay) setDay(hit);
   };
 
   const onPointerMove = (e: PointerEvent) => {
+    const from = closing.current;
+    if (from && Math.hypot(e.clientX - from.x, e.clientY - from.y) < TAP_SLOP) return;
     const hit = dayAt(e);
     if (hit) {
       if (hit === day) return;
-      closing.current = false;
+      closing.current = null;
       setTouched(e.pointerType !== "mouse");
       setDay(hit);
     } else if (e.pointerType === "mouse" && !(day && isBeside(day, e))) {
@@ -163,10 +172,10 @@ export default function ContributionTooltip({
       onPointerMove={onPointerMove}
       onPointerUp={() => {
         if (closing.current) setDay(null);
-        closing.current = false;
+        closing.current = null;
       }}
       onPointerCancel={() => {
-        closing.current = false;
+        closing.current = null;
       }}
       onPointerLeave={(e) => {
         if (e.pointerType === "mouse") setDay(null);
