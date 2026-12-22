@@ -46,37 +46,65 @@ function sectionHeadings(): HTMLElement[] {
   );
 }
 
+// Move focus along with the scroll, so a screen reader and the next Tab both
+// start from the heading the visitor jumped to, not from wherever focus was
+// before. The ring it draws shows where they landed.
+function focusHeading(heading: HTMLElement) {
+  if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
+  heading.focus({ preventScroll: true });
+}
+
+// `g g` and `G` leave the sections, so the last one jumped to lets go of its ring.
+function leaveSection() {
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && active.matches("main h1, main h2")) {
+    active.blur();
+  }
+}
+
 function jumpToSection(direction: 1 | -1) {
   const headings = sectionHeadings();
+  // Step on from the highlighted heading while it is on screen. Near the end of
+  // a page several headings can be in view with no scroll left to tell them
+  // apart by position.
+  const current = headings.findIndex((h) => {
+    if (h !== document.activeElement) return false;
+    const { top, bottom } = h.getBoundingClientRect();
+    return bottom > 0 && top < window.innerHeight;
+  });
   // A couple of pixels of slack so the heading we just landed on doesn't count
   // as "still below" and get picked again.
   const slack = 4;
   const target =
-    direction === 1
-      ? headings.find(
-          (h) => h.getBoundingClientRect().top > SECTION_OFFSET_PX + slack
-        )
-      : headings
-          .slice()
-          .reverse()
-          .find(
-            (h) => h.getBoundingClientRect().top < SECTION_OFFSET_PX - slack
-          );
+    current !== -1
+      ? headings[current + direction]
+      : direction === 1
+        ? headings.find(
+            (h) => h.getBoundingClientRect().top > SECTION_OFFSET_PX + slack
+          )
+        : headings
+            .slice()
+            .reverse()
+            .find(
+              (h) => h.getBoundingClientRect().top < SECTION_OFFSET_PX - slack
+            );
 
   if (!target) {
     // Past the last heading: `j` does nothing. Above the first: `k` goes to the
     // very top, where the page's title lives.
-    if (direction === -1) scrollToY(0);
+    if (direction === -1) {
+      scrollToY(0);
+      const title = document.querySelector<HTMLElement>("main h1");
+      if (title) focusHeading(title);
+      else leaveSection();
+    }
     return;
   }
 
   scrollToY(
     window.scrollY + target.getBoundingClientRect().top - SECTION_OFFSET_PX
   );
-  // Move focus too, so a screen reader and the next Tab both start from the
-  // section the visitor jumped to, not from wherever focus was before.
-  if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
-  target.focus({ preventScroll: true });
+  focusHeading(target);
 }
 
 function track(action: string) {
@@ -111,7 +139,11 @@ export default function KeyboardShortcuts() {
     const openHelp = () => {
       if (dialog.open) return;
       clearPending();
+      // Focus the panel itself, not Close: otherwise the first key pressed
+      // lights up ✕. Same as components/project-sheet.tsx.
+      dialog.setAttribute("autofocus", "");
       dialog.showModal();
+      dialog.focus({ preventScroll: true });
       track("shortcuts_opened");
     };
 
@@ -142,6 +174,7 @@ export default function KeyboardShortcuts() {
           router.push(page.href);
         } else if (e.key === "g") {
           e.preventDefault();
+          leaveSection();
           scrollToY(0);
         }
         return;
@@ -159,6 +192,7 @@ export default function KeyboardShortcuts() {
           break;
         case "G":
           e.preventDefault();
+          leaveSection();
           scrollToY(document.documentElement.scrollHeight);
           break;
         case "j":
