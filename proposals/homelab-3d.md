@@ -21,7 +21,7 @@ second takes its rooms from what the homelab repo runs.
 flowchart LR
   rooms[lib/homelab-rooms.ts: words] --> ui[components/homelab-explorer.tsx: buttons and state]
   rooms --> card[share card]
-  ui -- "import() on first scroll, tap or key" --> scene[lib/homelab-scene.ts: three.js]
+  ui -- "import() on first mouse move, scroll, tap or key" --> scene[lib/homelab-scene.ts: three.js]
   scene -- "room tapped" --> ui
 ```
 

@@ -16,7 +16,7 @@ import styles from "./homelab-explorer.module.css";
 // The words and buttons around the 3D homelab. Everything the model does can
 // be done from here with a keyboard, and all of it still works when the model
 // can't run. A still stands in for the model until the first sign of a visitor
-// (a scroll, a tap, a key), so opening the page costs almost nothing (ADR-0012).
+// (a mouse move, a scroll, a tap, a key), so opening the page costs almost nothing (ADR-0012).
 
 const allOff = () =>
   Object.fromEntries(ROOM_IDS.map((r) => [r, false])) as Record<
@@ -105,6 +105,7 @@ export default function HomelabExplorer() {
           {model !== "ready" && (
             <div
               className={styles.still}
+              data-failed={model === "failed" || undefined}
               onClick={() => view === "closed" && go("all")}
             >
               {model === "failed" ? (
@@ -147,32 +148,27 @@ export default function HomelabExplorer() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {room ? (
-            <>
-              <button
-                type="button"
-                className="btn btn-primary min-h-11"
-                onClick={() => toggle(room)}
-              >
-                {ROOMS[room].actions[on[room] ? 1 : 0]}
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost min-h-11"
-                onClick={() => go("all")}
-              >
-                See all rooms
-              </button>
-            </>
-          ) : (
+          {room && model !== "failed" && (
             <button
               type="button"
-              className={`btn ${view === "all" ? "btn-secondary" : "btn-primary"} min-h-11`}
-              onClick={() => go(view === "all" ? "closed" : "all")}
+              className="btn btn-primary min-h-11"
+              onClick={() => toggle(room)}
             >
-              {view === "all" ? "Close the lid" : "Look inside"}
+              {ROOMS[room].actions[on[room] ? 1 : 0]}
             </button>
           )}
+          {/* One button in every view, so pressing it keeps keyboard focus. */}
+          <button
+            type="button"
+            className={`btn ${room ? "btn-ghost" : view === "all" ? "btn-secondary" : "btn-primary"} min-h-11`}
+            onClick={() => go(view === "all" ? "closed" : "all")}
+          >
+            {room
+              ? "See all rooms"
+              : view === "all"
+                ? "Close the lid"
+                : "Look inside"}
+          </button>
         </div>
       </div>
     </div>

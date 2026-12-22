@@ -26,6 +26,18 @@
   text-align: center;
   cursor: pointer;
 }
+/* Its own ground, so the line reads where it crosses the box. */
+.still p {
+  justify-self: center;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+}
+/* No model is coming: make room for the message under the box. */
+.still[data-failed] {
+  background-position: center top;
+  background-size: auto min(85cqw, 85cqh);
+}
 :global(.dark) .still {
   background-image: url("../assets/homelab-closed-dark.webp");
 }

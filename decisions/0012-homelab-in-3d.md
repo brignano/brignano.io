@@ -14,7 +14,7 @@ private box in his home.
 - It lives at `/projects/homelab`, opened from the Homelab row and linked from
   the homelab post. It is not on the home page.
 - three.js is used directly and loads only on that page, on the
-  visitor's first scroll, tap or key. Until then a still stands in for it.
+  visitor's first mouse move, scroll, tap or key. Until then a still stands in for it.
 - The rooms show what the homelab is used for, in modest words. The page never
   shows hostnames, addresses, ports, remote access, the network, locks,
   cameras, or how anything is copied or backed up.
