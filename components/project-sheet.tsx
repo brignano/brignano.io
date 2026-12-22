@@ -13,7 +13,7 @@ import { XMarkIcon } from "@heroicons/react/24/outline";
 import type { Project } from "@/lib/constants";
 import { event } from "@/lib/gtag";
 import ProjectLink from "@/components/project-link";
-import ProjectArt from "@/components/project-art";
+import ProjectArt, { hasProjectArt } from "@/components/project-art";
 import ProjectStatus from "@/components/project-status";
 
 // One project's full story, in design's sheet: up from the bottom on a phone,
@@ -262,9 +262,11 @@ export default function ProjectSheetProvider({
               </button>
             </div>
             <div className="dialog-body text-ink-soft">
-              <div className="project-sheet-stage card-stage" aria-hidden="true">
-                <ProjectArt slug={project.slug} />
-              </div>
+              {hasProjectArt(project.slug) && (
+                <div className="project-sheet-stage card-stage" aria-hidden="true">
+                  <ProjectArt slug={project.slug} />
+                </div>
+              )}
               <div className="flex items-center justify-between gap-3 mb-3">
                 <span className="eyebrow">{project.meta}</span>
                 <ProjectStatus status={project.status} />
