@@ -123,6 +123,10 @@ jobs:
       # launcher covers anything clickable in it (scripts/fold-check.mjs).
       - run: node scripts/fold-check.mjs
 
+      # A shortcut must not light up whatever was last clicked
+      # (scripts/focus-check.mjs).
+      - run: npm run check:focus
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
