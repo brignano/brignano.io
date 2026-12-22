@@ -217,6 +217,8 @@ Notes about the analytics setup:
 
 - The GA4 tag only loads in production (`VERCEL_ENV === 'production'`) and only when `GA_MEASUREMENT_ID` is set. There is no default ID — without it, nothing is sent.
 - Page views, including client-side navigations, come from GA4's **enhanced measurement** ("Page changes based on browser history events"), which is on by default for a web data stream. Keep it on; there is no manual pageview code.
+- **Leaving a browser out.** Opening `https://brignano.io/api/visits?count=off` sets a `visits=off` cookie on `.brignano.io` for 400 days, and every `*.brignano.io` site's snippet then sends nothing from that browser (`?count=on` undoes it). Anthony opens it once per browser; the sites also link it for visitors. A new site's snippet must check that cookie.
+- **Returning visitors, one site at a time.** Every site reports to this property, and GA's cookie covers the whole domain. In GA, use Reports → Retention, or any report with "New / returning", filtered by hostname. Safari forgets a visitor after about 7 days away, so iPhone returns are undercounted.
 - Custom events show up in GA under Reports → Engagement → Events.
 
 Key events (brignano.io#443). Each name is sent the same way from every page, so it can be marked as a key event in GA4 (Admin → Data display → Events → star the event):
