@@ -3,8 +3,8 @@
 //   npm run build && npm start &
 //   node scripts/homelab-stills.mjs        # BASE_URL=http://localhost:3000
 //
-// assets/homelab-closed-{light,dark}.webp stand in for the model until it
-// loads (components/homelab-explorer.module.css); assets/homelab-open.png is
+// assets/homelab-empty-{light,dark}.webp, the empty box, stand in for the model
+// until it loads (components/homelab-timeline.module.css); homelab-today.png is
 // the picture on the share card. The scene fits its subject to the smaller side
 // of the stage, so a still scaled to that side lines up with the live model.
 import { writeFile } from "node:fs/promises";
@@ -15,23 +15,32 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
 });
 
-async function open(colorScheme, width, height, mask = "none") {
+async function open(colorScheme, width, height, empty = false) {
   const page = await browser.newPage({
     viewport: { width: 1280, height: 1000 },
     deviceScaleFactor: 2,
     colorScheme,
     reducedMotion: "reduce",
   });
+  // The first rooms move in on timers of 500ms and up; hold them back.
+  if (empty)
+    await page.addInitScript(() => {
+      const later = window.setTimeout;
+      window.setTimeout = (f, ms, ...rest) =>
+        ms >= 500 && ms <= 1500 ? 0 : later(f, ms, ...rest);
+    });
   await page.goto(`${BASE_URL}/projects/homelab`);
-  // Only the model: no page behind it, no labels, only the fade asked for.
+  // Only the model: no page behind it, no labels, no fade.
   await page.addStyleTag({
     content: `html, body { background: none !important; }
       header, #chat-toggle, #scroll-to-top { display: none !important; }
       [data-stage] { width: ${width}px !important; height: ${height}px !important; }
       [data-stage] > span { display: none !important; }
-      [data-stage] canvas { -webkit-mask: ${mask} !important; mask: ${mask} !important; }`,
+      [data-stage] canvas { -webkit-mask: none !important; mask: none !important; }`,
   });
-  await page.mouse.move(5, 5); // the model loads on the first sign of a visitor
+  // The model loads on the first sign of a visitor, once the page listens.
+  await page.waitForLoadState("networkidle");
+  await page.mouse.move(5, 5);
   await page.mouse.move(9, 9);
   await page.locator("[data-stage] canvas").waitFor();
   const shoot = async () => {
@@ -47,7 +56,7 @@ async function open(colorScheme, width, height, mask = "none") {
 }
 
 for (const scheme of ["light", "dark"]) {
-  const { page, shoot } = await open(scheme, 720, 480);
+  const { page, shoot } = await open(scheme, 720, 480, true);
   const png = (await shoot()).toString("base64");
   const webp = await page.evaluate(async (src) => {
     const img = new Image();
@@ -59,25 +68,11 @@ for (const scheme of ["light", "dark"]) {
     c.getContext("2d").drawImage(img, 0, 0);
     return c.toDataURL("image/webp", 0.85).split(",")[1];
   }, `data:image/png;base64,${png}`);
-  await writeFile(`assets/homelab-closed-${scheme}.webp`, webp, "base64");
+  await writeFile(`assets/homelab-empty-${scheme}.webp`, webp, "base64");
 }
 
-const { page, shoot } = await open(
-  "dark",
-  500,
-  375,
-  // The mug runs off the top; fade it instead of cutting it.
-  "linear-gradient(transparent, currentColor 20%)"
-);
-for (const [room, action] of [
-  ["Movies", "Press play"],
-  ["Spare desktop", "Wake it up"],
-  ["Smart home", "Turn the lamp on"],
-  ["Workshop", "Draw the map"],
-]) {
-  await page.getByRole("button", { name: room, exact: true }).click();
-  await page.getByRole("button", { name: action }).click();
-}
-await page.getByRole("button", { name: "See all rooms" }).click();
-await writeFile("assets/homelab-open.png", await shoot());
+// The box today, for the share card: the last chapter.
+const { page, shoot } = await open("dark", 500, 375);
+await page.getByRole("slider").press("End");
+await writeFile("assets/homelab-today.png", await shoot());
 await browser.close();

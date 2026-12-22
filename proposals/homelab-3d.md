@@ -1,6 +1,6 @@
 # Look inside the homelab in 3D
 
-Status: building
+Status: shipped, then replaced by the [timeline](homelab-timeline.md) (#481)
 Issue: #462 · Wireframe: [homelab-3d.html](wireframes/homelab-3d.html) (approved 2026-12-22) · Decision: [ADR-0012](../decisions/0012-homelab-in-3d.md)
 
 ## What visitors get

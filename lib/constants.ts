@@ -552,8 +552,8 @@ export const projects: Project[] = [
     slug: "homelab",
     title: "Homelab",
     description:
-      "A mini PC running Proxmox, Docker and Tailscale, with Prometheus and Grafana for metrics, Home Assistant for the house, and a Discord bot that posts a daily digest. Documented well enough that I could rebuild the whole thing from the repo.",
-    blurb: "A mini PC at home for my movies, photos and projects. Take the lid off and look around.",
+      "A mini PC running Proxmox, Docker and Tailscale, with Prometheus and Grafana for metrics, and Home Assistant for the house. It messages me when something stops. Documented well enough that I could rebuild the whole thing from the repo.",
+    blurb: "A mini PC at home for my movies, photos and projects. See how it grew, one chapter at a time.",
     meta: "Home server",
     tech: ["Proxmox", "Docker", "Tailscale", "Prometheus", "Grafana", "Home Assistant"],
     status: "live",
@@ -562,10 +562,10 @@ export const projects: Project[] = [
     home: {
       kicker: "Home server",
       headline: "I run my own servers on a mini PC at home",
-      line: "Movies, photos, the smart home and a daily digest, on one box I set up myself and can rebuild from the repo.",
+      line: "Movies, photos, the smart home and tests for my other projects, on one box I set up myself and can rebuild from the repo.",
     },
     links: [
-      { label: "Look inside", url: "/projects/homelab" },
+      { label: "See how it grew", url: "/projects/homelab" },
       { label: "Source", url: "https://github.com/brignano/homelab" },
     ],
   },

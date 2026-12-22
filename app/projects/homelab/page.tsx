@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRightIcon } from "@heroicons/react/24/outline";
 import BreadcrumbSchema from "@/components/breadcrumb-schema";
-import HomelabExplorer from "@/components/homelab-explorer";
+import HomelabTimeline from "@/components/homelab-timeline";
 import { noteHref } from "@/lib/notes-path";
 
-const TITLE = "Inside my homelab — Anthony Brignano";
+const TITLE = "How my homelab grew — Anthony Brignano";
 const DESCRIPTION =
-  "A 3D model of the mini PC I run at home. Lift the lid and look around: movies, a spare desktop, health checks, a little smart home, photos and my own projects.";
+  "The story of the small server I run at home, from an empty box in June 2026 to today. Move through time and watch the rooms change in 3D.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -36,10 +36,9 @@ export default function Homelab() {
         ]}
       />
       {/* Pulled up into the header's bottom margin: the model brings its own
-          space, and the button under it belongs on the first screen. */}
-      <main className="max-w-6xl mx-auto md:px-16 px-6 pb-12 -mt-6 lg:-mt-16">
-        <h1 className="sr-only">Inside my homelab</h1>
-        <HomelabExplorer />
+          space, and the slider and buttons under it belong on the first screen. */}
+      <main className="max-w-6xl mx-auto md:px-16 px-6 pb-12 -mt-10 lg:-mt-16">
+        <HomelabTimeline />
         <p className="flex flex-wrap gap-x-6 gap-y-1 border-t border-line mt-10 pt-6">
           <Link href={noteHref("what-my-homelab-taught-me")} className={LINK}>
             Five things my homelab taught me

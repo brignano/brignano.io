@@ -1,17 +1,13 @@
-// The 3D homelab on /projects/homelab: a mini PC whose lid lifts to show six
-// small rooms. Plain three.js, loaded only by components/homelab-explorer.tsx,
-// which owns the words, the buttons and which room is showing. This file only
-// draws, and says when a room is tapped.
+// The 3D homelab on /projects/homelab: a mini PC with its lid off, whose rooms
+// move in and out as the timeline moves. Plain three.js, loaded only by
+// components/homelab-timeline.tsx, which owns the words, the slider and the
+// order things happen in. This file only draws the world it is shown, and says
+// when a room is tapped.
 //
 // It draws a frame only while something is moving, so an idle page costs
 // nothing. Units: the box is 6 wide; y is up; the front faces +z.
 import * as T from "three";
-import {
-  ROOM_IDS,
-  ROOMS,
-  type HomelabView,
-  type RoomId,
-} from "@/lib/homelab-rooms";
+import { ROOM_IDS, ROOMS, type RoomId } from "@/lib/homelab-chapters";
 
 /** A design token, or a pair of [light theme, dark theme] tokens. */
 type Token = string | [string, string];
@@ -21,24 +17,48 @@ type Drawn = {
   m: T.MeshBasicMaterial;
 };
 
+/** Everything the model can show. Each value eases to what it is given. */
+export interface World {
+  /** Where the camera looks. */
+  shot: "start" | "phone" | RoomId;
+  /** Rooms in the box, and rooms with power. */
+  rooms: RoomId[];
+  lit: RoomId[];
+  labels: (RoomId | "drive")[];
+  plugged: boolean;
+  /** The box and the drive have power. */
+  box: boolean;
+  driveOn: boolean;
+  night: boolean;
+  drive: boolean;
+  phone: "away" | "blank" | "message";
+  parcel: boolean;
+}
+
 export interface HomelabScene {
-  go(view: HomelabView): void;
-  /** Turn the thing a room does on or off. */
-  set(room: RoomId, on: boolean): void;
+  show(world: World): void;
   dispose(): void;
 }
 
 export function createHomelabScene(
   stage: HTMLElement,
-  { onPick }: { onPick: (room: RoomId | null) => void }
+  { onPick }: { onPick: (room: RoomId) => void }
 ): HomelabScene {
   const listeners = new AbortController(),
     { signal } = listeners;
-  const on = Object.fromEntries(ROOM_IDS.map((r) => [r, false])) as Record<
-    RoomId,
-    boolean
-  >;
-  let view: HomelabView = "closed";
+  let world: World = {
+    shot: "start",
+    rooms: [],
+    lit: [],
+    labels: [],
+    plugged: true,
+    box: true,
+    driveOn: true,
+    night: false,
+    drive: false,
+    phone: "away",
+    parcel: false,
+  };
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
   renderer.shadowMap.enabled = true;
@@ -48,7 +68,7 @@ export function createHomelabScene(
   canvas.setAttribute("role", "img");
   canvas.setAttribute(
     "aria-label",
-    "A 3D model of a mini PC with six small rooms inside. The buttons after it do everything tapping it does."
+    "A 3D model of a mini PC with its lid off. Small rooms move in and out as the timeline moves. The words beside it tell the same story."
   );
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(28, 1, 1, 100);
@@ -87,8 +107,6 @@ export function createHomelabScene(
     amber: mat("--mark"),
     leaf: mat("--success"),
     teal: mat("--mark-teal"),
-    mug: mat("--mark-fill", { roughness: 0.35 }),
-    coffee: mat("--mark-fill-pressed"),
   };
   const shade = mat("--mark-surface", {
     emissive: "white",
@@ -96,6 +114,10 @@ export function createHomelabScene(
   });
   const eyes = mat("--mark", { emissive: "white", emissiveIntensity: 0.5 });
   const led = mat("--mark", { emissive: "white", emissiveIntensity: 0.8 });
+  const driveLed = mat("--success", {
+    emissive: "white",
+    emissiveIntensity: 0,
+  });
 
   // ---- Shapes
   const rrect = <P extends T.Path>(w: number, d: number, r: number, s: P) => {
@@ -230,66 +252,134 @@ export function createHomelabScene(
     box(0.46, 0.18, 0.03, M.dark, pc, x, 0.41, face, 0.012);
   box(0.3, 0.11, 0.03, M.dark, pc, 1.95, 0.445, face, 0.012);
 
-  const lid = new T.Group();
-  pc.add(lid);
-  const lidMats = [M.shell.clone(), M.deep.clone()];
-  mats.push([lidMats[0], "--neutral-300"], [lidMats[1], "--neutral-400"]);
-  lidMats.forEach((m) => {
-    m.transparent = true;
-  });
-  ring(W, 1.24, lidMats[0], lid, 0.88);
-  slab(W, 0.14, 0.75, lidMats[0], lid, 2.12);
-  slab(W - 0.55, 0.03, 0.5, lidMats[1], lid, 2.25);
-  slab(W - 0.63, 0.035, 0.46, lidMats[0], lid, 2.25);
-  for (let i = 0; i < 9; i++)
-    box(
-      0.05,
-      0.3,
-      0.9,
-      lidMats[1],
-      lid,
-      W / 2,
-      1.25,
-      -1.6 + i * 0.4,
-      0.02
-    ).scale.z = 0.16;
+  // Drawn screens and paper
+  const drawn = (w: number, hh: number) => {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = hh;
+    const t = new T.CanvasTexture(c);
+    t.colorSpace = T.SRGBColorSpace;
+    t.anisotropy = 8;
+    return {
+      c,
+      x: c.getContext("2d")!,
+      t,
+      m: new T.MeshBasicMaterial({ map: t, toneMapped: false }),
+    };
+  };
 
-  // ---- A mug, for scale
-  const mug = new T.Group();
-  mug.position.set(-2.6, 0, -5.6);
-  scene.add(mug);
-  put(
-    new T.LatheGeometry(
-      [
-        [0, 0],
-        [1.4, 0],
-        [1.6, 0.15],
-        [1.65, 3.6],
-        [1.55, 3.68],
-        [1.45, 3.6],
-        [1.42, 0.3],
-        [0, 0.3],
-      ].map((p) => new T.Vector2(p[0], p[1])),
-      56
-    ),
-    M.mug,
-    mug
-  );
-  cyl(1.43, 1.43, 0.05, M.coffee, mug, 0, 3.1, 0, 48);
-  {
-    const h = put(
-      new T.TorusGeometry(0.95, 0.2, 14, 40, Math.PI),
-      M.mug,
-      mug,
-      -1.6,
-      1.85,
-      0
+  const panel = (
+    d: Drawn,
+    w: number,
+    hh: number,
+    parent: T.Object3D,
+    x: number,
+    y: number,
+    z: number
+  ) => {
+    const p = put(new T.PlaneGeometry(w, hh), d.m, parent, x, y, z);
+    p.castShadow = p.receiveShadow = false;
+    return p;
+  };
+
+  // ---- Beside it: the drive, a power strip, the plug, a parcel and a phone
+  const wire = (points: number[][], m: T.Material) =>
+    put(
+      new T.TubeGeometry(
+        new T.CatmullRomCurve3(
+          points.map(([x, y, z]) => new T.Vector3(x, y, z))
+        ),
+        48,
+        0.055,
+        8
+      ),
+      m,
+      scene
     );
-    h.rotation.z = Math.PI / 2;
+  const drive = new T.Group();
+  drive.position.set(4.35, 0, 0.9);
+  scene.add(drive);
+  box(1.5, 0.5, 2.3, M.deep, drive, 0, 0, 0, 0.12);
+  box(0.9, 0.07, 0.05, driveLed, drive, 0, 0.22, 1.15, 0.02).castShadow = false;
+  const driveLight = new T.PointLight("white", 0, 3, 1.6);
+  driveLight.position.set(0, 0.4, 1.7);
+  drive.add(driveLight);
+  const driveWire = wire(
+    [
+      [1.35, 0.5, 3],
+      [1.4, 0.4, 3.4],
+      [2.3, 0.06, 3.75],
+      [3.8, 0.06, 3.3],
+      [4, 0.2, 2.4],
+      [4, 0.25, 2],
+    ],
+    M.deep
+  );
+
+  const strip = new T.Group();
+  strip.position.set(-3.1, 0, 4.7);
+  strip.rotation.y = 0.25;
+  scene.add(strip);
+  box(2, 0.3, 0.8, M.pale, strip, 0, 0, 0, 0.1);
+  for (const x of [-0.55, 0.1])
+    for (const s of [-0.08, 0.08])
+      box(0.04, 0.01, 0.18, M.dark, strip, x + s, 0.3, 0, 0.004);
+  box(0.2, 0.02, 0.34, led, strip, 0.72, 0.3, 0, 0.01);
+
+  const plug = new T.Group();
+  scene.add(plug);
+  box(0.42, 0.4, 0.42, M.dark, plug, 0, 0.02, 0, 0.08);
+  for (const s of [-0.08, 0.08])
+    box(0.035, 0.22, 0.13, M.soft, plug, s, -0.18, 0, 0.01);
+  let cord: T.Mesh | null = null,
+    cordAt = -1;
+  // In the strip, or pulled out and dropped beside it, with its cord following.
+  function movePlug(out: number) {
+    if (cord && Math.abs(out - cordAt) < 0.004) return;
+    cordAt = out;
+    const inStrip = [-3.6, 0.48, 4.83],
+      onFloor = [-1.5, 0.06, 5.9],
+      [x, y, z] = inStrip.map((v, i) => v + (onFloor[i] - v) * out);
+    plug.position.set(x, y + Math.sin(out * Math.PI) * 1.3, z);
+    plug.rotation.set(0, 0.25 + out * 0.8, out * 1.45);
+    if (cord) {
+      scene.remove(cord);
+      cord.geometry.dispose();
+    }
+    const p = plug.position;
+    cord = wire(
+      [
+        [-2.9, 0.3, 1.6],
+        [-3.6, 0.2, 1.8],
+        [-4.3, 0.06, 2.7],
+        [-4.4 + out * 1.6, 0.06 + (1 - out) * 0.3, 3.9 + out * 0.3],
+        [p.x - out * 0.5, p.y + 0.5 * (1 - out) + 0.1, p.z - 0.2],
+        [p.x, p.y + 0.36 * (1 - out) + 0.1, p.z],
+      ],
+      M.dark
+    );
   }
 
+  const parcel = new T.Group();
+  scene.add(parcel);
+  box(0.95, 0.8, 0.95, M.rug, parcel, 0, 0, 0, 0.05);
+  box(0.97, 0.82, 0.2, M.amber, parcel, 0, -0.01, 0, 0.03);
+
+  const phone = new T.Group();
+  phone.position.set(0.9, 0, 5.6);
+  phone.rotation.y = 0.5;
+  scene.add(phone);
+  box(1.9, 0.12, 3.5, M.deep, phone, 0, 0, 0, 0.06);
+  const glass = drawn(420, 720);
+  panel(glass, 1.74, 3.3, phone, 0, 0.125, 0).rotation.x = -Math.PI / 2;
+  const phoneLight = new T.PointLight("white", 0, 4, 1.6);
+  phoneLight.position.set(0, 0.9, 0);
+  phone.add(phoneLight);
+
   // ---- Rooms
+  // Two rooms can share a spot when one moves out before the other moves in.
   const at: Record<RoomId, [number, number]> = {
+    ai: [1.92, 1.45],
     movies: [-1.92, -1.45],
     desktop: [0, -1.45],
     health: [1.92, -1.45],
@@ -365,35 +455,11 @@ export function createHomelabScene(
     l.rotation.set(Math.sin(i * 2.4) * 0.7, -i * 2.4, -Math.cos(i * 2.4) * 0.7);
   }
 
-  // Drawn screens and paper
-  const drawn = (w: number, hh: number) => {
-    const c = document.createElement("canvas");
-    c.width = w;
-    c.height = hh;
-    const t = new T.CanvasTexture(c);
-    t.colorSpace = T.SRGBColorSpace;
-    t.anisotropy = 8;
-    return {
-      c,
-      x: c.getContext("2d")!,
-      t,
-      m: new T.MeshBasicMaterial({ map: t, toneMapped: false }),
-    };
-  };
-
-  const panel = (
-    d: Drawn,
-    w: number,
-    hh: number,
-    parent: T.Object3D,
-    x: number,
-    y: number,
-    z: number
-  ) => {
-    const p = put(new T.PlaneGeometry(w, hh), d.m, parent, x, y, z);
-    p.castShadow = p.receiveShadow = false;
-    return p;
-  };
+  // AI model: one big block that fills its room
+  box(1.5, 1.05, 1.9, M.deep, G.ai, 0, 0, -0.1, 0.14);
+  for (const x of [-0.24, 0.24])
+    box(0.2, 0.3, 0.05, eyes, G.ai, x, 0.45, 0.85, 0.02).castShadow = false;
+  box(0.8, 0.06, 0.05, M.dark, G.ai, 0, 0.22, 0.85, 0.02);
 
   // Movies: a TV, a sofa, a rug
   const mv = G.movies,
@@ -431,7 +497,6 @@ export function createHomelabScene(
   // Photos: a mixed pile, and two trays to sort it into
   const ph = G.photos,
     art = [0, 1, 2].map(() => drawn(220, 170));
-  const prints: { g: T.Group; from: number[]; to: number[] }[] = [];
   const labels = ["Keep", "Copies"].map((words, i) => {
     const x = i ? 0.44 : -0.44,
       d = drawn(256, 80);
@@ -450,21 +515,12 @@ export function createHomelabScene(
     const p = put(new T.PlaneGeometry(0.52, 0.4), art[i % 3].m, g, 0, 0.017, 0);
     p.rotation.x = -Math.PI / 2;
     p.castShadow = false;
-    prints.push({
-      g,
-      from: [
-        Math.sin(i * 2.3) * 0.34,
-        0.01 + i * 0.02,
-        0.62 + Math.cos(i * 2.9) * 0.24,
-        Math.sin(i * 1.9) * 0.8,
-      ],
-      to: [
-        i < 3 ? -0.44 : 0.44,
-        0.05 + (i % 3) * 0.02,
-        -0.82 + (i % 3) * 0.2,
-        ((i % 3) - 1) * 0.06,
-      ],
-    });
+    g.position.set(
+      Math.sin(i * 2.3) * 0.34,
+      0.01 + i * 0.02,
+      0.62 + Math.cos(i * 2.9) * 0.24
+    );
+    g.rotation.y = Math.sin(i * 1.9) * 0.8;
   }
 
   // Health checks: a screen and a rack
@@ -490,9 +546,6 @@ export function createHomelabScene(
     );
   }
   box(0.62, 0.32, 0.62, M.soft, k, 0.25, 0, 0.25, 0.1);
-  const alarm = new T.PointLight("white", 0, 4, 1.6);
-  alarm.position.set(0.2, 1.2, -0.3);
-  k.add(alarm);
 
   // Workshop: the nightly map, pieces and the lines between them
   const mp = G.workshop;
@@ -517,7 +570,7 @@ export function createHomelabScene(
     [4, 7],
     [1, 2],
   ];
-  const nodeM = nodes.map(([x, z, s], i) =>
+  nodes.forEach(([x, z, s], i) =>
     box(s, s * (i ? 0.8 : 1.1), s, i ? M.soft : M.teal, mp, x, 0.22, z, 0.045)
   );
   const linkM = links.map(([a, b]) => {
@@ -533,6 +586,22 @@ export function createHomelabScene(
     put(new T.BoxGeometry(len, 0.035, 0.045), M.teal, g, len / 2, 0, 0);
     return g;
   });
+
+  // Each room's own light, for the dark: a glowing floor and a lamp overhead
+  const lamps = {} as Record<
+    RoomId,
+    { floor: T.MeshStandardMaterial; bulb: T.PointLight }
+  >;
+  for (const r of ROOM_IDS) {
+    const floor = mat("--card", { emissive: "white", emissiveIntensity: 0 }),
+      g = put(new T.PlaneGeometry(1.8, 2.8), floor, G[r], 0, 0.004, 0),
+      bulb = new T.PointLight("white", 0, 3.2, 1.5);
+    g.rotation.x = -Math.PI / 2;
+    g.castShadow = false;
+    bulb.position.set(0, 1.1, 0.3);
+    G[r].add(bulb);
+    lamps[r] = { floor, bulb };
+  }
 
   // ---- Light and ground
   const sky = new T.HemisphereLight("white", "white", 1.6);
@@ -563,11 +632,12 @@ export function createHomelabScene(
 
   // ---- Theme
   const C: Record<string, string> = {};
-  const glowing = new Set([shade, eyes, led, ...lights]);
+  const glowing = new Set([shade, eyes, led, driveLed, ...lights]);
   // next/font hashes the family name, so ask the page what it is called.
   const family = getComputedStyle(stage).fontFamily;
+  let dark = false;
   function theme() {
-    const dark = new T.Color(css("--card")).getHSL({ h: 0, s: 0, l: 0 }).l < 0.5;
+    dark = new T.Color(css("--card")).getHSL({ h: 0, s: 0, l: 0 }).l < 0.5;
     for (const [m, token] of mats) {
       m.color.setStyle(css(Array.isArray(token) ? token[+dark] : token));
       if (glowing.has(m)) m.emissive.copy(m.color);
@@ -575,31 +645,33 @@ export function createHomelabScene(
     for (const n of [
       "--card",
       "--ink",
-      "--ink-soft",
       "--line-strong",
       "--success",
-      "--attention",
-      "--attention-ink",
       "--mark",
       "--mark-teal",
       "--mark-surface",
       "--mark-fill-pressed",
-      "--neutral-800",
-      "--neutral-0",
     ])
       C[n] = css(n);
     shade.emissive.setStyle(C["--mark"]);
     glow.color.setStyle(C["--mark"]);
     bulb.color.setStyle(C["--mark"]);
-    alarm.color.setStyle(C["--attention"]);
-    sky.intensity = dark ? 2.2 : 1.7;
-    sun.intensity = dark ? 2.4 : 1.75;
+    driveLight.color.setStyle(C["--success"]);
+    for (const r of ROOM_IDS) {
+      lamps[r].floor.emissive.setStyle(C["--mark"]);
+      lamps[r].bulb.color.setStyle(C["--mark"]);
+    }
     ground.material.opacity = dark ? 0.5 : 0.16;
     C.night = css(dark ? "--neutral-0" : "--neutral-900");
     C.day = css(dark ? "--neutral-900" : "--neutral-0");
-    paintArt();
-    lastChart = "";
+    paint();
     wake();
+  }
+  // Everything drawn with words or colours, for a new theme or font.
+  function paint() {
+    paintArt();
+    paintPhone();
+    paintChart();
   }
   const hills = (
     x: CanvasRenderingContext2D,
@@ -673,6 +745,23 @@ export function createHomelabScene(
     }
     lastFilm = lastTerm = "";
   }
+  function paintPhone() {
+    const { x, t } = glass;
+    x.fillStyle = C.night;
+    x.fillRect(0, 0, 420, 720);
+    x.fillStyle = C["--mark"];
+    x.beginPath();
+    x.roundRect(20, 190, 380, 330, 40);
+    x.fill();
+    x.fillStyle = dark ? C.night : C.day; // the mark is pale in dark, deep in light
+    x.textAlign = "center";
+    x.font = `800 68px ${family}`;
+    x.fillText("Homelab", 210, 300);
+    x.font = `600 58px ${family}`;
+    x.fillText("has gone", 210, 385);
+    x.fillText("quiet", 210, 455);
+    t.needsUpdate = true;
+  }
   let lastFilm = "",
     lastTerm = "";
   function paintFilm(on: number) {
@@ -724,18 +813,13 @@ export function createHomelabScene(
     x.globalAlpha = 1;
     t.needsUpdate = true;
   }
-  let lastChart = "";
-  function paintChart(phase: number, bad: number) {
-    const key = phase.toFixed(2) + bad.toFixed(2);
-    if (key === lastChart) return;
-    lastChart = key;
+  function paintChart() {
     const { x, t } = screen;
     x.fillStyle = C["--card"];
     x.fillRect(0, 0, 640, 420);
-    const down = bad > 0.5;
-    x.fillStyle = down ? C["--attention-ink"] : C["--ink"];
+    x.fillStyle = C["--ink"];
     x.font = `700 50px ${family}`;
-    x.fillText(down ? "One thing is down" : "All good", 34, 74);
+    x.fillText("All good", 34, 74);
     x.strokeStyle = C["--line-strong"];
     x.lineWidth = 2;
     for (let y = 140; y < 350; y += 65) {
@@ -744,31 +828,65 @@ export function createHomelabScene(
       x.lineTo(606, y);
       x.stroke();
     }
-    x.strokeStyle = down ? C["--attention"] : C["--success"];
+    x.strokeStyle = C["--success"];
     x.lineWidth = 9;
     x.lineJoin = "round";
     x.beginPath();
     for (let i = 0; i <= 60; i++) {
-      const a = i / 60,
-        wave =
-          Math.sin(a * 13 + phase) * 13 + Math.sin(a * 29 + phase * 1.7) * 8,
-        spike = bad * 165 * Math.exp(-(((a - 0.72) / 0.09) ** 2));
-      x.lineTo(34 + a * 572, 285 + wave - spike);
+      const a = i / 60;
+      x.lineTo(
+        34 + a * 572,
+        285 + Math.sin(a * 13) * 13 + Math.sin(a * 29) * 8
+      );
     }
     x.stroke();
     t.needsUpdate = true;
   }
 
   // ---- Motion: every value eases to a target; drawing stops when all have arrived
-  const rooms = Object.fromEntries(ROOM_IDS.map((r) => [r, 0])) as Record<
+  const zeros = Object.fromEntries(ROOM_IDS.map((r) => [r, 0])) as Record<
     RoomId,
     number
   >;
-  const S = { lid: 0, x: 0, y: 0, z: 0, r: 4, yaw: 0.62, pitch: 0.4, ...rooms },
-    to = { ...S };
-  const KEYS = Object.keys(S) as (keyof typeof S)[];
-  let phase = 0,
-    raf = 0,
+  // How far each room has moved in, how lit it is, and everything else.
+  const here = { ...zeros },
+    lit = { ...zeros };
+  const S = {
+    x: 0,
+    y: 0,
+    z: 0,
+    r: 5,
+    yaw: 0,
+    pitch: 0,
+    unplugged: 0,
+    night: 0,
+    box: 1,
+    drive: 0,
+    driveOn: 1,
+    phone: 0,
+    message: 0,
+    parcel: 0,
+  };
+  const to = { ...S };
+  type Key = keyof typeof S;
+  // How fast each value arrives; the camera is slowest.
+  const SPEED: Record<Key, number> = {
+    x: 2.2,
+    y: 2.2,
+    z: 2.2,
+    r: 2.2,
+    yaw: 2.6,
+    pitch: 2.6,
+    unplugged: 5,
+    night: 9,
+    box: 9,
+    drive: 5,
+    driveOn: 9,
+    phone: 6,
+    message: 9,
+    parcel: 1.6,
+  };
+  let raf = 0,
     last = 0,
     seen = true,
     dragging = false,
@@ -776,38 +894,45 @@ export function createHomelabScene(
   const clamp = (v: number, a: number, b: number) =>
       Math.min(b, Math.max(a, v)),
     ease = (v: number) => v * v * (3 - 2 * v);
-  function goto(v: HomelabView) {
-    view = v;
-    const o = v === "closed" || v === "all" ? null : at[v];
-    to.lid = v === "closed" ? 0 : 1;
-    if (o) {
-      to.x = o[0];
-      to.y = 0.72;
-      to.z = o[1] - 0.1;
-      to.r = 1.75;
-      to.yaw = 0.42;
-      to.pitch = 0.62;
-    } else if (v === "all") {
-      to.x = 0;
-      to.y = 0.45;
-      to.z = 0;
-      to.r = 4.2;
-      to.yaw = 0.62;
-      to.pitch = 0.8;
-    } else {
-      to.x = -0.5;
-      to.y = 1.45;
-      to.z = -1;
-      to.r = 4.7;
-      to.yaw = 0.5;
-      to.pitch = 0.36;
-    }
+  // Where the camera looks, how much it fits, and from where. A room's own shot
+  // leans toward it.
+  function aim(shot: World["shot"]) {
+    const [x, y, z, r, yaw, pitch] =
+      shot === "start"
+        ? [-0.15, 0.2, 0.55, 5.2, 0.5, 0.78]
+        : shot === "phone"
+          ? [-0.05, 0.1, 1.9, 5, 0.42, 0.8]
+          : [
+              -0.1 + at[shot][0] * 0.08,
+              0.2,
+              0.5 + at[shot][1] * 0.15,
+              5,
+              0.42,
+              0.86,
+            ];
+    Object.assign(to, { x, y, z, r, yaw, pitch });
+  }
+  function show(next: World) {
+    if (next.shot !== world.shot) aim(next.shot);
+    if (!next.parcel) S.parcel = 0; // the next one starts from the beginning
+    world = next;
+    Object.assign(to, {
+      unplugged: +!next.plugged,
+      night: +next.night,
+      box: +next.box,
+      drive: +next.drive,
+      driveOn: +next.driveOn,
+      phone: +(next.phone !== "away"),
+      message: +(next.phone === "message"),
+      parcel: +next.parcel,
+    });
     wake();
   }
-  const tags = {} as Record<RoomId, HTMLSpanElement>;
-  for (const r of ROOM_IDS) {
+  const TAGS = [...ROOM_IDS, "drive"] as const;
+  const tags = {} as Record<(typeof TAGS)[number], HTMLSpanElement>;
+  for (const r of TAGS) {
     const e = document.createElement("span");
-    e.textContent = ROOMS[r].name;
+    e.textContent = r === "drive" ? "The drive" : ROOMS[r].name;
     e.setAttribute("aria-hidden", "true");
     stage.append(e);
     tags[r] = e;
@@ -816,40 +941,54 @@ export function createHomelabScene(
   function draw() {
     const w = stage.clientWidth,
       hh = stage.clientHeight;
-    const L = ease(clamp(S.lid, 0, 1));
-    lid.position.y = L * 3.2;
-    lidMats.forEach((m) => {
-      m.opacity = 1 - clamp(L * 1.5 - 0.3, 0, 1);
-    });
-    lid.visible = L < 0.86;
-    lid.traverse((o) => {
-      o.castShadow = L < 0.4;
-    });
-    bulb.intensity = S.house * 8;
-    shade.emissiveIntensity = S.house * 0.9;
-    glow.intensity = S.movies * 4;
-    paintFilm(S.movies);
-    paintTerm(S.desktop);
-    prints.forEach(({ g, from, to }, i) => {
-      const q = ease(clamp(S.photos * 2.6 - i * 0.3, 0, 1)),
-        v = from.map((a, n) => a + (to[n] - a) * q);
-      g.position.set(v[0], v[1] + Math.sin(q * Math.PI) * 0.5, v[2]);
-      g.rotation.y = v[3];
-    });
-    paintChart(phase, S.health);
-    alarm.intensity = S.health * 5;
-    lights[2].color.setStyle(
-      S.health > 0.5 ? C["--attention"] : C["--success"]
+    const day = 1 - S.night,
+      size = (v: number) => Math.max(0.001, v); // three can't invert a zero scale
+    sky.intensity = (dark ? 2.2 : 1.7) * (0.3 + 0.7 * day);
+    sun.intensity = (dark ? 2.4 : 1.75) * (0.16 + 0.84 * day);
+    for (const r of ROOM_IDS) {
+      const on = here[r] * lit[r];
+      G[r].scale.setScalar(size(here[r]));
+      G[r].position.y = 0.27 + (1 - here[r]) * 2.4;
+      lamps[r].floor.emissiveIntensity = on * S.night * 0.42;
+      lamps[r].bulb.intensity = on * (0.3 + S.night * 3.2);
+    }
+    drive.visible = driveWire.visible = S.drive > 0.01;
+    drive.scale.setScalar(size(S.drive));
+    drive.position.x = 4.35 + (1 - S.drive) * 2;
+    driveLight.intensity = S.drive * S.driveOn * S.night * 6;
+    driveLed.emissiveIntensity = S.driveOn * 1.6;
+    led.emissiveIntensity = S.box * 1.2;
+    phone.visible = S.phone > 0.01;
+    phone.scale.setScalar(size(S.phone));
+    phone.position.z = 5.6 + (1 - S.phone) * 1.5;
+    phoneLight.intensity = S.message * 16;
+    glass.m.color.setScalar(S.message);
+    movePlug(ease(clamp(S.unplugged, 0, 1)));
+    const q = S.parcel;
+    parcel.visible = q > 0.01 && q < 0.985;
+    parcel.position.set(
+      4.6 - 4.6 * q,
+      0.1 + Math.sin(q * Math.PI) * 2.6 + q * 0.4,
+      5 - 4 * q
     );
-    lights[2].emissive.copy(lights[2].color);
+    parcel.rotation.y = 0.4 + q;
+    parcel.scale.setScalar(size(Math.min(1, q * 8, (1 - q) * 5)));
+
+    bulb.intensity = lit.house * 6;
+    shade.emissiveIntensity = lit.house * 0.9;
+    glow.intensity = lit.movies * 3;
+    eyes.emissiveIntensity = lit.ai;
+    paintFilm(lit.movies);
+    paintTerm(lit.desktop);
+    film.m.color.setScalar(0.15 + 0.85 * lit.movies);
+    term.m.color.setScalar(0.15 + 0.85 * lit.desktop);
+    screen.m.color.setScalar(0.04 + 0.96 * lit.health);
+    for (const l of lights) l.emissiveIntensity = lit.health * 0.9;
+    for (const { m } of [...art, ...labels.map(([d]) => d)])
+      m.color.setScalar(0.12 + 0.88 * day + lit.photos * S.night * 0.7);
     linkM.forEach((g, i) => {
-      g.scale.x = Math.max(0.001, ease(clamp(S.workshop * 4 - i * 0.4, 0, 1)));
+      g.scale.x = size(ease(clamp(lit.workshop * 4 - i * 0.4, 0, 1)));
       g.visible = g.scale.x > 0.01;
-    });
-    nodeM.forEach((n, i) => {
-      n.scale.y = i
-        ? 0.3 + 0.7 * ease(clamp(S.workshop * 4 - i * 0.4, 0, 1))
-        : 1;
     });
     const vf = (cam.fov * Math.PI) / 360,
       hf = Math.atan((Math.tan(vf) * w) / hh),
@@ -863,11 +1002,14 @@ export function createHomelabScene(
     );
     cam.lookAt(S.x, S.y, S.z);
     cam.updateMatrixWorld();
-    for (const r of ROOM_IDS) {
-      v3.set(at[r][0], 1.95, at[r][1] - 0.3).project(cam);
+    for (const r of TAGS) {
+      if (r === "drive") v3.set(4.35, 1.1, 0.9);
+      // The back corner's two names would touch, so one sits higher.
+      else v3.set(at[r][0], r === "desktop" ? 2.3 : 1.75, at[r][1] - 0.3);
+      v3.project(cam);
       const e = tags[r];
       e.style.transform = `translate(${(((v3.x + 1) / 2) * w).toFixed(1)}px, ${(((1 - v3.y) / 2) * hh).toFixed(1)}px) translate(-50%, -50%)`;
-      e.toggleAttribute("data-on", view === "all" && S.lid > 0.9);
+      e.toggleAttribute("data-on", world.labels.includes(r));
     }
     renderer.render(scene, cam);
   }
@@ -876,28 +1018,26 @@ export function createHomelabScene(
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
     last = now;
     let busy = dragging;
-    for (const r of ROOM_IDS) to[r] = +on[r];
-    for (const key of KEYS) {
-      const gap = to[key] - S[key];
-      if (still.matches || Math.abs(gap) < 0.0015) S[key] = to[key];
-      else {
-        S[key] +=
-          gap *
-          (1 -
-            Math.exp(
-              -dt *
-                (key === "workshop" || key === "photos" || key === "desktop"
-                  ? 1.6
-                  : key === "yaw" && dragging
-                    ? 25
-                    : 4.5)
-            ));
-        busy = true;
-      }
-    }
-    if (view === "health" && !still.matches) {
-      phase += dt * 1.3;
+    const toward = (now: number, goal: number, speed: number) => {
+      const gap = goal - now;
+      if (still.matches || Math.abs(gap) < 0.0015) return goal;
       busy = true;
+      return now + gap * (1 - Math.exp(-dt * speed));
+    };
+    for (const key of Object.keys(S) as Key[])
+      S[key] = toward(
+        S[key],
+        to[key],
+        key === "yaw" && dragging ? 25 : SPEED[key]
+      );
+    for (const r of ROOM_IDS) {
+      here[r] = toward(here[r], +world.rooms.includes(r), 6);
+      // The workshop's map draws itself, so it comes on slowly.
+      lit[r] = toward(
+        lit[r],
+        +world.lit.includes(r),
+        r === "workshop" ? 2.5 : 9
+      );
     }
     draw();
     if (busy && seen) wake();
@@ -960,7 +1100,6 @@ export function createHomelabScene(
       down = null;
       dragging = false;
       if (!tap) return;
-      if (view === "closed") return onPick(null);
       const b = canvas.getBoundingClientRect();
       ray.setFromCamera(
         new T.Vector2(
@@ -970,22 +1109,23 @@ export function createHomelabScene(
         cam
       );
       const hit = ray.intersectObjects(
-        ROOM_IDS.map((r) => G[r]),
+        world.rooms.map((r) => G[r]),
         true
       )[0];
       let r: RoomId | undefined;
       if (hit) {
         let o: T.Object3D | null = hit.object;
         while (o && !r) {
-          r = ROOM_IDS.find((n) => G[n] === o);
+          r = world.rooms.find((n) => G[n] === o);
           o = o.parent;
         }
       } else if (
+        world.rooms.length &&
         ray.ray.intersectPlane(plane, v3) &&
         Math.abs(v3.x) < 3.4 &&
         Math.abs(v3.z) < 3.4
       )
-        r = ROOM_IDS.reduce((a, n) =>
+        r = world.rooms.reduce((a, n) =>
           Math.hypot(v3.x - at[n][0], v3.z - at[n][1]) <
           Math.hypot(v3.x - at[a][0], v3.z - at[a][1])
             ? n
@@ -1026,21 +1166,16 @@ export function createHomelabScene(
   });
   document.fonts?.ready.then(() => {
     if (gone) return;
-    paintArt();
-    lastChart = "";
+    paint();
     wake();
   });
   size();
   theme();
-  goto("closed");
+  aim("start");
   Object.assign(S, to);
   draw(); // now, so the still it replaces never gives way to a blank stage
   return {
-    go: goto,
-    set(room, value) {
-      on[room] = value;
-      wake();
-    },
+    show,
     dispose() {
       gone = true;
       cancelAnimationFrame(raf);
@@ -1052,7 +1187,7 @@ export function createHomelabScene(
       renderer.forceContextLoss();
       canvas.remove();
       probe.remove();
-      for (const r of ROOM_IDS) tags[r].remove();
+      for (const r of TAGS) tags[r].remove();
     },
   };
 }

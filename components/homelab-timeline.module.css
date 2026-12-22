@@ -1,0 +1,257 @@
+/* The homelab timeline's layout. Colours, sizes and type come from the design
+   tokens; the model reads the same tokens in lib/homelab-scene.ts. */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2) var(--space-7);
+  scroll-margin-top: 6rem; /* clears the header */
+}
+.heading {
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+.stage {
+  position: relative;
+  overflow: clip;
+  container-type: size;
+  height: min(36svh, 25rem);
+  margin-inline: calc(
+    var(--space-5) * -1
+  ); /* edge to edge on a phone: undoes the page's px-6 */
+}
+/* The empty box, until the model takes over (scripts/homelab-stills.mjs). The
+   model fits its subject to the stage's smaller side; so does this. */
+.still {
+  position: absolute;
+  inset: 0;
+  background: url("../assets/homelab-empty-light.webp") center / auto
+    min(100cqw, 100cqh) no-repeat;
+}
+:global(.dark) .still {
+  background-image: url("../assets/homelab-empty-dark.webp");
+}
+/* No model is coming, so the words move up. */
+.stage[data-failed] {
+  display: grid;
+  place-items: center;
+  height: 7rem;
+  padding-inline: var(--space-5);
+  color: var(--ink-soft);
+  text-align: center;
+}
+/* Sideways drags turn the model; up and down still scrolls the page. Close-ups
+   fade out at the edges instead of being cut off. */
+.stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  cursor: grab;
+  -webkit-mask-image: linear-gradient(
+    transparent,
+    currentColor 9%,
+    currentColor 91%,
+    transparent
+  );
+  mask-image: linear-gradient(
+    transparent,
+    currentColor 9%,
+    currentColor 91%,
+    transparent
+  );
+}
+.stage canvas:active {
+  cursor: grabbing;
+}
+/* Room names over the box, placed by the scene. */
+.stage > span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms;
+  text-shadow:
+    0 0 4px var(--bg),
+    0 0 4px var(--bg),
+    0 0 8px var(--bg);
+}
+.stage > span[data-on] {
+  opacity: 1;
+}
+/* A native slider: it brings dragging, tapping, arrow keys and screen readers. */
+.time input {
+  display: block;
+  width: 100%;
+  height: 2.75rem;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.time input::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    var(--action) var(--at),
+    var(--line-strong) var(--at)
+  );
+}
+.time input::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    var(--action) var(--at),
+    var(--line-strong) var(--at)
+  );
+}
+.time input::-webkit-slider-thumb {
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  margin-top: -10px;
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+  background: var(--action);
+  box-shadow: 0 0 0 1px var(--action);
+}
+.time input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+  background: var(--action);
+  box-shadow: 0 0 0 1px var(--action);
+}
+.time input:focus-visible {
+  outline: 2px solid var(--action-ink);
+  outline-offset: 2px;
+  border-radius: var(--radius-control);
+}
+.steps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.steps span {
+  white-space: nowrap;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+/* The power cut's long label wraps on the narrowest phones. */
+.steps button {
+  min-width: 0;
+  flex-shrink: 1;
+  white-space: normal;
+}
+/* Tall enough for the longest chapter, so the list below doesn't jump. */
+.words {
+  min-height: 21rem;
+  padding-top: var(--space-2);
+}
+.words h2 {
+  margin-block: var(--space-1) var(--space-2);
+  font-size: 1.625rem;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.words p + p {
+  margin-top: var(--space-3);
+}
+.words .call {
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--mark);
+}
+.words .now {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+.today {
+  margin-top: var(--space-6);
+}
+.today h2 {
+  font-size: 1.375rem;
+}
+.today dl {
+  display: grid;
+  column-gap: var(--space-7);
+  margin-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.today dl > div {
+  padding-block: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+.today dt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: var(--weight-semibold);
+}
+.today dd {
+  color: var(--ink-soft);
+}
+@media (min-width: 56rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  }
+  .stage {
+    height: min(56svh, 36rem);
+    margin-inline: 0;
+  }
+  .stage canvas {
+    -webkit-mask-image:
+      linear-gradient(
+        transparent,
+        currentColor 9%,
+        currentColor 91%,
+        transparent
+      ),
+      linear-gradient(
+        90deg,
+        transparent,
+        currentColor 9%,
+        currentColor 91%,
+        transparent
+      );
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(
+        transparent,
+        currentColor 9%,
+        currentColor 91%,
+        transparent
+      ),
+      linear-gradient(
+        90deg,
+        transparent,
+        currentColor 9%,
+        currentColor 91%,
+        transparent
+      );
+    mask-composite: intersect;
+  }
+  .heading {
+    grid-column: 1 / -1;
+  }
+  .words {
+    grid-area: 2 / 2 / 4;
+    align-self: center;
+    min-height: 0;
+  }
+  .today dl {
+    grid-template-columns: 1fr 1fr;
+  }
+  .words h2 {
+    font-size: 2.25rem;
+  }
+}
