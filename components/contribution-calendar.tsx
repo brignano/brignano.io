@@ -1,13 +1,13 @@
+import ContributionTooltip from "@/components/contribution-tooltip";
 import type { ContributionYear } from "@/lib/contributions";
 
 /**
  * A GitHub-style contribution calendar as plain SVG.
  *
  * Replaces react-github-calendar, which cost the /coding page ~500 ms of
- * main-thread time on a phone for a grid of 371 squares. This has no state,
- * no effects and no dependencies, so it renders on the server (app/coding)
- * and in the browser (the homepage preview) from the same data, and themes
- * itself through the `--seq-*` design tokens with no JavaScript at all.
+ * main-thread time on a phone for a grid of 371 squares. The grid renders on
+ * the server and themes itself through the `--seq-*` design tokens; the only
+ * JavaScript is ContributionTooltip, one listener around the whole grid.
  */
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -37,6 +37,19 @@ interface ContributionCalendarProps {
 function parseDate(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);
   return Date.UTC(y, m - 1, d);
+}
+
+/** "3 contributions on Fri, Dec 4, 2026" */
+function dayLabel(count: number, iso: string) {
+  const date = new Date(parseDate(iso)).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  const amount = count === 0 ? "No" : count.toLocaleString("en-US");
+  return `${amount} ${count === 1 ? "contribution" : "contributions"} on ${date}`;
 }
 
 /** Width of the Mon/Wed/Fri label gutter; shared with `weeksThatFit`. */
@@ -123,51 +136,58 @@ export default function ContributionCalendar({
 
   return (
     <div className="text-ink-soft" style={{ fontSize }}>
-      <svg
-        width={width}
-        height={height}
-        viewBox={`0 0 ${width} ${height}`}
-        role="img"
-        aria-label={footer}
-        className={fluid ? "block h-auto w-full" : "block max-w-none"}
-        style={fluid ? { maxWidth: width } : undefined}
-      >
-        {monthLabels.map(({ col, label }) => (
-          <text
-            key={`${label}-${col}`}
-            x={labelWidth + col * step}
-            y={fontSize}
-            fill="currentColor"
-            fontSize={fontSize}
-          >
-            {label}
-          </text>
-        ))}
-        {Object.entries(WEEKDAY_LABELS).map(([row, label]) => (
-          <text
-            key={label}
-            x={0}
-            y={monthHeight + Number(row) * step + blockSize * 0.8}
-            fill="currentColor"
-            fontSize={fontSize}
-          >
-            {label}
-          </text>
-        ))}
-        {cells.map((cell) => (
-          <rect
-            key={cell.date}
-            x={labelWidth + cell.col * step}
-            y={monthHeight + cell.row * step}
-            width={blockSize}
-            height={blockSize}
-            rx={2}
-            style={{ fill: `var(--seq-${cell.level})` }}
-          >
-            <title>{`${cell.count} contributions on ${cell.date}`}</title>
-          </rect>
-        ))}
-      </svg>
+      <ContributionTooltip label={footer}>
+        <svg
+          width={width}
+          height={height}
+          viewBox={`0 0 ${width} ${height}`}
+          role="img"
+          aria-label={footer}
+          className={fluid ? "block h-auto w-full" : "block max-w-none"}
+          style={fluid ? { maxWidth: width } : undefined}
+        >
+          {monthLabels.map(({ col, label }) => (
+            <text
+              key={`${label}-${col}`}
+              x={labelWidth + col * step}
+              y={fontSize}
+              fill="currentColor"
+              fontSize={fontSize}
+            >
+              {label}
+            </text>
+          ))}
+          {Object.entries(WEEKDAY_LABELS).map(([row, label]) => (
+            <text
+              key={label}
+              x={0}
+              y={monthHeight + Number(row) * step + blockSize * 0.8}
+              fill="currentColor"
+              fontSize={fontSize}
+            >
+              {label}
+            </text>
+          ))}
+          {cells.map((cell) => (
+            <rect
+              key={cell.date}
+              x={labelWidth + cell.col * step}
+              y={monthHeight + cell.row * step}
+              width={blockSize}
+              height={blockSize}
+              rx={2}
+              // The see-through stroke covers the gaps, so the small squares
+              // on a phone are easier to hit.
+              stroke="transparent"
+              strokeWidth={blockMargin}
+              pointerEvents="all"
+              className="data-active:stroke-ink data-active:stroke-2"
+              style={{ fill: `var(--seq-${cell.level})` }}
+              data-tip={dayLabel(cell.count, cell.date)}
+            />
+          ))}
+        </svg>
+      </ContributionTooltip>
       <div className="mt-2 flex items-center justify-between gap-4">
         <span>{footer}</span>
         {showLegend && (
