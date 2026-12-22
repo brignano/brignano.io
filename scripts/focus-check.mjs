@@ -327,13 +327,16 @@ await visit(
       await page.waitForTimeout(100);
       return (await tip.count()) ? tip.textContent() : null;
     };
-    // Sliding up a little takes the finger under the tooltip.
+    // Three rows up over seven weeks takes the finger under the tooltip.
     const slid = days.nth(66);
     const start = await slid.boundingBox();
     const step = (await days.nth(73).boundingBox()).x - start.x;
-    now = await slide(slid, step * 7, -step);
-    check("a slide keeps up under the tooltip", now === (await label(days.nth(114))), now);
-    now = await slide(days.nth(114), 5, -5);
+    now = await slide(slid, step * 7, -step * 3);
+    check("a slide keeps up under the tooltip", now === (await label(days.nth(112))), now);
+    // Far enough to reach the next day, but still a tap.
+    await page.keyboard.press("Escape");
+    await tap(one);
+    now = await slide(one, 8, 0);
     check("a wobbly tap still closes it", now === null, now);
     await tap(one);
     now = await slide(tip, 4, 4);
