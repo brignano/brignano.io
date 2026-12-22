@@ -261,7 +261,8 @@ await visit("/coding", async (page) => {
     // Down starts at the top of the column: the first day is a Sunday.
     const top = await graph.locator("[data-tip]").nth(147).boundingBox();
     const startY = dy ? top.y + 2 : y;
-    for (let i = 0; i < 80; i += 1) {
+    // Half steps: whole pixels can jump over the thin strip where it blinked.
+    for (let i = 0; i < 80; i += 0.5) {
       await page.mouse.move(x + dx * i, startY + dy * i);
       if ((await shown()) === null) blinks += 1;
     }
