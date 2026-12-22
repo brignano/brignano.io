@@ -24,7 +24,7 @@ export interface ProudItem {
 const ORDER: { kind: "story" | "project"; slug: string }[] = [
   { kind: "project", slug: "driftwood" },
   { kind: "project", slug: "homelab" },
-  { kind: "project", slug: "standby" },
+  { kind: "project", slug: "breakeven" },
   { kind: "story", slug: "atlas-developer-platform" },
 ];
 

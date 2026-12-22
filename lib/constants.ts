@@ -399,12 +399,11 @@ export const projects: Project[] = [
     kind: "product",
     // First on the resume's side-projects line: the strongest idea, in beta.
     featured: true,
-    // The nightly map is homelab scripts/fleet-map.sh (cron 05:40), one
-    // Driftwood scan over every build repo.
+    // Written for anyone who'd use it, not about Anthony's own repos (his ask).
     home: {
       kicker: "Developer tool",
-      headline: "Driftwood redraws a map of every repo I build, every night",
-      line: "My own tool. It keeps system diagrams true to what's really running, and I use it on my own work first.",
+      headline: "Driftwood draws your architecture from what's really deployed",
+      line: "A tool I built for platform teams. It reads Terraform or CloudFormation and redraws the diagram before a change merges, after it deploys, and when the two drift apart.",
     },
     links: [
       { label: "Open Driftwood", url: "https://driftwood.brignano.io" },
@@ -425,13 +424,6 @@ export const projects: Project[] = [
     // Second on the resume line: the same buyer as Driftwood, and an outage
     // stops every team that ships, so the reach is as wide.
     featured: true,
-    // Honest about the stage: only the page exists. No product code until
-    // design partners sign up (brignano/standby AGENTS.md).
-    home: {
-      kicker: "Deploy tool",
-      headline: "Standby keeps a team shipping when a vendor it relies on goes down",
-      line: "My newest idea. The page is live, and I'm looking for design partners before I build it.",
-    },
     // "See Standby", not "Apply to be a design partner": the long label
     // wrapped and pushed Details onto a row of its own. The page asks.
     links: [{ label: "See Standby", url: "https://standby.brignano.io" }],
@@ -467,6 +459,13 @@ export const projects: Project[] = [
     tech: ["Python", "Tkinter", "PyInstaller", "JavaScript", "GitHub Actions"],
     status: "live",
     kind: "product",
+    // On the home page's "Work I'm proud of" (lib/proud.ts). A set of
+    // casino tools, never only pot odds.
+    home: {
+      kicker: "Casino tools",
+      headline: "Breakeven: free casino tools anyone can use",
+      line: "Something I built and keep adding to: a blackjack card counter and trainer, and pot odds for Texas Hold'em. Free on the web and desktop.",
+    },
     links: [
       { label: "See Breakeven", url: "https://breakeven.brignano.io" },
       { label: "Download", url: "https://github.com/brignano/breakeven/releases/latest" },
