@@ -211,6 +211,47 @@ await visit("/resume", async (page) => {
   check("j after scrolling back up by hand", now.text === first, { now, first });
 });
 
+// The contribution graph is one tab stop: it opens on the latest day, arrows
+// move between days, Esc closes, and the browser keeps Alt and Cmd arrows.
+await visit("/coding", async (page) => {
+  const graph = page.locator('[role="group"][aria-label*="arrow keys"]:visible');
+  if ((await graph.count()) === 0) {
+    console.log("Skipped the contribution graph: GitHub's data didn't load.");
+    return;
+  }
+  const shown = async () =>
+    (await graph.locator(".tooltip").count()) ? graph.locator(".tooltip").textContent() : null;
+  const days = await graph
+    .locator("[data-tip]")
+    .evaluateAll((els) => els.map((el) => el.dataset.tip));
+  for (let i = 0; i < 80; i += 1) {
+    await page.keyboard.press("Tab");
+    if (await graph.evaluate((el) => el === document.activeElement)) break;
+  }
+  await page.waitForTimeout(100);
+  const now = await focus(page);
+  check("Tab to the contribution graph", now.ring, now);
+  check("the graph opens on the latest day", (await shown()) === days.at(-1), await shown());
+  await press(page, "ArrowLeft");
+  check("ArrowLeft goes back a week", (await shown()) === days.at(-8), await shown());
+  const kept = await graph.evaluate((el) =>
+    ["altKey", "metaKey", "ctrlKey"].filter((mod) =>
+      el.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "ArrowLeft",
+          [mod]: true,
+          bubbles: true,
+          cancelable: true,
+        })
+      )
+    )
+  );
+  check("browser shortcuts still work in the graph", kept.length === 3, kept);
+  check("and leave the day alone", (await shown()) === days.at(-8), await shown());
+  await press(page, "Escape");
+  check("Esc closes the day", (await shown()) === null, await shown());
+});
+
 await browser.close();
 
 if (failures.length) {

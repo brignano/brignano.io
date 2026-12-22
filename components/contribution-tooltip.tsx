@@ -92,6 +92,8 @@ export default function ContributionTooltip({
     );
 
   const onKeyDown = (e: KeyboardEvent) => {
+    // Alt or Cmd with an arrow is the browser's Back and Forward.
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const all = days();
     const at = day ? all.indexOf(day) : -1;
     let next: number;
