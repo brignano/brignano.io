@@ -404,7 +404,7 @@ export const projects: Project[] = [
     home: {
       kicker: "Developer tool",
       headline: "Driftwood redraws a map of every repo I build, every night",
-      line: "It keeps system diagrams true to what's really running. I use it on my own work first.",
+      line: "My own tool. It keeps system diagrams true to what's really running, and I use it on my own work first.",
     },
     links: [
       { label: "Open Driftwood", url: "https://driftwood.brignano.io" },
@@ -554,6 +554,12 @@ export const projects: Project[] = [
     tech: ["Proxmox", "Docker", "Tailscale", "Prometheus", "Grafana", "Home Assistant"],
     status: "beta",
     kind: "practice",
+    // On the home page's "Work I'm proud of" (lib/proud.ts).
+    home: {
+      kicker: "Home server",
+      headline: "I run my own servers on a mini PC at home",
+      line: "Movies, photos, the smart home and a daily digest, on one box I set up myself and can rebuild from the repo.",
+    },
     links: [
       { label: "Look inside", url: "/projects/homelab" },
       { label: "Source", url: "https://github.com/brignano/homelab" },
