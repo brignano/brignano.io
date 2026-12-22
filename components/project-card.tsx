@@ -69,9 +69,12 @@ export default function ProjectCard({
 
   if (row) {
     return (
-      <article className="h-full grid grid-cols-[44px_1fr] grid-rows-[auto_1fr_auto] gap-x-3.5 gap-y-1 card px-4 py-3.5">
+      <article
+        data-mark={project.mark}
+        className="h-full grid grid-cols-[44px_1fr] grid-rows-[auto_1fr_auto] gap-x-3.5 gap-y-1 card px-4 py-3.5"
+      >
         <span
-          className="row-span-3 self-start h-11 w-11 rounded-[10px] grid place-items-center card-stage text-mark"
+          className="row-span-3 self-start h-11 w-11 rounded-[10px] grid place-items-center card-stage text-(--mark-current)"
           aria-hidden="true"
         >
           <Glyph className="h-[22px] w-[22px] p-0" />

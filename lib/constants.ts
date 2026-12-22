@@ -272,10 +272,19 @@ export type ProjectStatus = "live" | "beta" | "planned";
  *  separate groups so the second kind doesn't dilute the first. */
 export type ProjectKind = "product" | "practice";
 
-/** A product's own colour from @brignano/design (DESIGN.md §3). Only a
- *  product with its own product page gets one; the rest draw in the family
- *  amber. It tints the card picture and nothing else. */
-export type ProjectMark = "teal" | "violet" | "magenta";
+/** A project's own colour from @brignano/design, one each (DESIGN.md §3 lists
+ *  who has which). It tints the card's picture or glyph and nothing else.
+ *  Leave it off for the family amber, which only Homelab uses here. */
+export type ProjectMark =
+  | "teal"
+  | "violet"
+  | "magenta"
+  | "blue"
+  | "green"
+  | "brick"
+  | "plum"
+  | "olive"
+  | "slate";
 
 export type Project = {
   /** Stable key: React list key, analytics label, the picture on /projects,
@@ -423,6 +432,7 @@ export const projects: Project[] = [
       "When a vendor your team ships with goes down, your team stops shipping. Standby will run in a team's own AWS, Google Cloud or Azure account, or on its own servers, and keep a live, tested copy of its infrastructure state, source code and packages in another region or cloud, so deploys keep going from the copy. The first version will cover HCP Terraform. It isn't built yet: I'm looking for design partners to shape it.",
     blurb: "Keeps your team shipping when a vendor it relies on goes down.",
     meta: "Deploy tool · for platform teams",
+    mark: "blue",
     tech: ["Terraform", "Cloudflare Workers"],
     status: "planned",
     kind: "product",
@@ -461,6 +471,7 @@ export const projects: Project[] = [
       "A free casino helper, with two tools so far. Count cards is a Hi-Lo card counter and trainer for blackjack: tap each card to keep the running and true count, or practise against a dealt shoe. Pot odds knows the price of every call: a desktop pot-odds and equity calculator for Texas Hold'em: enter the pot and the bet, optionally your cards and the board, and it shows the equity you need, the equity you have from 5,000 simulated hands, your outs and the cards that hurt you — then a call-or-fold verdict. Leave it running and it tracks your PokerStars hands from the files PokerStars saves, so after a session you can price-check every call and fold and see how loose or aggressive each player at your tables is. Windows and Mac downloads, nothing to install.",
     blurb: "Free casino tools: pot odds for Texas Hold'em and a card counter for blackjack.",
     meta: "Web and desktop · for card players",
+    mark: "green",
     tech: ["Python", "Tkinter", "PyInstaller", "JavaScript", "GitHub Actions"],
     status: "live",
     kind: "product",
@@ -497,6 +508,7 @@ export const projects: Project[] = [
       "Airbnb hosts upload their CSV exports and get occupancy, booking trends and earnings back as charts. Every file is parsed in the browser — no account, no upload, and no server that could leak a year of someone's bookings.",
     blurb: "Turns Airbnb booking exports into charts, and your files never leave the browser.",
     meta: "Web app · for Airbnb hosts",
+    mark: "brick",
     tech: ["Next.js", "TypeScript", "Cloudflare Workers", "Tailwind"],
     status: "live",
     kind: "product",
@@ -512,6 +524,7 @@ export const projects: Project[] = [
       "An interactive terminal business card, run with npx brignano. Gradient ASCII intro, live GitHub stats fetched on a 1.5-second leash so it never hangs, and quick actions to copy my email, open my socials or save a vCard.",
     blurb: "A business card you open in a terminal by typing npx brignano.",
     meta: "Terminal app · for developers",
+    mark: "slate",
     tech: ["Node", "TypeScript", "npm"],
     status: "live",
     kind: "product",
@@ -527,6 +540,7 @@ export const projects: Project[] = [
       "The token system every other surface here is built on. Three colour layers so no colour does two jobs — brand for identity, one interactive hue for every control, conventional hues for state. Every token and component has a live preview in light and dark, and a decision log records why each value is what it is.",
     blurb: "The colours, type and parts every site here is built from.",
     meta: "Design system",
+    mark: "plum",
     tech: ["CSS", "Design tokens", "npm"],
     status: "beta",
     kind: "practice",
@@ -543,6 +557,7 @@ export const projects: Project[] = [
       "One source of truth for my AI-agent setup — context, slash commands, output styles, permissions and MCP servers — symlinked into place by an installer so every machine I work on behaves the same way.",
     blurb: "One setup for my AI coding agents, installed the same way on every machine.",
     meta: "Agent setup",
+    mark: "olive",
     tech: ["Shell", "PowerShell", "Claude Code", "MCP"],
     status: "live",
     kind: "practice",
