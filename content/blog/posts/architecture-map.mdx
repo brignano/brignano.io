@@ -1,0 +1,72 @@
+---
+title: "A map of everything I build, drawn by my own tool"
+description: "architecture.brignano.io shows every product I run, redrawn every night by Driftwood from the code itself. Making it public meant teaching Driftwood to keep secrets."
+date: 2026-12-22
+tags: ["driftwood", "architecture", "side-projects"]
+published: true
+---
+
+I run about a dozen small products: this site, tools for poker and blackjack,
+websites for small businesses, and a few developer tools. Until this month the
+only picture of how they fit together was in my head. Now it's at
+[architecture.brignano.io](https://architecture.brignano.io), and nobody drew
+it by hand.
+
+## Why I wanted it
+
+I wanted to prove my own product works. Driftwood is built for companies with
+many applications that depend on each other, so the honest test was to point
+it at a whole ecosystem, not one tidy repo. My own products are a small version
+of an enterprise: a dozen apps, different hosts, shared pieces, some public and
+some private. If Driftwood can map all of them every night, that's a proof of
+concept for how it would work at a company.
+
+It's also how I get feedback on Driftwood without waiting for anyone. I'm its
+first user, so every rough edge on my own map is one I find before a customer
+does.
+
+One rule from the start: the page could only use features anyone can use in
+[Driftwood](https://driftwood.brignano.io), my architecture tool. No one-off
+code just for me. If the page needed something, Driftwood had to learn it for
+everyone.
+
+## How it's made
+
+Every night a scheduled job runs one Driftwood command over all my repos.
+Driftwood reads what's already there, like Terraform, Docker Compose files and
+Cloudflare Workers config, and builds the site from it. A Cloudflare Worker
+serves the result. If a product changes, the map changes the next morning, so
+it can't drift from the code the way a hand-drawn diagram does.
+
+The products are grouped by who they're for: for anyone, for small businesses
+and for software teams. That one choice made it readable for someone who
+doesn't care what a Worker is.
+
+## Teaching my tool to keep secrets
+
+A real architecture diagram is full of things you don't publish: hostnames,
+addresses, ports, how sign-in works, where backups go. So Driftwood got a
+public mode that leaves all of that out. Parts I keep private, like my homelab,
+show as closed boxes: you can see they exist, not what's inside.
+
+## What building it gave Driftwood
+
+The page turned out to be the best test Driftwood has had. Making it shipped
+about ten features that every user now gets, all in Driftwood 0.18.0:
+
+- Group the map by a tag, like who a product is for
+- A public mode that hides anything sensitive
+- A whole static site as output, not just one diagram
+- A page per part of the system, and only for parts big enough to need one
+- Where each piece runs
+- A sample of what a change review looks like, from an example Terraform plan
+- One header and sidebar like a documentation site, full-screen diagrams, and
+  fixes for phones
+
+The test I use now: if my own page looks wrong, a customer's would too.
+
+## Have a look
+
+The map is at [architecture.brignano.io](https://architecture.brignano.io). If
+you want one for your own system, Driftwood is at
+[driftwood.brignano.io](https://driftwood.brignano.io).
