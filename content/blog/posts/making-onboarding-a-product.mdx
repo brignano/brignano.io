@@ -1,0 +1,86 @@
+---
+title: "Making onboarding a product: from 40+ days toward day one"
+description: "New engineers at The Hartford wait 40+ days from hire to first commit. We're working to make it day one. Here's the approach, the first proof it works, and what isn't proven yet."
+date: 2026-12-05
+tags: ["developer-experience", "platform-engineering", "onboarding"]
+published: true
+---
+
+At The Hartford, the time between an engineer's hire date and their first
+commit has been more than 40 days. Almost none of that was learning the
+codebase. It was laptop imaging, software access, data entitlements and access
+groups, each its own request with its own approver. Nothing listed them. You
+found out what you were missing when it blocked you.
+
+We're working to make it day one. That work isn't finished. The first proof is
+that on the new path, one laptop goes from unboxed to building in hours. Here
+is the approach, and what that does and doesn't prove yet.
+
+## Nobody owned the whole number
+
+Every step had an owner. The path didn't. Imaging saw imaging, access saw
+access, and no one saw 40 days. The same days were paid again for every
+contractor and every transfer between teams, because the setup lived in
+people, not in anything a machine could replay.
+
+That started to change when the number came up in a monthly operating review
+and the CEO sponsored an initiative to drive it down, with a goal of an
+engineer being productive on day one. Our developer platform, ATLAS, is how
+the platform team delivers on it. I'm the platform's tech lead, and the
+desktop app was mine to design and build.
+
+## Make the first day a product
+
+The approach rests on three decisions.
+
+**Ship the core on the laptop.** The CLI and the desktop agent arrive in the
+standard software package, and GitHub, Copilot and the Nexus registry are
+provisioned out of the box. On this path, the requests that used to open the
+first week don't need filing at all.
+
+**Stay in the browser until you can't.** Onboarding starts as a walkthrough on
+the platform's site. The first one sets the machine up with the CLI in a
+terminal embedded in the page, so a new engineer watches real commands run on
+their own laptop before they know them. The desktop agent is the bridge: a
+button on the site runs a native command on the machine. A second walkthrough
+opens a chat with Copilot through that same bridge, and a third sets up VS
+Code.
+
+**Let configuration know what people used to know.** Vetted skills, MCP
+servers and agents sit in one catalog. One command builds any project the same
+way on every laptop, and policy in configuration decides tool versions and
+scans. (The build system was my manager's work; my part was learning it and
+bringing the team along.)
+
+Then the platform's team in India ran every walkthrough as a new hire would and
+sent back what didn't hold up. A walkthrough written by the people who built
+the platform is only right for them until someone else runs it.
+
+## What's proven so far, and what isn't
+
+Hours is what the platform path delivers on one machine, from unboxed to
+building. It is not the hire-to-first-commit number. That KPI is a cumulative
+average over everyone hired since measuring began, so it moves slowly, and the
+recent-cohort figure that should show the change isn't in yet. Partner teams
+are rolling the path out now, and measuring its impact on that number is still
+ahead. The first-day goal is a target, not a result. I'd rather say that than
+round it up.
+
+Adoption is real, though. The CLI, desktop app and IDE extensions together
+reached 1,000+ active engineers in their first 90 days, helped by the desktop
+app shipping to everyone who already had the CLI. The CLI is now on 4,000+
+machines.
+
+## If you're fixing onboarding
+
+- **Define productive before you measure it.** Hire date to first commit is a
+  number anyone can check and no one can argue with.
+- **Give the first day an owner, a surface and telemetry.** It was slow
+  because it was nobody's product.
+- **Make the setup the documentation.** A walkthrough that runs can't go stale
+  the way a wiki page does.
+- **Say which number you're quoting.** A reader handed a machine metric as an
+  enterprise one won't trust either.
+
+The longer version, with my exact part in it, is the
+[onboarding case study](/notes/self-service-developer-onboarding).
