@@ -20,3 +20,4 @@ not here.
 | [0009](0009-coding-page-layout.md) | /coding puts Languages beside recent GitHub work, and the graph full width | 2026-12-20 |
 | [0010](0010-project-details-open-in-a-sheet.md) | Project details open in a sheet, not inside the card | 2026-12-20 |
 | [0011](0011-proud-of-holds-work-and-own-projects.md) | "Work I'm proud of" is one short list of day-job work and my own projects (amends 0002) | 2026-12-21 |
+| [0012](0012-homelab-in-3d.md) | The homelab gets one 3D page, and it leaves private details out | 2026-12-22 |

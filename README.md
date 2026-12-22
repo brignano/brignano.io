@@ -87,7 +87,7 @@ The PDF is rendered once at build time by the `app/resume.pdf` route, so the dow
 Every pull request runs `.github/workflows/ci.yml`:
 
 1. **Lint & build** — `npm run lint` and `npm run build`, with no secrets, so the pages must render their fallbacks (not errors) without API keys.
-2. **Lighthouse budgets** — [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci) audits `/`, `/projects`, `/resume` and `/coding` against the floors in `lighthouserc.json` (performance, accessibility, SEO). Reports are uploaded as a job artifact and to Lighthouse's temporary public storage.
+2. **Lighthouse budgets** — [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci) audits `/`, `/projects`, `/projects/homelab`, `/resume` and `/coding` against the floors in `lighthouserc.json` (performance, accessibility, SEO). Reports are uploaded as a job artifact and to Lighthouse's temporary public storage.
 3. **Fold screenshots** — `scripts/fold-check.mjs` captures the first screen of every page (including the 404) at 390×844 and 1440×900 in light and dark, uploads them as an artifact, and fails if the page scrolls sideways or the floating chat launcher covers a link or button in the fold.
 
 To run the fold check locally:
@@ -317,6 +317,8 @@ Optional:
 
 - `/` - Home page
 - `/notes` - Case studies (`lib/work.ts`) and posts (`content/blog/posts/`) in one list with an All / Case studies / Posts filter (`?show=`); each at `/notes/<slug>`. `/work` and `/blog` redirect here
+- `/projects` - Side projects (`lib/constants.ts`)
+- `/projects/homelab` - A 3D look inside the homelab: words in `lib/homelab-rooms.ts`, the three.js scene in `lib/homelab-scene.ts` (loaded only here). After changing the scene, run `node scripts/homelab-stills.mjs`. See ADR-0012 for what stays off it
 - `/coding` - Coding Activity (WakaTime tiles + GitHub contribution calendar)
 - `/resume` - Resume page
 - `/sitemap.xml` - Generated sitemap

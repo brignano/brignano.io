@@ -8,6 +8,7 @@
         "http://localhost:3000/notes",
         "http://localhost:3000/notes/atlas-developer-platform",
         "http://localhost:3000/projects",
+        "http://localhost:3000/projects/homelab",
         "http://localhost:3000/notes/building-my-homelab",
         "http://localhost:3000/resume",
         "http://localhost:3000/coding"
