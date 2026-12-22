@@ -1,0 +1,104 @@
+---
+title: "One design system for everything I build"
+description: "Why my site and side projects pull their colour, type and controls from one public package, and what copy-paste got wrong first."
+date: 2026-12-22
+tags: ["design-systems", "css", "frontend"]
+published: true
+---
+
+I build more small things than I can keep consistent by hand: this site, a
+dashboard for my homelab, a private trip planner, and product pages for a few
+side projects. For a while each had its own stylesheet. In August I pulled the
+shared parts into one public package,
+[`@brignano/design`](https://github.com/brignano/design). This is why.
+
+## Copy-paste already failed
+
+The first attempt at consistency was copying. It ended where you'd expect: two
+repos, two stylesheets, two accent colours, two chart palettes, and a
+documented decision that only one of them followed.
+
+The worst bug was a quiet one. One app hardcoded a hex value for its status
+pills, and they sat light grey in dark mode for months, because a literal
+colour doesn't change when the theme does. So the system has one rule that I
+and every AI agent working in these repos follow: never write a hex value
+outside `tokens.css`.
+
+## Where it lives decided a lot
+
+It couldn't live in the trip planner, which is private and holds booking
+details. A public site can't install from a private repo without handing out
+access to it. It shouldn't live in this site either, or every other product
+becomes a guest pinned to the site's release cycle.
+
+So it's its own public repo, published to npm. Nothing in it is secret, and
+the reasoning is written down next to the values: 26 decision records so far.
+
+## One colour, one job
+
+The decision I'd make again first is that every hue answers exactly one
+question. The mark colour is identity: it inks a logo or a rule, never a
+control, and nothing amber is clickable anywhere. Cobalt is affordance: links,
+buttons, focus. Success, attention and danger are state, and always come with
+an icon and a word.
+
+My first draft had one accent doing all three jobs. The argument over which
+colour it should be couldn't be won, because no colour can mean three things.
+Naming does the enforcing now. A token called `--brand` invites someone to
+tint a button with it. One called `--mark` doesn't.
+
+## From tokens to components
+
+Tokens alone weren't enough. Buttons and fields existed only on preview pages,
+so each product rebuilt them, and they drifted: this site ended up with about
+five button styles and a disabled state the rules forbid.
+
+Since November the package also ships components as plain CSS classes in a
+cascade layer. One import gives any surface, React or not, the same buttons,
+fields, dialogs and menus. Native elements come first (`<dialog>`, `popover`,
+`<details>`), and a product's own CSS still wins without `!important`.
+
+## Written for the agents that use it
+
+AI agents write a lot of the code in my side projects, so the system
+has to work for a reader that never sees the screen. That changed what ships
+in the package.
+
+- **The rules travel with the values.** `DESIGN.md` and every decision record
+  ship in the npm package, and the doc opens with "Read this before styling
+  anything." An agent in any repo can read why a token exists, not just its
+  value.
+- **A skill loads it first.** My Claude Code setup has a design-system skill
+  that every session loads before writing UI, CSS or a colour. It's a short
+  summary that points back to `DESIGN.md` and says that file wins if the two
+  disagree.
+- **A check an agent can act on.** `npx @brignano/design audit` fails CI with
+  `file:line` on a hardcoded colour, font, radius or shadow, or a token name the
+  package doesn't define. An agent can read that output and fix it without a
+  person translating a review comment.
+- **Even throwaway pages match.** A small script pulls the tokens and
+  components from npm into a starter page, so a dashboard or plan Claude makes
+  for me in chat looks like the rest of my products.
+
+[Driftwood](https://driftwood.brignano.io), my architecture tool, goes
+one step further: the npm package ships its own agent skill, and
+`driftwood skill --install` drops it into a project, so any agent that installs
+the tool also learns how to use it.
+
+## What it costs
+
+- **It's 0.x on purpose.** Token names may still move, and a 0.x version range
+  says so out loud.
+- **A rename breaks every consumer,** so consumers pin the same version and
+  upgrade together.
+- **Not everything has a build step.** My homelab dashboard doesn't, so a
+  script vendors the tokens from npm and CI checks the copy matches.
+- **Releases run only in CI,** through npm trusted publishing. There's no npm
+  token anywhere to leak.
+
+## Why it's worth it
+
+The payoff is less the look than the speed. A new product starts with type,
+colour, dark mode and controls already decided, for me and for the agent
+building it. I spend my time on what the product does, not on picking another
+blue.
