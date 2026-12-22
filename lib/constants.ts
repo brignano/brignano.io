@@ -351,7 +351,7 @@ export const nowBuilding: NowItem[] = [
   {
     label: "Driftwood",
     detail: "Terraform · CloudFormation",
-    href: "https://www.github.com/brignano/driftwood",
+    href: "https://driftwood.brignano.io",
   },
   {
     label: "AI-native tooling",
@@ -399,16 +399,16 @@ export const projects: Project[] = [
     // First on the resume's side-projects line: the strongest idea, in beta.
     featured: true,
     // The nightly map is homelab scripts/fleet-map.sh (cron 05:40), one
-    // Driftwood scan over every build repo. Source is public, hence "in the open".
+    // Driftwood scan over every build repo.
     home: {
       kicker: "Developer tool",
       headline: "Driftwood redraws a map of every repo I build, every night",
-      line: "It keeps system diagrams true to what's really running. I build it in the open and use it on my own work first.",
+      line: "It keeps system diagrams true to what's really running. I use it on my own work first.",
     },
     links: [
       { label: "Open Driftwood", url: "https://driftwood.brignano.io" },
+      // No "Source" link: the repo is private, so visitors would get a 404.
       { label: "npm", url: "https://www.npmjs.com/package/@brignano/driftwood" },
-      { label: "Source", url: "https://github.com/brignano/driftwood" },
     ],
   },
   {
