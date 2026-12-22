@@ -274,7 +274,7 @@ export type ProjectKind = "product" | "practice";
 
 /** A project's own colour from @brignano/design, one each (DESIGN.md §3 lists
  *  who has which). It tints the card's picture or glyph and nothing else.
- *  Leave it off for the family amber, which only Homelab uses here. */
+ *  Leave it off for the family amber. */
 export type ProjectMark =
   | "teal"
   | "violet"
@@ -284,7 +284,8 @@ export type ProjectMark =
   | "brick"
   | "plum"
   | "olive"
-  | "slate";
+  | "slate"
+  | "lime";
 
 export type Project = {
   /** Stable key: React list key, analytics label, the picture on /projects,
@@ -570,6 +571,7 @@ export const projects: Project[] = [
       "A mini PC running Proxmox, Docker and Tailscale, with Prometheus and Grafana for metrics, and Home Assistant for the house. It messages me when something stops. Documented well enough that I could rebuild the whole thing from the repo.",
     blurb: "A mini PC at home for my movies, photos and projects. See how it grew, one chapter at a time.",
     meta: "Home server",
+    mark: "lime",
     tech: ["Proxmox", "Docker", "Tailscale", "Prometheus", "Grafana", "Home Assistant"],
     status: "live",
     kind: "practice",
