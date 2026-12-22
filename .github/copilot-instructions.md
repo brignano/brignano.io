@@ -57,7 +57,7 @@ implementation: the "Wireframes before build" rule in brignano/ai-tools
 - The tokens switch with the theme on their own, so most colours need no `dark:` variant
 - A filled button is `bg-interactive hover:bg-interactive-hover text-on-interactive` (the label is white in both themes). `interactive-hover` is a fill only: text that changes colour on hover uses `hover:text-interactive-ink-hover`, never `hover:text-interactive-hover`
 - `bg-interactive` / `--i` is only a fill behind a `text-on-interactive` label. Every other blue mark (borders and hover borders, the nav underline, dots) uses the ink: `border-interactive-ink`, `bg-interactive-ink`, `--i-ink`. In dark the fill is a deep blue that reads as unlit on the page
-- The site keeps the family amber mark: do not set `data-mark`
+- The site itself keeps the family amber mark: do not set `data-mark` on a page. Only the cards on `/projects` set it, each to its project's own colour (`mark` in `lib/constants.ts`)
 - Values that cannot read a CSS variable are copied from the package and must move with it: `THEME_COLORS` in `lib/theme.ts`, the chart fallbacks in `components/stats/chart-colors.ts`, `components/resume-pdf.tsx` and `public/manifest.json`
 - Responsive design: use `md:` prefix for tablet/desktop breakpoints
 - Print styles: use `print:hidden` for elements that shouldn't appear in print
