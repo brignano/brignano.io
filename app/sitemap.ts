@@ -32,6 +32,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.7,
       })),
     { url: `${baseUrl}/projects`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${baseUrl}/projects/homelab`, changeFrequency: "yearly", priority: 0.6 },
     { url: `${baseUrl}/resume`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${baseUrl}/coding`, changeFrequency: "monthly", priority: 0.8 },
   ];

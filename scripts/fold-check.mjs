@@ -21,6 +21,7 @@ const PAGES = [
   ["notes", "/notes"],
   ["case-study", "/notes/github-enterprise-cloud-migration"],
   ["projects", "/projects"],
+  ["homelab", "/projects/homelab"],
   ["post", "/notes/building-my-homelab"],
   ["resume", "/resume"],
   ["coding", "/coding"],

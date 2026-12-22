@@ -300,6 +300,7 @@ export type Project = {
     headline: string;
     line: string;
   };
+  /** The first is the card's action. A url starting with "/" is a page here. */
   links?: { label: string; url: string }[];
 };
 
@@ -548,12 +549,15 @@ export const projects: Project[] = [
     title: "Homelab",
     description:
       "A mini PC running Proxmox, Docker and Tailscale, with Prometheus and Grafana for metrics, Home Assistant for the house, and a Discord bot that posts a daily digest. Documented well enough that I could rebuild the whole thing from the repo.",
-    blurb: "A mini PC at home that runs my servers, the smart home and a daily digest.",
+    blurb: "A mini PC at home for my movies, photos and projects. Take the lid off and look around.",
     meta: "Home server",
     tech: ["Proxmox", "Docker", "Tailscale", "Prometheus", "Grafana", "Home Assistant"],
     status: "beta",
     kind: "practice",
-    links: [{ label: "Source", url: "https://github.com/brignano/homelab" }],
+    links: [
+      { label: "Look inside", url: "/projects/homelab" },
+      { label: "Source", url: "https://github.com/brignano/homelab" },
+    ],
   },
 ];
 

@@ -9,9 +9,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { ArrowUpRightIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { XMarkIcon } from "@heroicons/react/24/outline";
 import type { Project } from "@/lib/constants";
 import { event } from "@/lib/gtag";
+import ProjectLink from "@/components/project-link";
 import ProjectArt from "@/components/project-art";
 import ProjectStatus from "@/components/project-status";
 
@@ -278,33 +279,28 @@ export default function ProjectSheetProvider({
               {rest.length > 0 && (
                 <p className="flex flex-wrap gap-x-4 gap-y-1">
                   {rest.map((link) => (
-                    <a
+                    <ProjectLink
                       key={link.url}
                       href={link.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
                       onClick={() => track(project, link.label)}
                       className="inline-flex items-center gap-1 min-h-9 pointer-coarse:min-h-11 text-interactive-ink hover:underline underline-offset-4"
                     >
                       {link.label}
-                      <ArrowUpRightIcon className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
-                    </a>
+                    </ProjectLink>
                   ))}
                 </p>
               )}
             </div>
             {primary && (
               <div className="dialog-footer">
-                <a
+                <ProjectLink
                   href={primary.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  iconClassName="h-4 w-4"
                   onClick={() => track(project, primary.label)}
                   className="btn btn-primary btn-block"
                 >
                   {primary.label}
-                  <ArrowUpRightIcon className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-                </a>
+                </ProjectLink>
               </div>
             )}
           </>

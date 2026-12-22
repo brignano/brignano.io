@@ -1,12 +1,12 @@
 "use client";
 
 import {
-  ArrowUpRightIcon,
   CommandLineIcon,
   CubeIcon,
   ServerStackIcon,
   SwatchIcon,
 } from "@heroicons/react/24/outline";
+import ProjectLink from "@/components/project-link";
 import type { Project } from "@/lib/constants";
 import { event } from "@/lib/gtag";
 import ProjectArt from "@/components/project-art";
@@ -45,16 +45,13 @@ export default function ProjectCard({
   const actions = (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-1 mt-auto pt-1">
       {primary && (
-        <a
+        <ProjectLink
           href={primary.url}
-          target="_blank"
-          rel="noopener noreferrer"
           onClick={() => track(project, primary.label)}
           className="inline-flex items-center gap-1 min-h-9 pointer-coarse:min-h-11 text-sm font-semibold text-interactive-ink hover:text-interactive-ink-hover hover:underline underline-offset-4"
         >
           {primary.label}
-          <ArrowUpRightIcon className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
-        </a>
+        </ProjectLink>
       )}
       {openSheet && (
         <button
