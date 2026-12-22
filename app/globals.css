@@ -163,6 +163,13 @@ html {
   outline: 2px solid var(--action-ink);
   outline-offset: 2px;
 }
+/* Opened with a click, closed with Esc: focus goes back to the button with no
+   ring until the next key press (components/quiet-focus.tsx). */
+[data-quiet-focus]:focus-visible {
+  outline: none;
+  --tw-ring-shadow: 0 0 transparent;
+  --tw-ring-offset-shadow: 0 0 transparent;
+}
 
 /* Blog posts ─────────────────────────────────────────────────────────────
    `article` (@tailwindcss/typography, renamed above) does the typesetting; `.prose-post`

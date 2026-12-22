@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 
-// One small drawing per product on /projects: a picture of what it does, not
+// One small drawing per project on /projects: a picture of what it does, not
 // a screenshot. Screenshots go stale and are unreadable at card size on a
 // phone; these stay sharp, follow light and dark, and show the one idea.
 // Colours come from the classes in globals.css ("Project cards"), which draw
 // in the card's mark. The numbers and labels inside are illustrative.
+// Products show theirs on the card and in the details sheet; design, ai-tools
+// and homelab have a glyph on the card, so theirs is only in the sheet.
 const ART: Record<string, ReactNode> = {
   // A shop's site on a phone, with the Edit button owners use.
   sites: (
@@ -128,7 +130,77 @@ const ART: Record<string, ReactNode> = {
       ))}
     </>
   ),
+  // Colours, type and parts on one sheet: what every site is built from.
+  design: (
+    <>
+      <rect x="20" y="12" width="200" height="106" rx="8" className="a-card" strokeWidth="1.5" />
+      <text x="34" y="32" className="a-t">colour</text>
+      <rect x="34" y="40" width="22" height="22" rx="5" className="a-mark" />
+      <rect x="60" y="40" width="22" height="22" rx="5" className="a-mark" opacity=".6" />
+      <rect x="86" y="40" width="22" height="22" rx="5" className="a-mark" opacity=".3" />
+      <text x="34" y="80" className="a-t">type</text>
+      <text x="34" y="106" className="a-tm" style={{ fontSize: 22 }}>Aa</text>
+      <rect x="70" y="90" width="38" height="5" rx="2" className="a-slate" />
+      <rect x="70" y="101" width="26" height="5" rx="2" className="a-soft" />
+      <line x1="122" y1="24" x2="122" y2="106" className="a-line" strokeWidth="1.5" />
+      <text x="136" y="32" className="a-t">parts</text>
+      <rect x="136" y="40" width="70" height="22" rx="6" className="a-mark" />
+      <text x="171" y="55" textAnchor="middle" className="a-on" style={{ fontWeight: 600 }}>Button</text>
+      <rect x="136" y="70" width="32" height="16" rx="8" className="a-mark" opacity=".45" />
+      <circle cx="160" cy="78" r="5.5" className="a-card" strokeWidth="1.5" />
+      <rect x="136" y="94" width="70" height="12" rx="4" className="a-soft" />
+    </>
+  ),
+  // One setup, copied onto every machine.
+  "ai-tools": (
+    <>
+      <rect x="16" y="35" width="82" height="60" rx="8" className="a-card" strokeWidth="1.5" />
+      <rect x="16" y="35" width="82" height="8" rx="4" className="a-mark" />
+      <text x="28" y="62" className="a-t">one setup</text>
+      <rect x="28" y="71" width="50" height="5" rx="2" className="a-soft" />
+      <rect x="28" y="81" width="36" height="5" rx="2" className="a-soft" />
+      <path d="M98 65h48M122 65V25h24M122 65v40h24" className="a-mark-stroke" strokeWidth="1.5" strokeDasharray="3 3" />
+      {[
+        [12, "laptop"],
+        [52, "desktop"],
+        [92, "server"],
+      ].map(([y, name]) => (
+        <g key={name}>
+          <rect x="146" y={y} width="78" height="26" rx="6" className="a-card" strokeWidth="1.5" />
+          <text x="155" y={Number(y) + 17} className="a-tm">✓</text>
+          <text x="169" y={Number(y) + 17} className="a-t">{name}</text>
+        </g>
+      ))}
+    </>
+  ),
+  // A mini PC on the desk and the things it runs.
+  homelab: (
+    <>
+      <path d="M53 40v24M120 40v24M187 40v24" className="a-line" strokeWidth="1.5" />
+      {[
+        [22, "movies"],
+        [89, "photos"],
+        [156, "house"],
+      ].map(([x, name]) => (
+        <g key={name}>
+          <rect x={x} y="14" width="62" height="26" rx="6" className="a-card" strokeWidth="1.5" />
+          <text x={Number(x) + 31} y="31" textAnchor="middle" className="a-t">{name}</text>
+        </g>
+      ))}
+      <rect x="40" y="64" width="160" height="46" rx="9" className="a-card" strokeWidth="1.5" />
+      <rect x="40" y="64" width="160" height="8" rx="4" className="a-mark" />
+      <circle cx="58" cy="92" r="5" className="a-mark" />
+      <rect x="74" y="88" width="16" height="8" rx="2" className="a-soft" />
+      <rect x="96" y="88" width="16" height="8" rx="2" className="a-soft" />
+      <path d="M140 84v16M150 84v16M160 84v16M170 84v16M180 84v16" className="a-line" strokeWidth="2.5" />
+      <rect x="58" y="110" width="20" height="5" rx="2" className="a-slate" />
+      <rect x="162" y="110" width="20" height="5" rx="2" className="a-slate" />
+    </>
+  ),
 };
+
+/** Whether a project has a drawing, so nothing shows an empty tinted box. */
+export const hasProjectArt = (slug: string) => slug in ART;
 
 export default function ProjectArt({ slug }: { slug: string }) {
   const art = ART[slug];

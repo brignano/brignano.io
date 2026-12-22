@@ -32,6 +32,9 @@ const PROJECTS_BREADCRUMBS = [
 const products = projects.filter((p) => p.kind === "product");
 const practice = projects.filter((p) => p.kind === "practice");
 
+// Both groups share one grid, so their card edges line up down the page.
+const GRID = "grid lg:grid-cols-3 md:grid-cols-2 grid-cols-1 gap-4 lg:gap-6";
+
 export default function Projects() {
   return (
     <>
@@ -51,21 +54,11 @@ export default function Projects() {
           {/* Headings must descend in order for assistive tech; the cards are
               h3s, so the grid needs an h2 even though it shows no title. */}
           <h2 className="sr-only">Products</h2>
-          {/* Three across on desktop, on a six-column grid so a last row of
-              one card can't happen: when the count leaves one over, the last
-              two cards share the bottom row half and half (#420). */}
-          <div className="grid lg:grid-cols-6 md:grid-cols-2 grid-cols-1 gap-4 lg:gap-6">
-            {products.map((project, i) => (
-              <div
-                key={project.slug}
-                className={
-                  products.length % 3 === 1 && i >= products.length - 2
-                    ? "lg:col-span-3"
-                    : "lg:col-span-2"
-                }
-              >
-                <ProjectCard project={project} />
-              </div>
+          {/* Every card is the same size, whatever the count: a short last row
+              starts at the left and leaves the rest of it empty. */}
+          <div className={GRID}>
+            {products.map((project) => (
+              <ProjectCard key={project.slug} project={project} />
             ))}
           </div>
         </section>
@@ -79,7 +72,7 @@ export default function Projects() {
               The setup underneath the projects above, public because the
               write-ups are useful.
             </p>
-            <div className="grid lg:grid-cols-3 md:grid-cols-2 grid-cols-1 gap-3 lg:gap-4">
+            <div className={GRID}>
               {practice.map((project) => (
                 <ProjectCard key={project.slug} project={project} variant="row" />
               ))}

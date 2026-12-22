@@ -18,6 +18,7 @@ import ScrollReveal from "@/components/scroll-reveal";
 import ToastProvider from "@/components/toast-provider";
 import ChatWidget from "@/components/chat-widget";
 import KeyboardShortcuts from "@/components/keyboard-shortcuts";
+import QuietFocus from "@/components/quiet-focus";
 
 const geist = Geist({
   variable: "--font-geist",
@@ -201,6 +202,7 @@ export default function RootLayout({
         <ScrollToTop />
         <ChatWidget />
         <KeyboardShortcuts />
+        <QuietFocus />
         <SpeedInsights />
       </body>
     </html>
