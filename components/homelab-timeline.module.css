@@ -2,6 +2,7 @@
    tokens; the model reads the same tokens in lib/homelab-scene.ts. */
 .layout {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2) var(--space-7);
   scroll-margin-top: 6rem; /* clears the header */
 }
@@ -142,8 +143,15 @@
   gap: var(--space-3);
 }
 .steps span {
+  white-space: nowrap;
   color: var(--ink-soft);
   font-size: 0.875rem;
+}
+/* The power cut's long label wraps on the narrowest phones. */
+.steps button {
+  min-width: 0;
+  flex-shrink: 1;
+  white-space: normal;
 }
 /* Tall enough for the longest chapter, so the list below doesn't jump. */
 .words {

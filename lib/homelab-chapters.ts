@@ -113,7 +113,7 @@ export const CHAPTERS: Chapter[] = [
     text: "It’s 12:25 AM and everything stops. August’s fix does its job: the box goes quiet, and I get a message.",
     outage: {
       dark: ["movies", "photos"],
-      button: "Turn the power back on",
+      button: "Power it back on",
       after: {
         title: "Two rooms stay dark",
         text: "Movies and photos keep their files on the drive beside the box, and it wakes up slower. They looked too early, found nothing and gave up.",
