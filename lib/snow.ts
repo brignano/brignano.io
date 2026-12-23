@@ -63,6 +63,7 @@ const MAX_BALLS = 8;
 const PACK = 1.8; // how much ball a given amount of snow makes
 const GRAVITY = 1700;
 const GATHER = 5; // seconds for a ledge to collect its first snow
+const HINTED_KEY = "snow-hinted";
 const SNOW_BELOW = 1; // the snow starts just under the edge, on its border
 const HIT = 28;
 const NS = "http://www.w3.org/2000/svg";
@@ -417,6 +418,7 @@ export function startSnow(): () => void {
           if (got > 10) puff(x, top - 4, 5, vx, 0);
           continue;
         }
+        learned();
         const ahead = balls.find(
           (b) => b.mode === "resting" && b.ledge === l && Math.abs(b.x - x) < b.r + 18,
         );
@@ -547,6 +549,7 @@ export function startSnow(): () => void {
         b.turn += ((b.vx * dt) / b.r) * 57;
         b.vx *= Math.exp(-2.6 * dt);
         grow(b, takeSnow(l, b.x, b.r * 0.5));
+        b.y = l.top - b.r + 2; // it just got bigger: still standing on the ledge
         if (b.x < l.left || b.x > l.left + l.width) letFall(b);
         else if (!isClear(b.x, b.y, b.r)) crumble(b);
         else meet(b, l);
@@ -641,6 +644,39 @@ export function startSnow(): () => void {
     });
   }
 
+  /**
+   * Nothing says the snow can be played with, so once per visit, when the
+   * first button has its snow, a small ball rolls a little way along it by
+   * itself. Anyone who has already moved some snow doesn't need showing.
+   */
+  let hinted = false;
+  try {
+    hinted = sessionStorage.getItem(HINTED_KEY) !== null;
+  } catch {
+    /* storage blocked: it shows once per page load */
+  }
+  function learned() {
+    if (hinted) return;
+    hinted = true;
+    try {
+      sessionStorage.setItem(HINTED_KEY, "1");
+    } catch {
+      /* as above */
+    }
+  }
+  function hint(sy: number) {
+    if (hinted) return;
+    const l = ledges.find(
+      (o) => o.shown && !o.wide && o.radius <= 20 && o.sent >= o.due
+        && o.top > sy + 100 && o.top < sy + vh - 40,
+    );
+    if (!l || sent.some((p) => p.l === l)) return;
+    learned();
+    const x = l.left + l.width * 0.2;
+    const b = makeBall(x, l.top, Math.max(5, Math.sqrt((takeSnow(l, x, 8) * PACK) / Math.PI)));
+    Object.assign(b, { mode: "resting", ledge: l, vx: Math.min(l.width, 150) * 1.1 });
+  }
+
   let lastScroll = window.scrollY;
   let colour = "";
 
@@ -696,6 +732,7 @@ export function startSnow(): () => void {
       ctx.arc(p.x, p.y, p.r, 0, 6.3);
     }
     gather(dt, sy);
+    hint(sy);
     for (const p of sent) {
       const r = p.r * Math.min(1, p.age * 3); // eases in, rather than appearing
       ctx.moveTo(p.x + r, p.y - sy);

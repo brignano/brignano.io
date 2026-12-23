@@ -31,6 +31,9 @@ The holiday can touch everything and block nothing. For Christmas week:
   on screen, flakes fall on it and build up over a few seconds; what it has
   collected is still there when you scroll back. (Finished mounds popping in
   looked wrong on a phone.)
+- **It shows itself once.** Once per visit, a small ball rolls a little way along
+  the first button by itself, because on a phone nothing else says the snow can
+  move. No words, and not for anyone who has already moved some.
 - **Nothing is covered.** Falling and settled snow is behind the content. A
   ball at rest never covers words or controls: where it would, it crumbles.
 - **One switch.** A snowflake button beside the theme button turns all of it off
