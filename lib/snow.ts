@@ -1,0 +1,641 @@
+// Snow you can play with (ADR-0016). Flakes fall behind the page, settle on
+// the elements marked `data-snow`, and can be scooped up, rolled into a ball,
+// thrown, and stacked into a snowman.
+//
+// The rule: it can touch everything and block nothing.
+//   - Flakes and settled snow are painted behind the content, never over text.
+//   - Only the snow itself takes the pointer, in a strip above each ledge that
+//     stops short of any link or button. Everything else stays clickable.
+//   - A ball only comes to rest where it covers no text or control; anywhere
+//     else it crumbles.
+//
+// Settled snow is one SVG path per ledge, placed in the document so it scrolls
+// natively with the page. Only the falling flakes are on a (fixed) canvas.
+// Colours are CSS (`.snow-*` in globals.css), so a theme switch just works.
+
+type Rect = { left: number; top: number; right: number; bottom: number };
+
+type Ledge = {
+  el: HTMLElement;
+  left: number; // page coordinates of the ledge's top edge
+  top: number;
+  width: number;
+  radius: number;
+  cap: number; // deepest the snow gets
+  wide: boolean;
+  h: Float32Array; // snow depth per column
+  svg: SVGSVGElement;
+  fill: SVGPathElement;
+  crest: SVGPathElement; // the outline, along the top only
+  hit: HTMLDivElement;
+  dirty: boolean;
+};
+
+type Flake = { x: number; y: number; r: number; v: number; phase: number; lands: boolean };
+type Bit = { x: number; y: number; vx: number; vy: number; r: number; life: number };
+
+type Ball = {
+  x: number;
+  y: number;
+  r: number;
+  vx: number;
+  vy: number;
+  turn: number;
+  mode: "held" | "flying" | "resting";
+  ledge: Ledge | null;
+  on: Ball | null;
+  el: HTMLDivElement;
+  spin: SVGGElement;
+};
+
+const COL = 4;
+const MAX_BALL = 44;
+const MAX_BALLS = 8;
+const PACK = 1.6; // how much ball a given amount of snow makes
+const GRAVITY = 1700;
+const SNOW_BELOW = 1; // the snow starts just under the edge, on its border
+const HIT = 28;
+const NS = "http://www.w3.org/2000/svg";
+
+const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+
+/** How far a rounded corner has dropped below the top edge at column x. */
+function drop(l: Ledge, x: number) {
+  const d = Math.min(x, l.width - x);
+  if (d >= l.radius) return 0;
+  const k = l.radius - Math.max(d, 0);
+  return l.radius - Math.sqrt(Math.max(0, l.radius * l.radius - k * k));
+}
+
+/** The deepest snow can sit at column x: none on a steep corner, tapering in. */
+function limit(l: Ledge, x: number) {
+  if (drop(l, x) > l.radius * 0.45) return 0;
+  const edge = Math.min(x, l.width - x) - (l.radius > 12 ? l.radius * 0.17 : 0);
+  return l.cap * Math.sqrt(clamp(edge / 18, 0, 1));
+}
+
+export function startSnow(): () => void {
+  const root = document.documentElement;
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const layer = document.createElement("div");
+  layer.className = "snow";
+  layer.setAttribute("aria-hidden", "true");
+  layer.setAttribute("data-print-hide", "");
+  const canvas = document.createElement("canvas");
+  canvas.className = "snow-sky";
+  layer.append(canvas);
+  document.body.append(layer);
+  root.setAttribute("data-snowing", "");
+  const ctx = canvas.getContext("2d");
+
+  let vw = 0;
+  let vh = 0;
+  let ledges: Ledge[] = [];
+  let keepClear: Rect[] = [];
+  const flakes: Flake[] = [];
+  const bits: Bit[] = [];
+  let balls: Ball[] = [];
+  let held: { ball: Ball; id: number; px: number; py: number; t: number } | null = null;
+  let wind = 0;
+
+  // ── Measuring the page ────────────────────────────────────────────────
+
+  function makeLedge(el: HTMLElement): Ledge {
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("class", "snow-pile");
+    const fill = document.createElementNS(NS, "path");
+    const crest = document.createElementNS(NS, "path");
+    crest.setAttribute("class", "snow-crest");
+    svg.append(fill, crest);
+    const hit = document.createElement("div");
+    hit.className = "snow-hit";
+    layer.append(svg, hit);
+    const l: Ledge = {
+      el, svg, fill, crest, hit,
+      left: 0, top: 0, width: 0, radius: 0, cap: 0, wide: false,
+      h: new Float32Array(0), dirty: true,
+    };
+    if (!still) {
+      hit.addEventListener("pointerdown", (e) => scoop(l, e));
+      // Phones nudge a touch to the nearest thing that can be clicked. Without
+      // a click listener the snow doesn't count, and the button below wins.
+      hit.addEventListener("click", () => {});
+    }
+    return l;
+  }
+
+  function measure() {
+    vw = root.clientWidth;
+    vh = window.innerHeight;
+    const sx = window.scrollX;
+    const sy = window.scrollY;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width !== Math.round(vw * dpr) || canvas.height !== Math.round(vh * dpr)) {
+      canvas.width = Math.round(vw * dpr);
+      canvas.height = Math.round(vh * dpr);
+      ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    // Text and controls: what a ball may not cover, and what the snow's
+    // pointer strip must stop short of.
+    const page = (r: DOMRect): Rect => ({
+      left: r.left + sx, top: r.top + sy, right: r.right + sx, bottom: r.bottom + sy,
+    });
+    const controls = [...document.querySelectorAll("a, button, input, textarea")]
+      .filter((e) => !layer.contains(e))
+      .map((e) => page(e.getBoundingClientRect()))
+      .filter((r) => r.right > r.left);
+    keepClear = [...controls];
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      if (!n.nodeValue?.trim()) continue;
+      range.selectNodeContents(n);
+      for (const r of range.getClientRects()) keepClear.push(page(r));
+    }
+
+    const found = [...document.querySelectorAll<HTMLElement>("[data-snow]")];
+    for (const l of ledges) {
+      if (!found.includes(l.el)) { l.svg.remove(); l.hit.remove(); }
+    }
+    ledges = found.map((el) => {
+      const l = ledges.find((x) => x.el === el) ?? makeLedge(el);
+      const r = page(el.getBoundingClientRect());
+      const width = r.right - r.left;
+      // Not until the section has faded in (components/scroll-reveal.tsx).
+      const hidden = root.classList.contains("js-reveal") && el.closest("[data-aos]:not(.is-visible)");
+      const shown = width > 0 && !hidden;
+      l.svg.style.display = l.hit.style.display = shown ? "" : "none";
+      if (l.left === r.left && l.top === r.top && l.width === width) return l;
+      const fresh = l.width !== width;
+      l.left = r.left;
+      l.top = r.top;
+      l.width = width;
+      l.wide = width > Math.min(560, vw * 0.8);
+      l.radius = Math.min(
+        parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0,
+        width / 2,
+        (r.bottom - r.top) / 2,
+      );
+      l.cap = l.wide ? 11 : clamp(width * 0.11, 6, 16);
+      if (fresh) {
+        l.h = new Float32Array(Math.max(2, Math.round(width / COL) + 1));
+        // A dusting to begin with, so there's something to play with at once.
+        for (let i = 0; i < l.h.length; i++) {
+          const wave = 0.5 + 0.13 * Math.sin(i * 0.11 + l.top) + 0.08 * Math.sin(i * 0.37);
+          l.h[i] = limit(l, i * COL) * wave * (still ? 1.4 : 1);
+        }
+      }
+      // The strip ends where the next control above begins.
+      let reach = HIT;
+      for (const c of controls) {
+        if (c.right > r.left && c.left < r.right && c.bottom <= r.top + 1) {
+          reach = Math.min(reach, r.top - c.bottom);
+        }
+      }
+      // A round ledge (the photo) needs the strip to come down its shoulders.
+      const lip = l.radius > 20 ? l.radius * 0.3 : 0;
+      Object.assign(l.hit.style, {
+        left: `${l.left}px`, top: `${l.top - reach}px`,
+        width: `${width}px`, height: `${Math.max(0, reach + lip)}px`,
+        // On a full-width ledge a vertical swipe must still scroll the page.
+        touchAction: l.wide ? "pan-y" : "none",
+      });
+      l.dirty = true;
+      return l;
+    });
+  }
+
+  // ── Drawing settled snow ──────────────────────────────────────────────
+
+  function drawLedge(l: Ledge) {
+    l.dirty = false;
+    const pad = l.cap + 4;
+    const lip = Math.ceil(l.radius * 0.5) + SNOW_BELOW;
+    l.svg.setAttribute("width", String(l.width));
+    l.svg.setAttribute("height", String(pad + lip));
+    l.svg.style.transform = `translate(${l.left}px, ${l.top - pad}px)`;
+    let d = "";
+    let top = "";
+    let run: [number, number, number][] = [];
+    const flush = () => {
+      if (run.length > 2) {
+        let line = `${run[0][0]},${run[0][2].toFixed(1)}`;
+        for (let i = 0; i < run.length - 1; i++) {
+          const [x, y] = run[i];
+          const [nx, ny] = run[i + 1];
+          line += `Q${x},${y.toFixed(1)} ${(x + nx) / 2},${((y + ny) / 2).toFixed(1)}`;
+        }
+        const end = run[run.length - 1];
+        line += `L${end[0]},${end[2].toFixed(1)}`;
+        top += `M${line}`;
+        d += `M${line}`;
+        for (let i = run.length - 2; i > 0; i--) d += `L${run[i][0]},${run[i][2].toFixed(1)}`;
+        d += "Z";
+      }
+      run = [];
+    };
+    for (let i = 0; i < l.h.length; i++) {
+      const x = Math.min(i * COL, l.width);
+      if (l.h[i] < 0.4) { flush(); continue; }
+      const base = pad + drop(l, x);
+      run.push([x, base - l.h[i], base + SNOW_BELOW]);
+    }
+    flush();
+    l.fill.setAttribute("d", d);
+    l.crest.setAttribute("d", top);
+  }
+
+  /** Snow slides off its own peaks, so piles stay soft mounds. */
+  function settle(l: Ledge) {
+    const { h } = l;
+    for (let i = 1; i < h.length; i++) {
+      const diff = h[i] - h[i - 1];
+      if (Math.abs(diff) > 1.1) {
+        const m = (diff - Math.sign(diff) * 1.1) * 0.25;
+        h[i] -= m;
+        h[i - 1] += m;
+        l.dirty = true;
+      }
+    }
+    for (let i = 0; i < h.length; i++) h[i] = Math.min(h[i], limit(l, i * COL));
+  }
+
+  function addSnow(l: Ledge, x: number, area: number) {
+    const mid = Math.round((x - l.left) / COL);
+    const each = area / (COL * 9);
+    for (let k = -3; k <= 3; k++) {
+      const i = mid + k;
+      if (i < 0 || i >= l.h.length) continue;
+      l.h[i] = Math.min(limit(l, i * COL), l.h[i] + each * (1 - Math.abs(k) / 4) * 2.2);
+    }
+    l.dirty = true;
+  }
+
+  /** Takes the snow a ball of radius r touches; returns how much. */
+  function takeSnow(l: Ledge, x: number, r: number) {
+    let area = 0;
+    const from = Math.floor((x - r - l.left) / COL);
+    const to = Math.ceil((x + r - l.left) / COL);
+    for (let i = Math.max(0, from); i <= Math.min(l.h.length - 1, to); i++) {
+      const cut = Math.max(0, l.h[i] - 0.2);
+      area += cut * COL;
+      l.h[i] -= cut;
+    }
+    if (area > 0) l.dirty = true;
+    return area;
+  }
+
+  // ── Snowballs ─────────────────────────────────────────────────────────
+
+  function makeBall(x: number, y: number, r: number): Ball {
+    const el = document.createElement("div");
+    el.className = "snow-ball";
+    el.innerHTML =
+      `<svg viewBox="-52 -52 104 104">` +
+      `<path class="snow-ball-body" d="M0,-50C29,-51 50,-28 50,1C50,30 28,50 -1,50C-30,50 -50,28 -50,-1C-49,-30 -28,-49 0,-50Z"/>` +
+      `<path class="snow-ball-shade" d="M46,-19C58,22 27,54 -14,48C24,42 45,18 46,-19Z"/>` +
+      `<g class="snow-ball-marks"><path d="M-26,-14q7,-7 15,-3M12,-30q8,0 12,6M-8,20q8,6 17,1M-34,14q3,6 8,8"/></g>` +
+      `<g class="snow-ball-face"><circle cx="-15" cy="-13" r="5"/><circle cx="15" cy="-13" r="5"/>` +
+      `<path class="snow-ball-nose" d="M-2,-3L30,5L-2,9Z"/><path class="snow-ball-smile" d="M-18,20Q0,34 18,20"/></g></svg>`;
+    layer.append(el);
+    const ball: Ball = {
+      x, y, r, vx: 0, vy: 0, turn: 0, mode: "held", ledge: null, on: null,
+      el, spin: el.querySelector<SVGGElement>(".snow-ball-marks")!,
+    };
+    el.addEventListener("pointerdown", (e) => {
+      if (held || e.button !== 0) return;
+      e.preventDefault();
+      hold(ball, e);
+    });
+    balls.push(ball);
+    if (balls.length > MAX_BALLS) {
+      const old = balls.find((b) => b.mode === "resting");
+      if (old) crumble(old);
+    }
+    return ball;
+  }
+
+  function placeBall(b: Ball) {
+    const size = b.r * 2.08;
+    b.el.style.width = b.el.style.height = `${size}px`;
+    b.el.style.transform = `translate(${b.x - size / 2}px, ${b.y - size / 2}px)`;
+    b.spin.setAttribute("transform", `rotate(${b.turn.toFixed(1)})`);
+    b.el.toggleAttribute("data-resting", b.mode === "resting");
+    // The top of a stack gets a face: two balls make a snowman.
+    const topper = b.mode === "resting" && !!b.on && !balls.some((o) => o.on === b);
+    b.el.toggleAttribute("data-face", topper);
+  }
+
+  function puff(x: number, y: number, r: number, vx = 0, vy = 0) {
+    const n = Math.round(clamp(r * 0.9, 5, 30));
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = 30 + Math.random() * (60 + r * 5);
+      bits.push({
+        x: x + Math.cos(a) * r * 0.5, y: y + Math.sin(a) * r * 0.5,
+        vx: Math.cos(a) * s + vx * 0.25, vy: Math.sin(a) * s - 60 - Math.abs(vy) * 0.12,
+        r: 1 + Math.random() * clamp(r * 0.13, 1, 4), life: 0.5 + Math.random() * 0.5,
+      });
+    }
+  }
+
+  function removeBall(b: Ball) {
+    b.el.remove();
+    balls = balls.filter((o) => o !== b);
+    for (const o of balls) if (o.on === b) letFall(o);
+  }
+
+  function crumble(b: Ball) {
+    puff(b.x, b.y, b.r, b.vx, b.vy);
+    if (b.ledge) {
+      for (let k = -1; k <= 1; k++) addSnow(b.ledge, b.x + k * b.r * 0.7, b.r * b.r * 0.6);
+    }
+    removeBall(b);
+  }
+
+  function letFall(b: Ball) {
+    b.mode = "flying";
+    b.on = null;
+    b.ledge = null;
+  }
+
+  function hold(b: Ball, e: PointerEvent) {
+    for (const o of balls) if (o.on === b) letFall(o);
+    b.mode = "held";
+    b.on = null;
+    b.ledge = null;
+    b.vx = b.vy = 0;
+    held = { ball: b, id: e.pointerId, px: e.clientX, py: e.clientY, t: performance.now() };
+    root.setAttribute("data-snow-held", "");
+    wake();
+  }
+
+  function scoop(l: Ledge, e: PointerEvent) {
+    if (held || e.button !== 0) return;
+    const x = e.clientX + window.scrollX;
+    // A finger near the end of a pile still means the pile.
+    const taken = takeSnow(l, x, 16) || takeSnow(l, x, 40);
+    if (taken < 6) return;
+    e.preventDefault(); // no text selection while rolling
+    const b = makeBall(x, e.clientY + window.scrollY, Math.sqrt((taken * PACK) / Math.PI));
+    hold(b, e);
+  }
+
+  function move(e: PointerEvent) {
+    if (!held) {
+      if (e.pointerType === "mouse") wind = clamp(wind + e.movementX * 0.5, -70, 70);
+      return;
+    }
+    if (e.pointerId !== held.id) return;
+    const b = held.ball;
+    const now = performance.now();
+    const dt = Math.max(0.004, (now - held.t) / 1000);
+    const dx = e.clientX - held.px;
+    const dy = e.clientY - held.py;
+    b.vx = b.vx * 0.6 + (dx / dt) * 0.4;
+    b.vy = b.vy * 0.6 + (dy / dt) * 0.4;
+    // Walk the path in small steps, so a fast swipe still picks up all of it.
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 6));
+    const x0 = held.px + window.scrollX;
+    const y0 = held.py + window.scrollY;
+    for (let s = 1; s <= steps; s++) {
+      const x = x0 + (dx * s) / steps;
+      const y = y0 + (dy * s) / steps;
+      for (const l of ledges) {
+        if (x < l.left - b.r || x > l.left + l.width + b.r) continue;
+        if (Math.abs(y - l.top) > b.r + l.cap + 6) continue;
+        const got = takeSnow(l, x, Math.max(8, b.r * 0.8));
+        b.r = Math.min(MAX_BALL, Math.sqrt(b.r * b.r + (got * PACK) / Math.PI));
+      }
+    }
+    b.x = e.clientX + window.scrollX;
+    b.y = e.clientY + window.scrollY;
+    b.turn += (dx / b.r) * 57;
+    held.px = e.clientX;
+    held.py = e.clientY;
+    held.t = now;
+  }
+
+  function release(e: PointerEvent) {
+    if (!held || e.pointerId !== held.id) return;
+    const b = held.ball;
+    // Held still before letting go: it drops, rather than keeping old speed.
+    if (performance.now() - held.t > 90) b.vx = b.vy = 0;
+    b.vx = clamp(b.vx, -1800, 1800);
+    b.vy = clamp(b.vy, -1500, 1500);
+    b.mode = "flying";
+    held = null;
+    root.removeAttribute("data-snow-held");
+    if (b.r < 6) crumble(b);
+  }
+
+  /** Whether a ball here would cover no words and no controls. */
+  function isClear(x: number, y: number, r: number) {
+    const k = r * 0.88;
+    return !keepClear.some(
+      (c) => c.right > x - k && c.left < x + k && c.bottom > y - k && c.top < y + k - 2,
+    );
+  }
+
+  function stepBall(b: Ball, dt: number) {
+    if (b.mode === "resting") {
+      const l = b.ledge;
+      if (!l) return;
+      // Follow the ledge if the page re-flowed, and keep rolling to a stop.
+      b.y = l.top - b.r + 2;
+      if (Math.abs(b.vx) > 4) {
+        b.x += b.vx * dt;
+        b.turn += ((b.vx * dt) / b.r) * 57;
+        b.vx *= Math.exp(-2.6 * dt);
+        const got = takeSnow(l, b.x, b.r * 0.5);
+        b.r = Math.min(MAX_BALL, Math.sqrt(b.r * b.r + (got * PACK) / Math.PI));
+        if (b.x < l.left || b.x > l.left + l.width) letFall(b);
+        else if (!isClear(b.x, b.y, b.r)) crumble(b);
+      }
+      return;
+    }
+    if (b.mode !== "flying") return;
+    const bottom = b.y + b.r;
+    b.vy += GRAVITY * dt;
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    b.turn += ((b.vx * dt) / b.r) * 40;
+
+    if (b.x < b.r || b.x > vw - b.r) { b.x = clamp(b.x, b.r, vw - b.r); crumble(b); return; }
+    if (b.y > window.scrollY + vh + b.r * 2) { removeBall(b); return; }
+    if (b.vy <= 0) return;
+
+    // On top of another ball: a gentle drop stacks, a throw smashes.
+    for (const o of balls) {
+      if (o === b || o.mode !== "resting" || balls.some((q) => q.on === o)) continue;
+      if (Math.abs(b.x - o.x) > o.r * 0.8 || bottom > o.y || b.y + b.r < o.y - o.r) continue;
+      const y = o.y - o.r - b.r * 0.82;
+      if (b.vy < 1100 && Math.abs(b.vx) < 500 && isClear(o.x, y, b.r)) {
+        Object.assign(b, { mode: "resting", on: o, ledge: null, x: o.x, y, vx: 0, vy: 0 });
+        o.vx = 0;
+      } else {
+        crumble(b);
+      }
+      return;
+    }
+    for (const l of ledges) {
+      if (b.x < l.left || b.x > l.left + l.width) continue;
+      const top = l.top + drop(l, b.x - l.left);
+      if (bottom > top + 3 || b.y + b.r < top) continue;
+      b.ledge = l;
+      if (b.vy > 1250 || l.radius > 20 || !isClear(b.x, top - b.r, b.r)) { crumble(b); return; }
+      b.y = l.top - b.r + 2;
+      b.vx = clamp(b.vx * 0.5, -260, 260);
+      b.vy = 0;
+      b.mode = "resting";
+      return;
+    }
+  }
+
+  // ── Falling snow ──────────────────────────────────────────────────────
+
+  function newFlake(anywhere: boolean): Flake {
+    const near = Math.random();
+    return {
+      x: Math.random() * vw,
+      y: anywhere ? Math.random() * vh : -6,
+      r: 0.8 + near * 1.8,
+      v: 22 + near * 40,
+      phase: Math.random() * 6.3,
+      lands: near > 0.35,
+    };
+  }
+
+  let lastScroll = window.scrollY;
+  let colour = "";
+
+  function stepSky(t: number, dt: number) {
+    if (!ctx) return;
+    const want = Math.round(clamp((vw * vh) / 11000, 30, 110));
+    while (flakes.length < want) flakes.push(newFlake(true));
+    flakes.length = want;
+    const sy = window.scrollY;
+    const scrolled = sy - lastScroll;
+    lastScroll = sy;
+    wind *= Math.exp(-1.2 * dt);
+
+    ctx.clearRect(0, 0, vw, vh);
+    if (tick % 30 === 1) colour = getComputedStyle(canvas).color; // follows the theme
+    ctx.fillStyle = colour;
+    ctx.beginPath();
+    for (const p of flakes) {
+      // Nearer flakes move more with the page, which gives it some depth.
+      p.y -= scrolled * (p.r / 4);
+      const y0 = p.y;
+      p.y += p.v * dt;
+      p.x += (Math.sin(t * 0.7 + p.phase) * 9 + wind * (p.r / 3)) * dt;
+      if (p.x < -5) p.x = vw + 5;
+      if (p.x > vw + 5) p.x = -5;
+      if (p.y < -vh * 0.2) p.y = vh;
+      let landed = false;
+      if (p.lands) {
+        for (const l of ledges) {
+          const lx = p.x - l.left;
+          if (lx < 0 || lx > l.width) continue;
+          const top = l.top - sy + drop(l, lx) - (l.h[Math.round(lx / COL)] ?? 0);
+          if (y0 > top || p.y < top) continue;
+          // A page-wide ledge only catches some, or nothing would fall past it.
+          if (l.wide && Math.random() > 0.4) continue;
+          addSnow(l, p.x, p.r * p.r * 13);
+          landed = true;
+          break;
+        }
+      }
+      if (landed || p.y > vh + 6) { Object.assign(p, newFlake(false)); continue; }
+      ctx.moveTo(p.x + p.r, p.y);
+      ctx.arc(p.x, p.y, p.r, 0, 6.3);
+    }
+    for (let i = bits.length - 1; i >= 0; i--) {
+      const p = bits[i];
+      p.life -= dt;
+      if (p.life <= 0) { bits.splice(i, 1); continue; }
+      p.vy += 700 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      const r = p.r * Math.min(1, p.life * 3);
+      ctx.moveTo(p.x + r, p.y - sy);
+      ctx.arc(p.x, p.y - sy, r, 0, 6.3);
+    }
+    ctx.fill();
+  }
+
+  // ── The loop ──────────────────────────────────────────────────────────
+
+  let raf = 0;
+  let last = 0;
+  let tick = 0;
+
+  function frame(now: number) {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(0.04, (now - last) / 1000 || 0.016);
+    last = now;
+    tick++;
+    if (!held && tick % 60 === 0) measure();
+    stepSky(now / 1000, dt);
+    for (const b of [...balls]) {
+      stepBall(b, dt);
+      if (balls.includes(b)) placeBall(b);
+    }
+    // Settled snow only needs redrawing a few times a second, unless someone
+    // is rolling it up.
+    if (held || balls.length || tick % 20 === 0) {
+      for (const l of ledges) {
+        settle(l);
+        if (l.dirty) drawLedge(l);
+      }
+    }
+  }
+
+  function wake() {
+    if (still || raf || document.hidden) return;
+    last = performance.now();
+    raf = requestAnimationFrame(frame);
+  }
+  function visibility() {
+    if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else wake();
+  }
+  function relayout() {
+    measure();
+    for (const l of ledges) if (l.dirty) drawLedge(l);
+  }
+
+  /** A section finished sliding in: put its snow where it ended up. */
+  function revealed(e: TransitionEvent) {
+    if (e.propertyName === "transform" && (e.target as Element).hasAttribute?.("data-aos") && !held) relayout();
+  }
+
+  relayout();
+  const ro = new ResizeObserver(relayout);
+  ro.observe(document.body);
+  window.addEventListener("resize", relayout);
+  document.addEventListener("transitionend", revealed);
+  if (!still) {
+    window.addEventListener("pointermove", move, { passive: true });
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+    document.addEventListener("visibilitychange", visibility);
+    wake();
+  }
+
+  return () => {
+    cancelAnimationFrame(raf);
+    raf = 0;
+    ro.disconnect();
+    window.removeEventListener("resize", relayout);
+    document.removeEventListener("transitionend", revealed);
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", release);
+    window.removeEventListener("pointercancel", release);
+    document.removeEventListener("visibilitychange", visibility);
+    root.removeAttribute("data-snowing");
+    root.removeAttribute("data-snow-held");
+    layer.remove();
+  };
+}

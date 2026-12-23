@@ -667,6 +667,52 @@ html[data-holiday-art] .holiday-slot[data-home] { height: calc(13rem + 2px); mar
 @keyframes hs-sway { from { transform: rotate(-10deg); } to { transform: rotate(10deg); } }
 @keyframes hs-hang { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
 
+/* ── Snow (lib/snow.ts, ADR-0016) ───────────────────────────────────────────
+   Flakes and settled snow are painted behind the content (z-index -1), so the
+   body lets <html>'s identical ground show through while it's on. In light it
+   is a pale blue, because white on a near-white page can't be seen. */
+html[data-snowing] body { background-color: transparent; }
+.snow {
+  --snow: light-dark(
+    color-mix(in srgb, var(--action) 13%, var(--neutral-0)),
+    color-mix(in srgb, var(--action) 10%, var(--neutral-800))
+  );
+  --snow-edge: light-dark(
+    color-mix(in srgb, var(--action) 34%, var(--neutral-0)),
+    color-mix(in srgb, var(--action) 30%, var(--neutral-600))
+  );
+}
+/* `contain` keeps redrawing the snow from laying the page out again. */
+.snow-sky {
+  position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%;
+  pointer-events: none; color: var(--snow-edge); opacity: 0.75;
+}
+.snow-pile { contain: strict; position: absolute; top: 0; left: 0; z-index: -1; pointer-events: none; }
+.snow-pile path { fill: var(--snow); }
+.snow-pile .snow-crest { fill: none; stroke: var(--snow-edge); stroke-width: 1; }
+/* Over the content, under the sticky header. */
+.snow-hit { position: absolute; z-index: 20; cursor: grab; }
+/* Above everything only while it's in the air; at rest it covers no text. */
+.snow-ball {
+  position: absolute; top: 0; left: 0; z-index: 60;
+  pointer-events: none; touch-action: none; user-select: none;
+}
+.snow-ball[data-resting] { z-index: 21; pointer-events: auto; cursor: grab; }
+.snow-ball svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.snow-ball-body { fill: var(--snow); stroke: var(--snow-edge); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.snow-ball-shade { fill: var(--snow-edge); opacity: 0.45; }
+.snow-ball-marks { fill: none; stroke: var(--snow-edge); stroke-width: 3; stroke-linecap: round; }
+.snow-ball-face { display: none; fill: light-dark(var(--ink), var(--bg)); }
+.snow-ball-nose { fill: var(--attention); }
+.snow-ball-smile { fill: none; stroke: light-dark(var(--ink), var(--bg)); stroke-width: 4; stroke-linecap: round; }
+.snow-ball[data-face] .snow-ball-face { display: inline; }
+.snow-ball[data-face] .snow-ball-marks { display: none; }
+html[data-snow-held], html[data-snow-held] * { cursor: grabbing !important; user-select: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .snow-hit { display: none !important; }
+  .snow-hint { display: none; }
+}
+
 /* Where an icon's tooltip goes in browsers without `interestfor`, for the two
    places with no room above the icon (components/icon-tip.tsx). */
 @supports not selector(:interest-source) {

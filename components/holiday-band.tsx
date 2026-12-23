@@ -39,6 +39,22 @@ export default function HolidayBand() {
     return () => clearInterval(t);
   }, [holiday]);
 
+  // Christmas week: snow that settles on the page and can be played with
+  // (lib/snow.ts, ADR-0016). Loaded only when it's on; closing the band stops it.
+  const snowing = home && holiday?.id === "winter";
+  useEffect(() => {
+    if (!snowing) return;
+    let gone = false;
+    let stop: (() => void) | undefined;
+    import("@/lib/snow").then(({ startSnow }) => {
+      if (!gone) stop = startSnow();
+    });
+    return () => {
+      gone = true;
+      stop?.();
+    };
+  }, [snowing]);
+
   const show = home && holiday && now;
   const scene = show ? sceneMarkup(holiday.id, sceneStep(holiday.id, day)) : null;
 
@@ -57,6 +73,11 @@ export default function HolidayBand() {
             <div className="max-w-6xl mx-auto flex items-center gap-3 md:gap-4">
               <p className="flex-1 font-semibold text-ink leading-snug">
                 {sceneLine(holiday, now, day)}
+                {snowing && (
+                  <span aria-hidden="true" className="snow-hint font-normal text-ink-soft">
+                    {" "}Scoop up some snow.
+                  </span>
+                )}
                 {!scene && (
                   <span aria-hidden="true" className="ml-1.5">
                     {holiday.emoji}

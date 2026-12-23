@@ -56,6 +56,7 @@ export default function Home() {
                   width={64}
                   height={64}
                   priority
+                  data-snow
                   className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover border border-line"
                 />
                 <div>
@@ -132,6 +133,7 @@ export default function Home() {
               >
                 <Link
                   href="/resume"
+                  data-snow
                   className="btn btn-lg btn-primary md:flex-shrink-0 max-sm:px-3.5 max-sm:gap-1.5 max-sm:text-[0.9375rem]"
                   onClick={() => {
                     event("cta_clicked", {
@@ -151,6 +153,7 @@ export default function Home() {
                     engineers-only page on the site. Email works for everyone. */}
                 <a
                   href="mailto:hi@brignano.io"
+                  data-snow
                   className="btn btn-lg btn-secondary md:flex-shrink-0 max-sm:px-3.5 max-sm:gap-1.5 max-sm:text-[0.9375rem]"
                   onClick={() => {
                     event("cta_clicked", {
@@ -210,6 +213,7 @@ export default function Home() {
             headline that reads on its own, one plain line, and where it goes. */}
         <section
           id="work"
+          data-snow
           className="py-10 md:py-16 border-t border-line"
           data-aos="fade-up"
           data-aos-duration={800}
@@ -225,7 +229,7 @@ export default function Home() {
               All notes →
             </Link>
           </div>
-          <ul className="border-t border-line-strong">
+          <ul data-snow className="border-t border-line-strong">
             {proudOf.map((item) => {
               const body = (
                 <>
@@ -292,11 +296,12 @@ export default function Home() {
             is his pick (Nov 2026). Captions and copy state only what he gave. */}
         <section
           id="contact"
+          data-snow
           className="py-12 md:py-20 border-t border-line grid md:grid-cols-2 gap-8 md:gap-14 items-center"
           data-aos="fade-up"
           data-aos-duration={800}
         >
-          <div className="relative aspect-[4/5] md:aspect-[3/4] max-h-[34rem] w-full overflow-hidden rounded-xl border border-line bg-card">
+          <div data-snow className="relative aspect-[4/5] md:aspect-[3/4] max-h-[34rem] w-full overflow-hidden rounded-xl border border-line bg-card">
             <Image
               src="/life/exploring.jpg"
               alt="Anthony on a rock above a turquoise mountain lake, peaks behind"
@@ -321,6 +326,7 @@ export default function Home() {
             </p>
             <a
               href="mailto:hi@brignano.io"
+              data-snow
               className="btn btn-lg btn-primary"
               onClick={() => {
                 event("cta_clicked", {

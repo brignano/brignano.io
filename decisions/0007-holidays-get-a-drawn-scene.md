@@ -1,6 +1,6 @@
 # ADR-0007: Each holiday gets a drawn scene on the home page
 
-**Status:** accepted · 2026-12-20 · issue #402 · wireframe
+**Status:** accepted · amended by [ADR-0016](0016-snow-you-can-play-with.md) · 2026-12-20 · issue #402 · wireframe
 [holiday-moments.html](../proposals/wireframes/holiday-moments.html)
 **Supersedes:** [ADR-0005](0005-holiday-is-a-greeting.md) and [ADR-0006](0006-holiday-only-bar.md)
 
