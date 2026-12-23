@@ -24,3 +24,4 @@ not here.
 | [0013](0013-proud-of-is-mostly-my-own.md) | "Work I'm proud of" is three of my own projects and one from work (amends 0011) | 2026-12-22 |
 | [0014](0014-proud-of-lists-only-shipped-work.md) | "Work I'm proud of" lists only things people can use today (amends 0013) | 2026-12-22 |
 | [0015](0015-homelab-page-is-a-timeline.md) | The homelab page tells how it grew, one chapter at a time (amends 0012) | 2026-12-22 |
+| [0016](0016-snow-you-can-play-with.md) | Christmas week has no band: it snows on the page, and you can play with it (amends 0007) | 2026-12-23 |

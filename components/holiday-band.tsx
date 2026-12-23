@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import IconTip, { opensTip } from "@/components/icon-tip";
 import { sceneLine, sceneMarkup, sceneStep } from "@/lib/holiday-scenes";
+import HolidayLights from "@/components/holiday-lights";
 import { useHoliday } from "@/lib/use-holiday";
 
 /**
@@ -12,8 +13,10 @@ import { useHoliday } from "@/lib/use-holiday";
  * holiday-moments.html). On the home page, while a holiday is on: a drawn
  * picture of it (lib/holiday-scenes.ts) and one line underneath that says
  * something only that holiday has (which night of Hanukkah, Kwanzaa's
- * principle of the day, days to Christmas, the countdown to midnight on New
- * Year's Eve) and a close button that hides it for that holiday only. Other pages only get the holiday's colour on the logo cursor.
+ * principle of the day, the countdown to midnight on New Year's Eve) and a
+ * close button that hides it for that holiday only. Other pages only get the
+ * holiday's colour on the logo cursor. Christmas week is different: no band,
+ * lights on every page (ADR-0016).
  *
  * The picture is a band of its own, not laid over the page, so it never
  * covers text or takes clicks or focus. Its gentle motion (twinkling lights,
@@ -38,6 +41,31 @@ export default function HolidayBand() {
     const t = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(t);
   }, [holiday]);
+
+  // Christmas week has no band (ADR-0016): lights hang under the header, trees
+  // stand on the footer, and it snows on the home page (lib/snow.ts, loaded
+  // only while it's on). The header's snowflake button turns it all off.
+  const snowing = home && holiday?.id === "winter";
+  useEffect(() => {
+    if (!snowing) return;
+    let gone = false;
+    let stop: (() => void) | undefined;
+    import("@/lib/snow").then(({ startSnow }) => {
+      if (!gone) stop = startSnow();
+    });
+    return () => {
+      gone = true;
+      stop?.();
+    };
+  }, [snowing]);
+
+  if (holiday?.id === "winter") {
+    return (
+      <div data-print-hide data-home={home ? "" : undefined} className="holiday-slot">
+        <HolidayLights />
+      </div>
+    );
+  }
 
   const show = home && holiday && now;
   const scene = show ? sceneMarkup(holiday.id, sceneStep(holiday.id, day)) : null;

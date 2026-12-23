@@ -612,10 +612,10 @@ html[data-holiday="diwali"] { --holiday-mark: var(--attention); }
 }
 .holiday-line > div { width: 100%; }
 
-html[data-holiday] .holiday-slot[data-home] { height: calc(3rem + 2px); margin-bottom: -1rem; }
+html[data-holiday]:where(:not([data-holiday="winter"])) .holiday-slot[data-home] { height: calc(3rem + 2px); margin-bottom: -1rem; }
 html[data-holiday-art] .holiday-slot[data-home] { height: calc(13rem + 2px); margin-bottom: -2rem; }
 @media (min-width: 64rem) {
-  html[data-holiday] .holiday-slot[data-home] { margin-bottom: 0; }
+  html[data-holiday]:where(:not([data-holiday="winter"])) .holiday-slot[data-home] { margin-bottom: 0; }
   html[data-holiday-art] .holiday-slot[data-home] { margin-bottom: -4rem; }
 }
 
@@ -626,14 +626,14 @@ html[data-holiday-art] .holiday-slot[data-home] { height: calc(13rem + 2px); mar
 @media (max-width: 47.99rem) {
   .holiday-scene { height: 6rem; }
   .holiday-line { min-height: 3.5rem; padding: 0.25rem 0.5rem 0.25rem 1.5rem; font-size: 0.875rem; }
-  html[data-holiday] .holiday-slot[data-home] { height: calc(3.5rem + 2px); margin-bottom: -2rem; }
+  html[data-holiday]:where(:not([data-holiday="winter"])) .holiday-slot[data-home] { height: calc(3.5rem + 2px); margin-bottom: -2rem; }
   html[data-holiday-art] .holiday-slot[data-home] { height: calc(9.5rem + 2px); margin-bottom: -2rem; }
 }
 
 /* Gentle motion, only for visitors who haven't asked for less. */
 @media (prefers-reduced-motion: no-preference) {
   .holiday-scene .hs-tw { animation: hs-twinkle 1.6s ease-in-out var(--d, 0s) infinite alternate; }
-  .holiday-scene .hs-gl { animation: hs-glow 4s ease-in-out var(--d, 0s) infinite alternate; }
+  :is(.holiday-scene, .holiday-lights) .hs-gl { animation: hs-glow 4s ease-in-out var(--d, 0s) infinite alternate; }
   .holiday-scene .hs-fl {
     transform-box: fill-box; transform-origin: 50% 100%;
     animation: hs-flicker 1.4s ease-in-out var(--d, 0s) infinite alternate;
@@ -666,6 +666,66 @@ html[data-holiday-art] .holiday-slot[data-home] { height: calc(13rem + 2px); mar
 }
 @keyframes hs-sway { from { transform: rotate(-10deg); } to { transform: rotate(10deg); } }
 @keyframes hs-hang { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+
+/* ── Snow (lib/snow.ts, ADR-0016) ───────────────────────────────────────────
+   Flakes and settled snow are painted behind the content (z-index -1), so the
+   body lets <html>'s identical ground show through while it's on. In light it
+   is a pale blue, because white on a near-white page can't be seen. */
+html[data-snowing] body { background-color: transparent; }
+html[data-holiday="winter"] {
+  --hs-snow: light-dark(var(--neutral-0), var(--neutral-800));
+  --snow: light-dark(
+    color-mix(in srgb, var(--action) 13%, var(--neutral-0)),
+    color-mix(in srgb, var(--action) 10%, var(--neutral-800))
+  );
+  --snow-edge: light-dark(
+    color-mix(in srgb, var(--action) 34%, var(--neutral-0)),
+    color-mix(in srgb, var(--action) 30%, var(--neutral-600))
+  );
+}
+/* `contain` keeps redrawing the snow from laying the page out again. */
+.snow-sky {
+  position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%;
+  pointer-events: none; color: var(--snow-edge); opacity: 0.75;
+}
+.snow-pile { contain: strict; position: absolute; top: 0; left: 0; z-index: -1; pointer-events: none; }
+.snow-pile path { fill: var(--snow); }
+.snow-pile .snow-crest { fill: none; stroke: var(--snow-edge); stroke-width: 1; }
+/* Over the content, under the sticky header. Only fingers need it: it hands
+   sideways swipes to the snow and leaves up and down to the page. */
+.snow-hit { position: absolute; z-index: 20; pointer-events: none; touch-action: pan-y; }
+@media (pointer: coarse) { .snow-hit { pointer-events: auto; } }
+
+/* Lights hang from the header's edge, in the space every page keeps there. */
+.holiday-lights { position: absolute; top: -1px; left: 0; width: 100%; height: 2.5rem; overflow: hidden; pointer-events: none; }
+.holiday-lights svg { display: block; width: 100%; height: 100%; }
+.holiday-lights .hs-bulb { pointer-events: auto; transform-box: fill-box; transform-origin: 50% 0; }
+/* Trees stand on the footer's line, in the gap above it. */
+.holiday-ground { position: absolute; bottom: 100%; left: 0; width: 100%; height: 7.5rem; overflow: hidden; pointer-events: none; }
+.holiday-ground svg { display: block; width: 100%; height: 100%; }
+@media (max-width: 63.99rem) {
+  .holiday-ground { height: 6rem; }
+  footer:has(> .holiday-ground) { margin-top: 7rem; }
+}
+/* Above everything only while it's in the air; at rest it covers no text. */
+.snow-ball {
+  position: absolute; top: 0; left: 0; z-index: 60;
+  pointer-events: none; touch-action: none; user-select: none;
+}
+.snow-ball[data-resting] { z-index: 21; pointer-events: auto; cursor: grab; }
+.snow-ball svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.snow-ball-body { fill: var(--snow); stroke: var(--snow-edge); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.snow-ball-shade { fill: var(--snow-edge); opacity: 0.45; }
+.snow-ball-marks { fill: none; stroke: var(--snow-edge); stroke-width: 3; stroke-linecap: round; }
+.snow-ball-face { display: none; fill: light-dark(var(--ink), var(--bg)); }
+.snow-ball-nose { fill: var(--attention); }
+.snow-ball-smile { fill: none; stroke: light-dark(var(--ink), var(--bg)); stroke-width: 4; stroke-linecap: round; }
+.snow-ball[data-face] .snow-ball-face { display: inline; }
+.snow-ball[data-face] .snow-ball-marks { display: none; }
+html[data-snow-held], html[data-snow-held] * { cursor: grabbing !important; user-select: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .snow-hit { display: none !important; }
+}
 
 /* Where an icon's tooltip goes in browsers without `interestfor`, for the two
    places with no room above the icon (components/icon-tip.tsx). */
