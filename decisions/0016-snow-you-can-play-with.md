@@ -1,6 +1,6 @@
 # ADR-0016: Christmas week snows on the page, and you can play with it
 
-**Status:** proposed · 2026-12-23 · #494 · amends ADR-0007 (Christmas week has no band)
+**Status:** accepted · 2026-12-23 · #494 · amends ADR-0007 (Christmas week has no band)
 
 ## Context
 

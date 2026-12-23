@@ -52,7 +52,8 @@ type Ball = {
 };
 
 const COL = 4;
-const MAX_BALL = 44;
+const MAX_BALL = 28;
+const HEAD = 0.78; // a snowman's head, next to the ball under it
 const MAX_BALLS = 8;
 const PACK = 1.8; // how much ball a given amount of snow makes
 const GRAVITY = 1700;
@@ -499,8 +500,10 @@ export function startSnow(): () => void {
       const gap = o.x - b.x;
       if (Math.abs(gap) > (b.r + o.r) * 0.95 || gap * b.vx <= 0) continue;
       if (b.r < 7) { grow(o, b.r * b.r * 1.7); removeBall(b); return; }
-      const y = o.y - o.r - b.r * 0.82;
-      if (b.r <= o.r * 1.1 && !topper(o) && !topper(b) && Math.abs(b.vx) > 40 && isClear(o.x, y, b.r)) {
+      const head = Math.min(b.r, o.r * HEAD);
+      const y = o.y - o.r - head * 0.82;
+      if (b.r <= o.r * 1.1 && !topper(o) && !topper(b) && Math.abs(b.vx) > 40 && isClear(o.x, y, head)) {
+        b.r = head;
         const over = 14;
         const up = Math.sqrt(2 * GRAVITY * (b.y - y + over));
         letFall(b);
@@ -519,6 +522,10 @@ export function startSnow(): () => void {
   function stepBall(b: Ball, dt: number) {
     if (b.mode === "resting") {
       const l = b.ledge;
+      if (b.on) {
+        b.x = b.on.x;
+        b.y = b.on.y - b.on.r - b.r * 0.82;
+      }
       if (!l) return;
       // Follow the ledge if the page re-flowed, and keep rolling to a stop.
       b.y = l.top - b.r + 2;
@@ -552,8 +559,10 @@ export function startSnow(): () => void {
     for (const o of balls) {
       if (o === b || o.mode !== "resting" || balls.some((q) => q.on === o)) continue;
       if (Math.abs(b.x - o.x) > o.r * 0.8 || bottom > o.y || b.y + b.r < o.y - o.r) continue;
-      const y = o.y - o.r - b.r * 0.82;
-      if (b.vy < 1100 && Math.abs(b.vx) < 500 && isClear(o.x, y, b.r)) {
+      const head = Math.min(b.r, o.r * HEAD);
+      const y = o.y - o.r - head * 0.82;
+      if (b.vy < 1100 && Math.abs(b.vx) < 500 && isClear(o.x, y, head)) {
+        b.r = head;
         Object.assign(b, { mode: "resting", on: o, ledge: null, x: o.x, y, vx: 0, vy: 0 });
         o.vx = 0;
       } else {
