@@ -27,6 +27,10 @@ The holiday can touch everything and block nothing. For Christmas week:
   another hops on top and becomes a snowman. No click needed; a ball at rest can
   still be picked up. On a phone, a sideways swipe along the snow does the same
   and up and down still scrolls (`lib/snow.ts`).
+- **Snow is seen landing.** Everything starts bare. When a button or line comes
+  on screen, flakes fall on it and build up over a few seconds; what it has
+  collected is still there when you scroll back. (Finished mounds popping in
+  looked wrong on a phone.)
 - **Nothing is covered.** Falling and settled snow is behind the content. A
   ball at rest never covers words or controls: where it would, it crumbles.
 - **One switch.** A snowflake button beside the theme button turns all of it off

@@ -32,9 +32,14 @@ type Ledge = {
   crest: SVGPathElement; // the outline, along the top only
   hit: HTMLDivElement;
   dirty: boolean;
+  shown: boolean; // its section has finished fading in
+  sent: number; // flakes sent to it so far, of `due`
+  due: number;
 };
 
 type Flake = { x: number; y: number; r: number; v: number; phase: number; lands: boolean };
+/** A flake on its way to one ledge, in page coordinates. */
+type Sent = { l: Ledge; x: number; y: number; r: number; v: number; age: number; area: number };
 type Bit = { x: number; y: number; vx: number; vy: number; r: number; life: number };
 
 type Ball = {
@@ -57,6 +62,7 @@ const HEAD = 0.78; // a snowman's head, next to the ball under it
 const MAX_BALLS = 8;
 const PACK = 1.8; // how much ball a given amount of snow makes
 const GRAVITY = 1700;
+const GATHER = 5; // seconds for a ledge to collect its first snow
 const SNOW_BELOW = 1; // the snow starts just under the edge, on its border
 const HIT = 28;
 const NS = "http://www.w3.org/2000/svg";
@@ -99,6 +105,7 @@ export function startSnow(): () => void {
   let keepClear: Rect[] = [];
   const flakes: Flake[] = [];
   const bits: Bit[] = [];
+  let sent: Sent[] = [];
   let balls: Ball[] = [];
   let held: { ball: Ball; id: number; px: number; py: number; t: number } | null = null;
   let wind = 0;
@@ -118,7 +125,7 @@ export function startSnow(): () => void {
     const l: Ledge = {
       el, svg, fill, crest, hit,
       left: 0, top: 0, width: 0, radius: 0, cap: 0, wide: false,
-      h: new Float32Array(0), dirty: true,
+      h: new Float32Array(0), dirty: true, shown: false, sent: 0, due: 0,
     };
     // Phones nudge a touch to the nearest thing that can be clicked. Without a
     // click listener the snow doesn't count, and the button below wins.
@@ -164,10 +171,13 @@ export function startSnow(): () => void {
       const l = ledges.find((x) => x.el === el) ?? makeLedge(el);
       const r = page(el.getBoundingClientRect());
       const width = r.right - r.left;
-      // Not until the section has faded in (components/scroll-reveal.tsx).
-      const hidden = root.classList.contains("js-reveal") && el.closest("[data-aos]:not(.is-visible)");
-      const shown = width > 0 && !hidden;
-      l.svg.style.display = l.hit.style.display = shown ? "" : "none";
+      // Not until the section has finished sliding in (components/
+      // scroll-reveal.tsx), or snow would settle beside where it ends up.
+      const slide = root.classList.contains("js-reveal") ? el.closest("[data-aos]") : null;
+      const style = slide && getComputedStyle(slide);
+      const hidden = !!style && (style.opacity !== "1" || !new DOMMatrix(style.transform).isIdentity);
+      l.shown = width > 0 && !hidden;
+      l.svg.style.display = l.hit.style.display = l.shown ? "" : "none";
       if (l.left === r.left && l.top === r.top && l.width === width) return l;
       const fresh = l.width !== width;
       l.left = r.left;
@@ -182,10 +192,13 @@ export function startSnow(): () => void {
       l.cap = l.wide ? 11 : clamp(width * 0.11, 6, 16);
       if (fresh) {
         l.h = new Float32Array(Math.max(2, Math.round(width / COL) + 1));
-        // A dusting to begin with, so there's something to play with at once.
-        for (let i = 0; i < l.h.length; i++) {
-          const wave = 0.5 + 0.13 * Math.sin(i * 0.11 + l.top) + 0.08 * Math.sin(i * 0.37);
-          l.h[i] = limit(l, i * COL) * wave * (still ? 1.4 : 1);
+        // It starts bare and collects once it's on screen (`gather`). Where
+        // nothing may move, a still dusting is there from the start.
+        l.sent = 0;
+        l.due = Math.round(clamp(width / 5, 16, 110));
+        for (let i = 0; still && i < l.h.length; i++) {
+          const wave = 0.7 + 0.18 * Math.sin(i * 0.11 + l.top) + 0.11 * Math.sin(i * 0.37);
+          l.h[i] = limit(l, i * COL) * wave;
         }
       }
       // The strip ends where the next control above begins.
@@ -598,6 +611,36 @@ export function startSnow(): () => void {
     };
   }
 
+  /**
+   * A ledge that has come on screen is bare. Send it a few seconds of extra
+   * flakes, so its snow is seen landing. What it collects stays when it
+   * scrolls away, and a half-covered one carries on when it comes back.
+   */
+  function gather(dt: number, sy: number) {
+    for (const l of ledges) {
+      if (!l.shown || l.sent >= l.due || l.top < sy + 60 || l.top > sy + vh - 24) continue;
+      if (Math.random() > (l.due / GATHER) * dt) continue;
+      // Golden-ratio steps spread them evenly without looking like a pattern.
+      const x = ((l.sent * 0.618 + 0.31) % 1) * l.width;
+      const r = 1.2 + Math.random() * 1.3;
+      sent.push({
+        l, x: l.left + x, y: l.top - 50 - Math.random() * 80, r,
+        v: 55 + Math.random() * 45, age: 0,
+        area: (l.width * l.cap * 0.62) / l.due,
+      });
+      l.sent++;
+    }
+    sent = sent.filter((p) => {
+      p.age += dt;
+      p.y += p.v * dt;
+      const x = p.x - p.l.left;
+      if (x < 0 || x > p.l.width) return false;
+      if (p.y < p.l.top + drop(p.l, x) - (p.l.h[Math.round(x / COL)] ?? 0)) return true;
+      addSnow(p.l, p.x, p.area);
+      return false;
+    });
+  }
+
   let lastScroll = window.scrollY;
   let colour = "";
 
@@ -636,6 +679,7 @@ export function startSnow(): () => void {
       let landed = false;
       if (p.lands) {
         for (const l of ledges) {
+          if (!l.shown) continue;
           const lx = p.x - l.left;
           if (lx < 0 || lx > l.width) continue;
           const top = l.top - sy + drop(l, lx) - (l.h[Math.round(lx / COL)] ?? 0);
@@ -650,6 +694,12 @@ export function startSnow(): () => void {
       if (landed || p.y > vh + 6) { Object.assign(p, newFlake(false)); continue; }
       ctx.moveTo(p.x + p.r, p.y);
       ctx.arc(p.x, p.y, p.r, 0, 6.3);
+    }
+    gather(dt, sy);
+    for (const p of sent) {
+      const r = p.r * Math.min(1, p.age * 3); // eases in, rather than appearing
+      ctx.moveTo(p.x + r, p.y - sy);
+      ctx.arc(p.x, p.y - sy, r, 0, 6.3);
     }
     for (let i = bits.length - 1; i >= 0; i--) {
       const p = bits[i];
@@ -683,8 +733,8 @@ export function startSnow(): () => void {
       if (balls.includes(b)) placeBall(b);
     }
     // Settled snow only needs redrawing a few times a second, unless someone
-    // is rolling it up.
-    if (held || balls.length || tick % 20 === 0) {
+    // is rolling it up or a pile is just forming.
+    if (held || balls.length || tick % (sent.length ? 3 : 20) === 0) {
       for (const l of ledges) {
         settle(l);
         if (l.dirty) drawLedge(l);
