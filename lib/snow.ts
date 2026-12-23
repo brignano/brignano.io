@@ -679,7 +679,7 @@ export function startSnow(): () => void {
   function hint(sy: number) {
     if (hinted) return;
     const l = ledges.find(
-      (o) => o.shown && !o.wide && o.radius <= 20 && o.sent >= o.due * 0.45
+      (o) => o.shown && !o.wide && o.radius <= 20 && o.sent >= o.due * 0.3
         && o.top > sy + 100 && o.top < sy + vh - 40,
     );
     if (!l) return;
