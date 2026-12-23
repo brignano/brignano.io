@@ -160,42 +160,6 @@ function hanukkah(night: number) {
   return s;
 }
 
-/**
- * Kinara: three red on the left, black in the centre, three green on the
- * right. The black is lit first, then the rest alternate from the left,
- * red then green, working inward (Wikipedia, "Kinara").
- */
-export const KINARA_ORDER = [3, 0, 6, 1, 5, 2, 4];
-
-function kwanzaa(day: number) {
-  let s = sky("--attention", 14);
-  const kc = ["var(--danger)", "var(--attention)", "var(--success)", "var(--hs-black)"];
-  for (let x = 0, i = 0; x < W; x += 20, i++) {
-    s += `<rect x="${x}" y="186" width="20" height="14" fill="${kc[i % 4]}"/><rect x="${x + 6}" y="190" width="8" height="6" fill="${kc[(i + 2) % 4]}"/>`;
-  }
-  const cx = 800;
-  const base = 168;
-  s += `<rect x="${cx - 120}" y="${base}" width="240" height="16" rx="4" fill="var(--hs-wood)"/>`;
-  const cols = ["var(--danger)", "var(--danger)", "var(--danger)", "var(--hs-black)", "var(--success)", "var(--success)", "var(--success)"];
-  const lit = new Set(KINARA_ORDER.slice(0, day));
-  cols.forEach((c, i) => {
-    const x = cx - 102 + i * 34;
-    const top = base - (i === 3 ? 66 : 56);
-    s += `<rect x="${x - 6}" y="${top}" width="12" height="${base - top}" rx="1" fill="${c}" stroke="var(--line-strong)" stroke-width="${i === 3 ? 1 : 0}"/>`;
-    if (lit.has(i)) s += flame(x, top - 7, i * 0.29);
-  });
-  const corn = (x: number, rot: number) => {
-    let ear = `<g transform="translate(${x},176) rotate(${rot})"><path d="M0,0 Q-22,-20 -8,-58 Q-4,-26 0,0Z" fill="var(--success)"/><path d="M0,0 Q22,-20 8,-58 Q4,-26 0,0Z" fill="var(--success)"/><ellipse cx="0" cy="-34" rx="9" ry="28" fill="var(--attention)"/>`;
-    for (let i = 0; i < 6; i++) {
-      ear += `<line x1="-8" x2="8" y1="${-56 + i * 8}" y2="${-56 + i * 8}" stroke="color-mix(in srgb, var(--attention) 60%, var(--ink))" stroke-width="1" opacity=".5"/>`;
-    }
-    return ear + "</g>";
-  };
-  s += corn(490, -18) + corn(532, 8) + corn(570, -4);
-  s += `<path d="M1060,150 h44 l-6,22 h-32z" fill="var(--attention)"/><rect x="1074" y="172" width="16" height="12" fill="var(--attention)"/>`;
-  return s;
-}
-
 /** A firework: rays out from a point, blooming and fading on a loop. */
 function burst(x: number, y: number, rad: number, c: string, d: number) {
   let b = `<g class="hs-bu" ${delay(d)}>`;
@@ -802,9 +766,9 @@ function diwali() {
   return s;
 }
 
-/** Holidays that have a drawn scene. Every holiday in lib/holidays.ts has one. */
+/** Holidays that have a drawn scene. The rest are in lib/holiday-pages.ts. */
 export const SCENE_IDS = [
-  "hanukkah", "kwanzaa", "new-year", "thanksgiving",
+  "hanukkah", "new-year", "thanksgiving",
   "lunar-new-year", "valentines", "eid-al-fitr", "pi-day", "st-patricks", "holi",
   "easter", "earth-day", "eid-al-adha", "pride", "juneteenth", "independence-day",
   "halloween", "dia-de-muertos", "diwali",
@@ -815,7 +779,6 @@ export function sceneMarkup(id: string, step: number): string | null {
   let body: string;
   switch (id) {
     case "hanukkah": body = hanukkah(step); break;
-    case "kwanzaa": body = kwanzaa(step); break;
     case "new-year": body = newYear(); break;
     case "thanksgiving": body = thanksgiving(); break;
     case "lunar-new-year": body = lunarNewYear(); break;
@@ -838,29 +801,18 @@ export function sceneMarkup(id: string, step: number): string | null {
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${body}</svg>`;
 }
 
-const PRINCIPLES = [
-  ["Umoja", "unity"],
-  ["Kujichagulia", "self-determination"],
-  ["Ujima", "collective work and responsibility"],
-  ["Ujamaa", "cooperative economics"],
-  ["Nia", "purpose"],
-  ["Kuumba", "creativity"],
-  ["Imani", "faith"],
-];
-
 const atMidnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const daysBetween = (a: Date, b: Date) =>
   Math.round((atMidnight(b).getTime() - atMidnight(a).getTime()) / 86_400_000);
 
 /**
  * How far into the holiday it is, as the scene counts it: Hanukkah's night
- * (1-8), Kwanzaa's day (1-7). `day` is the 0-based day of the theme's window.
+ * (1-8). `day` is the 0-based day of the theme's window.
  */
 export function sceneStep(id: string, day: number): number {
   // Hanukkah's window opens the day before 25 Kislev, whose evening is the
   // first night.
   if (id === "hanukkah") return Math.min(8, Math.max(1, day + 1));
-  if (id === "kwanzaa") return Math.min(7, Math.max(1, day + 1));
   return 0;
 }
 
@@ -883,11 +835,6 @@ export function sceneLine(holiday: Holiday, now: Date, day: number): string {
     case "hanukkah": {
       const n = sceneStep("hanukkah", day);
       return day <= 7 ? `Happy Hanukkah! Night ${n} of 8.` : "Happy Hanukkah!";
-    }
-    case "kwanzaa": {
-      const n = sceneStep("kwanzaa", day);
-      const [name, meaning] = PRINCIPLES[n - 1];
-      return `Happy Kwanzaa! Day ${n}: ${name}, ${meaning}.`;
     }
     case "new-year": {
       const next = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear();
