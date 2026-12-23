@@ -13,8 +13,10 @@ import { useHoliday } from "@/lib/use-holiday";
  * holiday-moments.html). On the home page, while a holiday is on: a drawn
  * picture of it (lib/holiday-scenes.ts) and one line underneath that says
  * something only that holiday has (which night of Hanukkah, Kwanzaa's
- * principle of the day, days to Christmas, the countdown to midnight on New
- * Year's Eve) and a close button that hides it for that holiday only. Other pages only get the holiday's colour on the logo cursor.
+ * principle of the day, the countdown to midnight on New Year's Eve) and a
+ * close button that hides it for that holiday only. Other pages only get the
+ * holiday's colour on the logo cursor. Christmas week is different: no band,
+ * lights on every page (ADR-0016).
  *
  * The picture is a band of its own, not laid over the page, so it never
  * covers text or takes clicks or focus. Its gentle motion (twinkling lights,
