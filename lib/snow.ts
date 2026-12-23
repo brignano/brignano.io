@@ -1,11 +1,14 @@
-// Snow you can play with (ADR-0016). Flakes fall behind the page, settle on
-// the elements marked `data-snow`, and can be scooped up, rolled into a ball,
-// thrown, and stacked into a snowman.
+// Snow that reacts to you (ADR-0016). Flakes fall behind the page and settle on
+// the elements marked `data-snow`. Pass the pointer along settled snow (or
+// swipe along it on a phone) and it rolls up into a ball in front of you, off
+// the edge, and on to the next thing. A ball that rolls into another hops on
+// top and they make a snowman. No click needed.
 //
 // The rule: it can touch everything and block nothing.
 //   - Flakes and settled snow are painted behind the content, never over text.
-//   - Only the snow itself takes the pointer, in a strip above each ledge that
-//     stops short of any link or button. Everything else stays clickable.
+//   - With a mouse, nothing here takes the pointer except a ball at rest (it can
+//     be picked up). On touch, a strip above each ledge that stops short of any
+//     link or button listens for sideways swipes; up and down still scrolls.
 //   - A ball only comes to rest where it covers no text or control; anywhere
 //     else it crumbles.
 //
@@ -51,7 +54,7 @@ type Ball = {
 const COL = 4;
 const MAX_BALL = 44;
 const MAX_BALLS = 8;
-const PACK = 1.6; // how much ball a given amount of snow makes
+const PACK = 1.8; // how much ball a given amount of snow makes
 const GRAVITY = 1700;
 const SNOW_BELOW = 1; // the snow starts just under the edge, on its border
 const HIT = 28;
@@ -116,12 +119,9 @@ export function startSnow(): () => void {
       left: 0, top: 0, width: 0, radius: 0, cap: 0, wide: false,
       h: new Float32Array(0), dirty: true,
     };
-    if (!still) {
-      hit.addEventListener("pointerdown", (e) => scoop(l, e));
-      // Phones nudge a touch to the nearest thing that can be clicked. Without
-      // a click listener the snow doesn't count, and the button below wins.
-      hit.addEventListener("click", () => {});
-    }
+    // Phones nudge a touch to the nearest thing that can be clicked. Without a
+    // click listener the snow doesn't count, and the button below wins.
+    if (!still) hit.addEventListener("click", () => {});
     return l;
   }
 
@@ -199,8 +199,6 @@ export function startSnow(): () => void {
       Object.assign(l.hit.style, {
         left: `${l.left}px`, top: `${l.top - reach}px`,
         width: `${width}px`, height: `${Math.max(0, reach + lip)}px`,
-        // On a full-width ledge a vertical swipe must still scroll the page.
-        touchAction: l.wide ? "pan-y" : "none",
       });
       l.dirty = true;
       return l;
@@ -324,8 +322,7 @@ export function startSnow(): () => void {
     b.spin.setAttribute("transform", `rotate(${b.turn.toFixed(1)})`);
     b.el.toggleAttribute("data-resting", b.mode === "resting");
     // The top of a stack gets a face: two balls make a snowman.
-    const topper = b.mode === "resting" && !!b.on && !balls.some((o) => o.on === b);
-    b.el.toggleAttribute("data-face", topper);
+    b.el.toggleAttribute("data-face", b.mode === "resting" && !!b.on && !topper(b));
   }
 
   function puff(x: number, y: number, r: number, vx = 0, vy = 0) {
@@ -369,53 +366,109 @@ export function startSnow(): () => void {
     b.vx = b.vy = 0;
     held = { ball: b, id: e.pointerId, px: e.clientX, py: e.clientY, t: performance.now() };
     root.setAttribute("data-snow-held", "");
-    wake();
   }
 
-  function scoop(l: Ledge, e: PointerEvent) {
-    if (held || e.button !== 0) return;
-    const x = e.clientX + window.scrollX;
-    // A finger near the end of a pile still means the pile.
-    const taken = takeSnow(l, x, 16) || takeSnow(l, x, 40);
-    if (taken < 6) return;
-    e.preventDefault(); // no text selection while rolling
-    const b = makeBall(x, e.clientY + window.scrollY, Math.sqrt((taken * PACK) / Math.PI));
-    hold(b, e);
+  /** The topmost thing on a ball, if something is stacked on it. */
+  const topper = (b: Ball) => balls.find((o) => o.on === b);
+
+  /** Packs snow onto a ball, but never so much that it would cover words. */
+  function grow(b: Ball, area: number) {
+    if (area <= 0) return;
+    const r = Math.min(MAX_BALL, Math.sqrt(b.r * b.r + (area * PACK) / Math.PI));
+    if (b.ledge && !isClear(b.x, b.ledge.top - r + 2, r)) return;
+    b.r = r;
   }
 
-  function move(e: PointerEvent) {
-    if (!held) {
-      if (e.pointerType === "mouse") wind = clamp(wind + e.movementX * 0.5, -70, 70);
-      return;
-    }
-    if (e.pointerId !== held.id) return;
-    const b = held.ball;
-    const now = performance.now();
-    const dt = Math.max(0.004, (now - held.t) / 1000);
-    const dx = e.clientX - held.px;
-    const dy = e.clientY - held.py;
-    b.vx = b.vx * 0.6 + (dx / dt) * 0.4;
-    b.vy = b.vy * 0.6 + (dy / dt) * 0.4;
-    // Walk the path in small steps, so a fast swipe still picks up all of it.
+  /** The pointer went from one point to another (page coordinates). */
+  function sweep(x0: number, y0: number, x1: number, y1: number, dt: number) {
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const dir = Math.sign(dx);
+    const vx = clamp(dx / dt, -650, 650);
+    const vy = clamp(dy / dt, -900, 900);
+    const along = Math.abs(dx) > Math.abs(dy) * 0.6;
+    // Small steps, so a fast pass still touches all the snow on its way.
     const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 6));
-    const x0 = held.px + window.scrollX;
-    const y0 = held.py + window.scrollY;
     for (let s = 1; s <= steps; s++) {
       const x = x0 + (dx * s) / steps;
       const y = y0 + (dy * s) / steps;
       for (const l of ledges) {
-        if (x < l.left - b.r || x > l.left + l.width + b.r) continue;
-        if (Math.abs(y - l.top) > b.r + l.cap + 6) continue;
-        const got = takeSnow(l, x, Math.max(8, b.r * 0.8));
-        b.r = Math.min(MAX_BALL, Math.sqrt(b.r * b.r + (got * PACK) / Math.PI));
+        if (x < l.left - 4 || x > l.left + l.width + 4) continue;
+        const top = l.top + drop(l, x - l.left);
+        if (y < top - l.cap - 12 || y > top + 8) continue;
+        const got = takeSnow(l, x + dir * 4, 7);
+        if (got < 2) continue;
+        // Crossing it, or brushing it off something round: a bit of powder.
+        if (!along || l.radius > 20) {
+          if (got > 10) puff(x, top - 4, 5, vx, 0);
+          continue;
+        }
+        const ahead = balls.find(
+          (b) => b.mode === "resting" && b.ledge === l && Math.abs(b.x - x) < b.r + 18,
+        );
+        const b = ahead ?? makeBall(x, top, Math.sqrt((got * PACK) / Math.PI));
+        if (ahead) grow(b, got);
+        b.mode = "resting";
+        b.ledge = l;
+        b.vx = vx;
+        if ((b.x - x) * dir < b.r) b.x = x + dir * b.r;
       }
     }
-    b.x = e.clientX + window.scrollX;
-    b.y = e.clientY + window.scrollY;
-    b.turn += (dx / b.r) * 57;
-    held.px = e.clientX;
-    held.py = e.clientY;
-    held.t = now;
+    // Balls get shoved, or flicked up. Coming up to one slowly leaves it be,
+    // so it can be picked up.
+    if (Math.hypot(dx, dy) / dt < 140) return;
+    for (const b of balls) {
+      if (b.mode === "held" || Math.hypot(b.x - x1, b.y - y1) > b.r + 6) continue;
+      const on = topper(b);
+      if (on) letFall(on);
+      if (along) {
+        if (b.on) letFall(b);
+        b.vx = vx;
+        if ((b.x - x1) * dir < b.r * 0.8) b.x = x1 + dir * b.r * 0.8;
+      } else if (vy < 0) {
+        letFall(b);
+        b.vx = vx * 0.6;
+        b.vy = Math.min(vy, -320);
+      }
+    }
+  }
+
+  let seen: { id: number; x: number; y: number; t: number } | null = null;
+
+  function move(e: PointerEvent) {
+    const now = performance.now();
+    if (held) {
+      if (e.pointerId !== held.id) return;
+      const b = held.ball;
+      const dt = Math.max(0.004, (now - held.t) / 1000);
+      const dx = e.clientX - held.px;
+      b.vx = b.vx * 0.6 + (dx / dt) * 0.4;
+      b.vy = b.vy * 0.6 + ((e.clientY - held.py) / dt) * 0.4;
+      b.x = e.clientX + window.scrollX;
+      b.y = e.clientY + window.scrollY;
+      b.turn += (dx / b.r) * 57;
+      Object.assign(held, { px: e.clientX, py: e.clientY, t: now });
+      return;
+    }
+    const x = e.clientX + window.scrollX;
+    const y = e.clientY + window.scrollY;
+    const from = seen;
+    seen = { id: e.pointerId, x, y, t: now };
+    if (!from || from.id !== e.pointerId || now - from.t > 250) return;
+    if (e.pointerType === "mouse") {
+      wind = clamp(wind + e.movementX * 0.5, -70, 70);
+      if (e.buttons) return; // selecting text, not playing
+    }
+    sweep(from.x, from.y, x, y, Math.max(0.006, (now - from.t) / 1000));
+  }
+
+  /** Touch only: a finger landing starts a new stroke. */
+  function touchDown(e: PointerEvent) {
+    if (e.pointerType === "mouse") return;
+    seen = {
+      id: e.pointerId, x: e.clientX + window.scrollX, y: e.clientY + window.scrollY,
+      t: performance.now(),
+    };
   }
 
   function release(e: PointerEvent) {
@@ -439,6 +492,30 @@ export function startSnow(): () => void {
     );
   }
 
+  /** Rolling into another ball: hop on top if it fits, or nudge it along. */
+  function meet(b: Ball, l: Ledge) {
+    for (const o of balls) {
+      if (o === b || o.ledge !== l || o.mode !== "resting") continue;
+      const gap = o.x - b.x;
+      if (Math.abs(gap) > (b.r + o.r) * 0.95 || gap * b.vx <= 0) continue;
+      if (b.r < 7) { grow(o, b.r * b.r * 1.7); removeBall(b); return; }
+      const y = o.y - o.r - b.r * 0.82;
+      if (b.r <= o.r * 1.1 && !topper(o) && !topper(b) && Math.abs(b.vx) > 40 && isClear(o.x, y, b.r)) {
+        const over = 14;
+        const up = Math.sqrt(2 * GRAVITY * (b.y - y + over));
+        letFall(b);
+        b.vy = -up;
+        b.vx = gap / (up / GRAVITY + Math.sqrt((2 * over) / GRAVITY));
+        o.vx = 0;
+      } else {
+        if (!topper(o)) o.vx = b.vx * 0.7;
+        b.x = o.x - Math.sign(gap) * (b.r + o.r) * 0.95;
+        b.vx *= -0.2;
+      }
+      return;
+    }
+  }
+
   function stepBall(b: Ball, dt: number) {
     if (b.mode === "resting") {
       const l = b.ledge;
@@ -449,10 +526,14 @@ export function startSnow(): () => void {
         b.x += b.vx * dt;
         b.turn += ((b.vx * dt) / b.r) * 57;
         b.vx *= Math.exp(-2.6 * dt);
-        const got = takeSnow(l, b.x, b.r * 0.5);
-        b.r = Math.min(MAX_BALL, Math.sqrt(b.r * b.r + (got * PACK) / Math.PI));
+        grow(b, takeSnow(l, b.x, b.r * 0.5));
         if (b.x < l.left || b.x > l.left + l.width) letFall(b);
         else if (!isClear(b.x, b.y, b.r)) crumble(b);
+        else meet(b, l);
+      } else if (b.r < 7) {
+        // Too small to be a ball: it goes back to being snow.
+        addSnow(l, b.x, b.r * b.r * 2);
+        removeBall(b);
       }
       return;
     }
@@ -520,6 +601,14 @@ export function startSnow(): () => void {
     const scrolled = sy - lastScroll;
     lastScroll = sy;
     wind *= Math.exp(-1.2 * dt);
+    // A fast scroll shakes some snow loose.
+    if (Math.abs(scrolled) > 30 && ledges.length) {
+      const l = ledges[Math.floor(Math.random() * ledges.length)];
+      if (l.top > sy && l.top < sy + vh) {
+        const x = l.left + Math.random() * l.width;
+        if (takeSnow(l, x, 9) > 20) puff(x, l.top - 4, 7, 0, 0);
+      }
+    }
 
     ctx.clearRect(0, 0, vw, vh);
     if (tick % 30 === 1) colour = getComputedStyle(canvas).color; // follows the theme
@@ -528,12 +617,13 @@ export function startSnow(): () => void {
     for (const p of flakes) {
       // Nearer flakes move more with the page, which gives it some depth.
       p.y -= scrolled * (p.r / 4);
+      if (p.y < -20 || p.y > vh + 20) p.y = Math.random() * vh; // a long jump: spread them out again
       const y0 = p.y;
       p.y += p.v * dt;
       p.x += (Math.sin(t * 0.7 + p.phase) * 9 + wind * (p.r / 3)) * dt;
       if (p.x < -5) p.x = vw + 5;
       if (p.x > vw + 5) p.x = -5;
-      if (p.y < -vh * 0.2) p.y = vh;
+
       let landed = false;
       if (p.lands) {
         for (const l of ledges) {
@@ -617,6 +707,7 @@ export function startSnow(): () => void {
   window.addEventListener("resize", relayout);
   document.addEventListener("transitionend", revealed);
   if (!still) {
+    window.addEventListener("pointerdown", touchDown, { passive: true });
     window.addEventListener("pointermove", move, { passive: true });
     window.addEventListener("pointerup", release);
     window.addEventListener("pointercancel", release);
@@ -630,6 +721,7 @@ export function startSnow(): () => void {
     ro.disconnect();
     window.removeEventListener("resize", relayout);
     document.removeEventListener("transitionend", revealed);
+    window.removeEventListener("pointerdown", touchDown);
     window.removeEventListener("pointermove", move);
     window.removeEventListener("pointerup", release);
     window.removeEventListener("pointercancel", release);

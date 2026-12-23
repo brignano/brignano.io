@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import IconTip, { opensTip } from "@/components/icon-tip";
 import { sceneLine, sceneMarkup, sceneStep } from "@/lib/holiday-scenes";
+import HolidayLights from "@/components/holiday-lights";
 import { useHoliday } from "@/lib/use-holiday";
 
 /**
@@ -39,8 +40,9 @@ export default function HolidayBand() {
     return () => clearInterval(t);
   }, [holiday]);
 
-  // Christmas week: snow that settles on the page and can be played with
-  // (lib/snow.ts, ADR-0016). Loaded only when it's on; closing the band stops it.
+  // Christmas week has no band (ADR-0016): lights hang under the header, trees
+  // stand on the footer, and it snows on the home page (lib/snow.ts, loaded
+  // only while it's on). The header's snowflake button turns it all off.
   const snowing = home && holiday?.id === "winter";
   useEffect(() => {
     if (!snowing) return;
@@ -54,6 +56,14 @@ export default function HolidayBand() {
       stop?.();
     };
   }, [snowing]);
+
+  if (holiday?.id === "winter") {
+    return (
+      <div data-print-hide data-home={home ? "" : undefined} className="holiday-slot">
+        <HolidayLights />
+      </div>
+    );
+  }
 
   const show = home && holiday && now;
   const scene = show ? sceneMarkup(holiday.id, sceneStep(holiday.id, day)) : null;
@@ -73,11 +83,6 @@ export default function HolidayBand() {
             <div className="max-w-6xl mx-auto flex items-center gap-3 md:gap-4">
               <p className="flex-1 font-semibold text-ink leading-snug">
                 {sceneLine(holiday, now, day)}
-                {snowing && (
-                  <span aria-hidden="true" className="snow-hint font-normal text-ink-soft">
-                    {" "}Scoop up some snow.
-                  </span>
-                )}
                 {!scene && (
                   <span aria-hidden="true" className="ml-1.5">
                     {holiday.emoji}

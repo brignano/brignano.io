@@ -79,11 +79,10 @@ function flame(x: number, y: number, d: number) {
   );
 }
 
-/** A string of bulbs draped across the top. */
-function lights(colors: string[]) {
+/** A string of bulbs draped across the top. Each bulb is a `.hs-bulb`. */
+function lights(colors: string[], sag = 26) {
   const seg = 320;
   const y0 = -6;
-  const sag = 26;
   let d = "";
   let bulbs = "";
   let n = 0;
@@ -97,42 +96,36 @@ function lights(colors: string[]) {
       const y = (1 - t) ** 2 * y0 + 2 * (1 - t) * t * cy + t * t * y0;
       const c = colors[n % colors.length];
       bulbs +=
-        `<rect x="${f(x - 2.5)}" y="${f(y + 1)}" width="5" height="4" fill="var(--ink-soft)"/>` +
+        `<g class="hs-bulb"><rect x="${f(x - 2.5)}" y="${f(y + 1)}" width="5" height="4" fill="var(--ink-soft)"/>` +
         `<g class="hs-gl" ${delay((n * 0.53) % 4)}><circle cx="${f(x)}" cy="${f(y + 9)}" r="9" fill="${c}" opacity=".22"/>` +
-        `<ellipse cx="${f(x)}" cy="${f(y + 9)}" rx="4.5" ry="6.5" fill="${c}"/></g>`;
+        `<ellipse cx="${f(x)}" cy="${f(y + 9)}" rx="4.5" ry="6.5" fill="${c}"/></g></g>`;
       n++;
     }
   }
   return `<path d="${d}" fill="none" stroke="var(--ink-soft)" stroke-width="1.5"/>${bulbs}`;
 }
 
-function winter() {
+/** Winter has no band (ADR-0016): lights hang under the header… */
+export function winterLights() {
+  const colors = ["--danger", "--attention", "--action", "--success", "--mark-magenta"];
+  return `<svg viewBox="0 0 ${W} 40" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${lights(colors.map((c) => `var(${c})`), 18)}</svg>`;
+}
+
+/** …and trees stand in the snow on the footer's line. */
+export function winterGround() {
   const r = seeded(5);
-  let s = sky("--action", 14);
-  for (let i = 0; i < 90; i++) {
-    s += `<circle class="hs-tw" ${delay(r() * 3)} cx="${f(r() * W)}" cy="${f(r() * 150)}" r="${f(1 + r() * 2)}" fill="${SNOW}" opacity=".9"/>`;
-  }
-  s += `<path d="M0,170 Q260,140 520,162 T1060,158 T1600,150 V200 H0Z" fill="${SNOW}"/>`;
+  let s = `<path d="M0,104 Q260,86 520,100 T1060,98 T1600,92 V122 H0Z" fill="var(--snow)"/>`;
   const trees: [number, number, number][] = [
-    [60, 172, 80], [250, 175, 90], [310, 172, 60], [490, 168, 110],
-    [680, 170, 70], [920, 172, 130], [995, 170, 80], [1170, 168, 100],
-    [1330, 165, 75], [1385, 168, 110], [1540, 170, 90],
+    [60, 106, 64], [250, 107, 74], [306, 104, 48], [490, 105, 88], [668, 106, 50],
+    [742, 108, 100], [812, 106, 60], [900, 106, 78], [1170, 104, 82], [1330, 100, 60],
+    [1385, 102, 90], [1540, 104, 72],
   ];
   for (const [x, b, h] of trees) s += tree(x, b, h, r);
   s +=
-    `<rect x="872" y="150" width="26" height="22" fill="var(--danger)"/><rect x="883" y="150" width="4" height="22" fill="var(--attention)"/>` +
-    `<rect x="944" y="144" width="32" height="28" fill="var(--action)"/><rect x="958" y="144" width="4" height="28" fill="${SNOW}"/>`;
-  s += `<path d="M0,186 Q400,176 800,184 T1600,182 V200 H0Z" fill="${SNOW}"/>`;
-  return (
-    s +
-    lights([
-      "var(--danger)",
-      "var(--attention)",
-      "var(--success)",
-      "var(--action)",
-      "var(--mark-magenta)",
-    ])
-  );
+    `<rect x="700" y="90" width="22" height="18" fill="var(--danger)"/><rect x="709" y="90" width="4" height="18" fill="var(--attention)"/>` +
+    `<rect x="766" y="86" width="26" height="22" fill="var(--action)"/><rect x="777" y="86" width="4" height="22" fill="var(--snow)"/>`;
+  s += `<path d="M0,112 Q400,102 800,110 T1600,108 V122 H0Z" fill="var(--snow)"/>`;
+  return `<svg viewBox="0 0 ${W} 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${s}</svg>`;
 }
 
 function hanukkah(night: number) {
@@ -811,7 +804,7 @@ function diwali() {
 
 /** Holidays that have a drawn scene. Every holiday in lib/holidays.ts has one. */
 export const SCENE_IDS = [
-  "winter", "hanukkah", "kwanzaa", "new-year", "thanksgiving",
+  "hanukkah", "kwanzaa", "new-year", "thanksgiving",
   "lunar-new-year", "valentines", "eid-al-fitr", "pi-day", "st-patricks", "holi",
   "easter", "earth-day", "eid-al-adha", "pride", "juneteenth", "independence-day",
   "halloween", "dia-de-muertos", "diwali",
@@ -821,7 +814,6 @@ export const SCENE_IDS = [
 export function sceneMarkup(id: string, step: number): string | null {
   let body: string;
   switch (id) {
-    case "winter": body = winter(); break;
     case "hanukkah": body = hanukkah(step); break;
     case "kwanzaa": body = kwanzaa(step); break;
     case "new-year": body = newYear(); break;
@@ -888,12 +880,6 @@ export function untilMidnight(now: Date): string {
 export function sceneLine(holiday: Holiday, now: Date, day: number): string {
   const greeting = holiday.greeting ?? `Happy ${holiday.label}!`;
   switch (holiday.id) {
-    case "winter": {
-      const left = daysBetween(now, new Date(now.getFullYear(), 11, 25));
-      if (left > 1) return `${left} days to Christmas. Happy holidays!`;
-      if (left === 1) return "Christmas Eve. Happy holidays!";
-      return "Merry Christmas, and happy holidays!";
-    }
     case "hanukkah": {
       const n = sceneStep("hanukkah", day);
       return day <= 7 ? `Happy Hanukkah! Night ${n} of 8.` : "Happy Hanukkah!";

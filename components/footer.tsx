@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import HolidayGround from "@/components/holiday-ground";
 import { socialLinks } from "@/lib/constants";
 import { NOTES_LABEL, NOTES_PATH } from "@/lib/notes-path";
 import { OPEN_SHORTCUTS_EVENT } from "@/lib/shortcuts";
@@ -36,6 +37,7 @@ export default function Footer() {
 
   return (
     <footer className="border-t border-line mt-10 sm:mt-32 lg:mt-24 relative">
+      <HolidayGround />
       {/* The extra bottom padding below `sm` is clearance for <ScrollToTop>,
           which is fixed 24px off the bottom-right corner. */}
       <div className="max-w-7xl mx-auto md:px-16 px-6 pt-10 pb-24 sm:pb-10 lg:pt-16 lg:pb-12 flex flex-col gap-10">

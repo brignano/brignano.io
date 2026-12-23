@@ -8,8 +8,12 @@ import { HOLIDAY_OFF_KEY } from "@/lib/holiday-script";
 declare global {
   interface Window {
     __holiday?: string | null;
+    __holidayToday?: string | null;
   }
 }
+
+// Several components read today's holiday; turning it off or on tells them all.
+const CHANGED = "holiday-changed";
 
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -32,47 +36,66 @@ function mark(id: string | null) {
  * hydration, so the statically generated pages stay cacheable; the script has
  * already held the band's space by then, so nothing moves.
  *
- * `hide()` closes it for this holiday only (remembered in localStorage), so
+ * `today` is the holiday's id even when it is turned off, and `turn(on)` turns
+ * it off or back on. `hide()` closes it for this holiday only (remembered in localStorage), so
  * the next holiday still shows. Preview any holiday with `?holiday=<id>`, and
  * a later night of Hanukkah or day of Kwanzaa with `&day=N` (0-based).
  */
 export function useHoliday() {
-  const [found, setFound] = useState<{ holiday: Holiday | null; day: number }>({
+  const [found, setFound] = useState<{
+    holiday: Holiday | null;
+    today: string | null;
+    day: number;
+  }>({
     holiday: null,
+    today: null,
     day: 0,
   });
 
   useIsomorphicLayoutEffect(() => {
-    const id = window.__holiday ?? null;
-    // React can drop attributes the script set on <html> while hydrating;
-    // put them back before paint (as ThemeSync does for the theme).
-    mark(id);
-    const holiday = HOLIDAYS.find((h) => h.id === id) ?? null;
-    const params = new URLSearchParams(window.location.search);
-    const asked = Number(params.get("day"));
-    const day =
-      params.has("day") && Number.isFinite(asked)
-        ? asked
-        : holiday
-          ? dayInWindow(holiday, new Date())
-          : 0;
-    setFound({ holiday, day });
+    const read = () => {
+      const id = window.__holiday ?? null;
+      // React can drop attributes the script set on <html> while hydrating;
+      // put them back before paint (as ThemeSync does for the theme).
+      mark(id);
+      const holiday = HOLIDAYS.find((h) => h.id === id) ?? null;
+      const params = new URLSearchParams(window.location.search);
+      const asked = Number(params.get("day"));
+      const day =
+        params.has("day") && Number.isFinite(asked)
+          ? asked
+          : holiday
+            ? dayInWindow(holiday, new Date())
+            : 0;
+      setFound({ holiday, today: window.__holidayToday ?? null, day });
+    };
+    read();
+    window.addEventListener(CHANGED, read);
+    return () => window.removeEventListener(CHANGED, read);
   }, []);
 
-  const id = found.holiday?.id;
-  const hide = useCallback(() => {
-    if (!id) return;
-    try {
-      const v = JSON.parse(localStorage.getItem(HOLIDAY_OFF_KEY) ?? "[]");
-      const ids: string[] = Array.isArray(v) ? v : [];
-      if (!ids.includes(id)) localStorage.setItem(HOLIDAY_OFF_KEY, JSON.stringify([...ids, id]));
-    } catch {
-      /* storage blocked: it hides for this visit only */
-    }
-    window.__holiday = null;
-    mark(null);
-    setFound({ holiday: null, day: 0 });
-  }, [id]);
+  const { today } = found;
+  const turn = useCallback(
+    (on: boolean) => {
+      if (!today) return;
+      try {
+        const v = JSON.parse(localStorage.getItem(HOLIDAY_OFF_KEY) ?? "[]");
+        const ids = (Array.isArray(v) ? v : []).filter(
+          (id: string) => id !== today
+        );
+        localStorage.setItem(
+          HOLIDAY_OFF_KEY,
+          JSON.stringify(on ? ids : [...ids, today])
+        );
+      } catch {
+        /* storage blocked: it only lasts for this visit */
+      }
+      window.__holiday = on ? today : null;
+      window.dispatchEvent(new Event(CHANGED));
+    },
+    [today]
+  );
+  const hide = useCallback(() => turn(false), [turn]);
 
-  return { ...found, hide };
+  return { ...found, hide, turn };
 }

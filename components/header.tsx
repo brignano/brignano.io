@@ -5,6 +5,7 @@ import Logo from "@/components/logo";
 import { usePathname } from "next/navigation";
 import { Bars3Icon, XMarkIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
+import SnowToggle from "@/components/snow-toggle";
 import ThemeMenu from "@/components/theme-menu";
 import { PAGES } from "@/lib/pages";
 
@@ -152,6 +153,7 @@ export default function Header() {
           <ul className="flex items-center gap-x-8">{links("inline")}</ul>
         </nav>
         <div className="flex items-center gap-x-2 shrink-0">
+          <SnowToggle />
           <ThemeMenu />
           <button
             aria-label={menuOpen ? "Close menu" : "Open menu"}

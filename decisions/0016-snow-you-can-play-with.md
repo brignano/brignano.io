@@ -1,6 +1,6 @@
 # ADR-0016: Christmas week snows on the page, and you can play with it
 
-**Status:** proposed · 2026-12-23 · #494 · amends ADR-0007 (the holiday stays in its own band)
+**Status:** proposed · 2026-12-23 · #494 · amends ADR-0007 (Christmas week has no band)
 
 ## Context
 
@@ -11,26 +11,33 @@ holiday effects he likes (Claude's desktop app, where snow builds up on the
 text box and rolls into a snowball; Google's "let it snow" search page, which
 you wipe clear) react to the page and to the person.
 
+He tried a first version, where you dragged the snow and the band stayed. He
+expected the snow to move just by passing over it, and wanted the holiday to
+belong to the whole page rather than sit in a banner.
+
 ## Decision
 
-The holiday can touch everything and block nothing. For Christmas week, on the
-home page (`lib/snow.ts`):
+The holiday can touch everything and block nothing. For Christmas week:
 
-- **Snow falls behind the content**, settles on real things (his photo, the
-  buttons, the section lines) and can be scooped up, rolled into a ball, thrown
-  and stacked into a snowman.
-- **Only the snow takes the pointer**, in a strip above each ledge that ends
-  before the next link or button. On full-width ledges a vertical swipe still
-  scrolls. A ball at rest never covers words or controls: where it would, it
-  crumbles.
-- **One switch.** The band's close button stops the snow too. It pauses in a
-  background tab, thins out on phones, and loads only while the holiday is on.
+- **No band.** The page is the scene, top to bottom: lights hang from the
+  header, snow falls and settles through the page, and trees stand on the
+  footer's line. Lights and trees are on every page; the snow is home only.
+- **Snow moves when you pass over it.** It rolls into a ball ahead of the
+  pointer, off the edge and on to the next thing. A ball that rolls into
+  another hops on top and becomes a snowman. No click needed; a ball at rest can
+  still be picked up. On a phone, a sideways swipe along the snow does the same
+  and up and down still scrolls (`lib/snow.ts`).
+- **Nothing is covered.** Falling and settled snow is behind the content. A
+  ball at rest never covers words or controls: where it would, it crumbles.
+- **One switch.** A snowflake button beside the theme button turns all of it off
+  and back on. It is there only that week, and the choice is remembered.
 - **Reduced motion:** nothing falls or moves; a still dusting stays.
-- The snow is decoration: hidden from screen readers, with no keyboard version.
+- It is all decoration: hidden from screen readers, with no keyboard version.
 
-The band and its line stay as they are for every holiday.
+Every other holiday keeps its band until Anthony decides on this direction.
 
 ## Consequences
 
-An element catches snow by carrying `data-snow`. Another holiday can get one
-thing to play with under the same rules; each is its own decision.
+An element catches snow by carrying `data-snow`. Without the band the
+"days to Christmas" line is gone. Another holiday can get one thing to play
+with under the same rules; each is its own decision.
