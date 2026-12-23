@@ -28,8 +28,8 @@ The holiday can touch everything and block nothing. For Christmas week:
   still be picked up. On a phone, a sideways swipe along the snow does the same
   and up and down still scrolls (`lib/snow.ts`).
 - **Snow is seen landing.** Everything starts bare. When a button or line comes
-  on screen, flakes fall on it and build up over a few seconds; what it has
-  collected is still there when you scroll back. (Finished mounds popping in
+  on screen, flakes fall on it and build up into an even blanket
+  over about 25 seconds, up to a set depth; what it has collected is still there when you scroll back. (Finished mounds popping in
   looked wrong on a phone.)
 - **It shows itself once.** Once per visit, a small ball rolls a little way along
   the first button by itself, because on a phone nothing else says the snow can

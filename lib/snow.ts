@@ -62,7 +62,7 @@ const HEAD = 0.78; // a snowman's head, next to the ball under it
 const MAX_BALLS = 8;
 const PACK = 1.8; // how much ball a given amount of snow makes
 const GRAVITY = 1700;
-const GATHER = 5; // seconds for a ledge to collect its first snow
+const GATHER = 24; // seconds for a ledge to collect its first snow
 const HINTED_KEY = "snow-hinted";
 const SNOW_BELOW = 1; // the snow starts just under the edge, on its border
 const HIT = 28;
@@ -196,7 +196,7 @@ export function startSnow(): () => void {
         // It starts bare and collects once it's on screen (`gather`). Where
         // nothing may move, a still dusting is there from the start.
         l.sent = 0;
-        l.due = Math.round(clamp(width / 5, 16, 110));
+        l.due = Math.round(clamp(width / 1.8, 40, 420));
         for (let i = 0; still && i < l.h.length; i++) {
           const wave = 0.7 + 0.18 * Math.sin(i * 0.11 + l.top) + 0.11 * Math.sin(i * 0.37);
           l.h[i] = limit(l, i * COL) * wave;
@@ -275,13 +275,21 @@ export function startSnow(): () => void {
     for (let i = 0; i < h.length; i++) h[i] = Math.min(h[i], limit(l, i * COL));
   }
 
+  /**
+   * Snow lands spread out and goes on more slowly as it nears the deepest it
+   * can get, so it builds as an even blanket rather than a row of bumps.
+   */
   function addSnow(l: Ledge, x: number, area: number) {
     const mid = Math.round((x - l.left) / COL);
-    const each = area / (COL * 9);
-    for (let k = -3; k <= 3; k++) {
+    const reach = 7;
+    for (let k = -reach; k <= reach; k++) {
       const i = mid + k;
       if (i < 0 || i >= l.h.length) continue;
-      l.h[i] = Math.min(limit(l, i * COL), l.h[i] + each * (1 - Math.abs(k) / 4) * 2.2);
+      const most = limit(l, i * COL);
+      if (most <= 0) continue;
+      const room = clamp((1 - l.h[i] / most) * 2, 0, 1);
+      const share = (1 + Math.cos((Math.PI * k) / (reach + 1))) / (2 * (reach + 1));
+      l.h[i] = Math.min(most, l.h[i] + (area / COL) * share * room);
     }
     l.dirty = true;
   }
@@ -623,13 +631,17 @@ export function startSnow(): () => void {
     for (const l of ledges) {
       if (!l.shown || l.sent >= l.due || l.top < sy + 60 || l.top > sy + vh - 24) continue;
       if (Math.random() > (l.due / GATHER) * dt) continue;
-      // Golden-ratio steps spread them evenly without looking like a pattern.
-      const x = ((l.sent * 0.618 + 0.31) % 1) * l.width;
-      const r = 1.2 + Math.random() * 1.3;
+      // Golden-ratio steps spread them evenly without looking like a pattern,
+      // and of two spots it takes the barer one, so hollows fill in first.
+      const spot = (n: number) => ((n * 0.618 + 0.31) % 1) * l.width;
+      const deep = (at: number) => l.h[Math.round(at / COL)] ?? 0;
+      const [a, b] = [spot(l.sent), spot(l.sent + 0.5)];
+      const x = deep(a) <= deep(b) ? a : b;
+      const r = 0.9 + Math.random() * 1.2;
       sent.push({
-        l, x: l.left + x, y: l.top - 50 - Math.random() * 80, r,
-        v: 55 + Math.random() * 45, age: 0,
-        area: (l.width * l.cap * 0.62) / l.due,
+        l, x: l.left + x, y: l.top - 50 - Math.random() * 90, r,
+        v: 35 + Math.random() * 35, age: 0,
+        area: (l.width * l.cap * 0.75) / l.due,
       });
       l.sent++;
     }
@@ -646,7 +658,7 @@ export function startSnow(): () => void {
 
   /**
    * Nothing says the snow can be played with, so once per visit, when the
-   * first button has its snow, a small ball rolls a little way along it by
+   * first button has some snow, a small ball rolls a little way along it by
    * itself. Anyone who has already moved some snow doesn't need showing.
    */
   let hinted = false;
@@ -667,10 +679,10 @@ export function startSnow(): () => void {
   function hint(sy: number) {
     if (hinted) return;
     const l = ledges.find(
-      (o) => o.shown && !o.wide && o.radius <= 20 && o.sent >= o.due
+      (o) => o.shown && !o.wide && o.radius <= 20 && o.sent >= o.due * 0.45
         && o.top > sy + 100 && o.top < sy + vh - 40,
     );
-    if (!l || sent.some((p) => p.l === l)) return;
+    if (!l) return;
     learned();
     const x = l.left + l.width * 0.2;
     const b = makeBall(x, l.top, Math.max(5, Math.sqrt((takeSnow(l, x, 8) * PACK) / Math.PI)));
@@ -722,7 +734,7 @@ export function startSnow(): () => void {
           if (y0 > top || p.y < top) continue;
           // A page-wide ledge only catches some, or nothing would fall past it.
           if (l.wide && Math.random() > 0.4) continue;
-          addSnow(l, p.x, p.r * p.r * 13);
+          addSnow(l, p.x, p.r * p.r * 6);
           landed = true;
           break;
         }
