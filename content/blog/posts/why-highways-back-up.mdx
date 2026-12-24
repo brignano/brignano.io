@@ -1,0 +1,58 @@
+---
+title: "Why does this road back up?"
+description: "One closed lane in Connecticut shows why the public should be able to see what slows a road down, and what would fix it."
+date: 2026-12-23
+tags: ["traffic", "public-data", "side-projects"]
+published: true
+---
+
+Everyone knows which roads near them are slow. Almost nobody can find out why. Is it construction? Too many cars? A bad merge? The way people drive? And could anyone fix it?
+
+I think the public should be able to see that. We pay for these roads, and we sit in traffic on them. So I built [a map that tries to answer those questions](https://traffic.brignano.io), starting with Connecticut's highways. It shows why a road backs up, what would help, and what road work costs.
+
+## What one closed lane can show you
+
+Take Route 2 in Colchester. Bridge work closed a lane at Exit 20 on September 1, and the whole job is due to finish next August. In March and April, the lane that's left is nearly always enough. From June on, going by the state's 2023 counts, it falls short on most days.
+
+<figure>
+  <img
+    src="/images/notes/route-2-map.webp"
+    alt="Aerial map of Route 2 from Hartford to Norwich. Two spots are marked in red: the I-84 merge near Hartford and Exit 20 in Colchester."
+    width="1440"
+    height="825"
+    loading="lazy"
+  />
+  <figcaption>Route 2 on the map. The red stretch at Exit 20 is where cars back up behind the closed lane.</figcaption>
+</figure>
+
+I estimate the closure adds 6 to 12 minutes on a Friday afternoon. With both lanes open, about 82% of that wait goes away. So the question isn't whether to build a bigger road. It's whether that lane can reopen before summer.
+
+I tested the drivers, too. If everyone merged early, it would save about 13%. At this spot, it isn't mostly bad driving. It's the missing lane.
+
+Other spots have other answers. In Glastonbury, on weekday mornings toward Hartford, two ramps pour in at once about a mile before the Route 3 exit. In my simulation, running the ramp lane all the way to that exit cuts the wait by about 80%. On I-84 east in Hartford, three lanes become two at I-91 and again at Exit 55. Carrying the third lane through both cuts the wait by about 88%.
+
+From the driver's seat, those are all just traffic. Once you can see the cause, you can talk about the fix.
+
+## What you can look up today
+
+- **Which highways run out of room.** About 86 miles in Connecticut have little room all day. Another 27 fill up at rush hour.
+- **Why two of them back up.** I ran traffic simulations of Route 2 and of I-84 in Hartford, changing one thing at a time to see what helps.
+- **The road work.** 32 big state projects, with when they're due to finish or go out to bid, what they cost and, once it's awarded, who has the job.
+
+Almost all of it comes from records the state already publishes. They were public before I started. They just weren't easy to use.
+
+## What I can't tell you yet
+
+The delays and the savings are estimates. They aren't live, and I haven't checked them against measured speeds. Crashes, weather and holidays are left out.
+
+I also can't say much about how people drive beyond that one test, and nothing about local roads. I want to get down to single traffic lights, town by town, but I haven't found the data for that yet.
+
+## Where I want to take it
+
+I'd like anyone to be able to open their state, find the road that drives them crazy, and see three things: why it's slow, what the options are, and what each one usually costs.
+
+That means more states, then local roads and traffic lights. It also means comparing what a project costs here with what the same kind of work typically costs around the country.
+
+Then I'd like it to be useful to the people who can change something. Towns, states and the federal government all decide what gets fixed and in what order. I'd love to work with them on that. To be clear, I'm not working with any of them today. This is an independent project, and it's early.
+
+If you work on roads, or you know where the data on traffic lights lives, [email me](mailto:hi@brignano.io). If you just sit in traffic, and you're in Connecticut, [find a road you know](https://traffic.brignano.io) and see if the answer surprises you.
