@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { HOLIDAYS, dayInWindow, type Holiday } from "@/lib/holidays";
 import { SCENE_IDS } from "@/lib/holiday-scenes";
-import { PAGE_HOLIDAY_IDS } from "@/lib/holiday-pages";
 import { HOLIDAY_OFF_KEY } from "@/lib/holiday-script";
 
 declare global {
@@ -22,7 +21,6 @@ const useIsomorphicLayoutEffect =
 /** Marks <html> the way the pre-paint script does (or clears it). */
 function mark(id: string | null) {
   const r = document.documentElement;
-  r.toggleAttribute("data-holiday-switch", PAGE_HOLIDAY_IDS.includes(window.__holidayToday ?? ""));
   if (id) {
     r.setAttribute("data-holiday", id);
     r.toggleAttribute("data-holiday-art", SCENE_IDS.includes(id));

@@ -41,7 +41,7 @@ The holiday can touch everything and block nothing. For Christmas week:
 - **Reduced motion:** nothing falls or moves; a still dusting stays.
 - It is all decoration: hidden from screen readers, with no keyboard version.
 
-Every other holiday keeps its band until its turn (ADR-0017).
+Every other holiday keeps its band until Anthony decides on this direction.
 
 ## Consequences
 

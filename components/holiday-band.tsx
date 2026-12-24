@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import IconTip, { opensTip } from "@/components/icon-tip";
 import { sceneLine, sceneMarkup, sceneStep } from "@/lib/holiday-scenes";
-import Kinara from "@/components/kinara";
 import HolidayLights from "@/components/holiday-lights";
 import { useHoliday } from "@/lib/use-holiday";
 
@@ -13,11 +12,11 @@ import { useHoliday } from "@/lib/use-holiday";
  * The holiday band (ADR-0007, wireframe proposals/wireframes/
  * holiday-moments.html). On the home page, while a holiday is on: a drawn
  * picture of it (lib/holiday-scenes.ts) and one line underneath that says
- * something only that holiday has (which night of Hanukkah, the
- * countdown to midnight on New Year's Eve) and a
+ * something only that holiday has (which night of Hanukkah, Kwanzaa's
+ * principle of the day, the countdown to midnight on New Year's Eve) and a
  * close button that hides it for that holiday only. Other pages only get the
- * holiday's colour on the logo cursor. Holidays in
- * lib/holiday-pages.ts have no band: they belong to the whole page (ADR-0016).
+ * holiday's colour on the logo cursor. Christmas week is different: no band,
+ * lights on every page (ADR-0016).
  *
  * The picture is a band of its own, not laid over the page, so it never
  * covers text or takes clicks or focus. Its gentle motion (twinkling lights,
@@ -64,21 +63,6 @@ export default function HolidayBand() {
     return (
       <div data-print-hide data-home={home ? "" : undefined} className="holiday-slot">
         <HolidayLights />
-      </div>
-    );
-  }
-
-  // Kwanzaa has no band either (ADR-0017): a woven edge under the header on every
-  // page, and the kinara at the top of the home page.
-  if (holiday?.id === "kwanzaa") {
-    return (
-      <div data-print-hide data-home={home ? "" : undefined} className="holiday-slot">
-        <div className="holiday-weave" aria-hidden="true" />
-        {home && (
-          <div className="kinara-place">
-            <Kinara day={day} />
-          </div>
-        )}
       </div>
     );
   }

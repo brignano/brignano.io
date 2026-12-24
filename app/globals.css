@@ -612,8 +612,10 @@ html[data-holiday="diwali"] { --holiday-mark: var(--attention); }
 }
 .holiday-line > div { width: 100%; }
 
+html[data-holiday]:where(:not([data-holiday="winter"])) .holiday-slot[data-home] { height: calc(3rem + 2px); margin-bottom: -1rem; }
 html[data-holiday-art] .holiday-slot[data-home] { height: calc(13rem + 2px); margin-bottom: -2rem; }
 @media (min-width: 64rem) {
+  html[data-holiday]:where(:not([data-holiday="winter"])) .holiday-slot[data-home] { margin-bottom: 0; }
   html[data-holiday-art] .holiday-slot[data-home] { margin-bottom: -4rem; }
 }
 
@@ -624,6 +626,7 @@ html[data-holiday-art] .holiday-slot[data-home] { height: calc(13rem + 2px); mar
 @media (max-width: 47.99rem) {
   .holiday-scene { height: 6rem; }
   .holiday-line { min-height: 3.5rem; padding: 0.25rem 0.5rem 0.25rem 1.5rem; font-size: 0.875rem; }
+  html[data-holiday]:where(:not([data-holiday="winter"])) .holiday-slot[data-home] { height: calc(3.5rem + 2px); margin-bottom: -2rem; }
   html[data-holiday-art] .holiday-slot[data-home] { height: calc(9.5rem + 2px); margin-bottom: -2rem; }
 }
 
@@ -723,69 +726,6 @@ html[data-snow-held], html[data-snow-held] * { cursor: grabbing !important; user
 @media (prefers-reduced-motion: reduce) {
   .snow-hit { display: none !important; }
 }
-
-/* The header switch's space, held before it is known what goes in it. */
-.holiday-switch { display: none; flex-shrink: 0; width: 2.5rem; height: 2.5rem; }
-html[data-holiday-switch] .holiday-switch { display: block; }
-@media (pointer: coarse) { .holiday-switch { width: 2.75rem; height: 2.75rem; } }
-
-/* ── Kwanzaa (components/kinara.tsx, ADR-0017) ──────────────────────────────
-   Black, red and green, and the straw of the mat. The home page's lines are
-   woven in the same colours. The glow sits behind the content, like the snow. */
-html[data-holiday="kwanzaa"] {
-  --kw-black: light-dark(var(--ink), var(--bg));
-  --kw-straw: color-mix(in srgb, var(--attention) 45%, var(--card));
-  --kw-wood: color-mix(in srgb, var(--danger) 50%, var(--kw-black));
-  --kw-edge: light-dark(var(--kw-black), var(--line-strong));
-  --kw-heart: light-dark(var(--neutral-0), var(--neutral-100));
-  --kw-weave: repeating-linear-gradient(90deg,
-    var(--kw-black) 0 10px, var(--kw-straw) 10px 14px, var(--danger) 14px 24px,
-    var(--kw-straw) 24px 28px, var(--success) 28px 38px, var(--kw-straw) 38px 42px);
-}
-html[data-holiday="kwanzaa"] body { background-color: transparent; }
-.holiday-weave { position: absolute; top: -1px; left: 0; width: 100%; height: 5px; background: var(--kw-weave); }
-html[data-holiday="kwanzaa"] :is(section, ul)[data-snow] { position: relative; }
-html[data-holiday="kwanzaa"] :is(section, ul)[data-snow]::before {
-  content: ""; position: absolute; top: -2px; left: 0; width: 100%; height: 3px;
-  background: var(--kw-weave); pointer-events: none;
-}
-.kinara { position: relative; display: flex; align-items: flex-end; gap: 0.75rem; pointer-events: none; }
-.kinara-stand { position: relative; flex: none; width: 8.5rem; }
-.kinara svg { display: block; width: 100%; height: auto; overflow: visible; }
-.kinara .kw-hit { pointer-events: auto; }
-.kinara-words { padding-bottom: 0.5rem; display: flex; flex-direction: column; min-width: 0; font-size: 0.8125rem; line-height: 1.35; }
-.kinara-words strong { font-size: 1rem; font-weight: 600; color: var(--ink); }
-.kinara-glow {
-  position: absolute; z-index: -1; inset: -70% -45% -60%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--attention) 34%, transparent), transparent);
-  opacity: calc(var(--lit) * 0.6 + min(var(--lit) * 7, 1) * 0.4);
-}
-.kw-flame { transform-box: fill-box; transform-origin: 50% 100%; transform: rotate(var(--lean, 0deg)); }
-.kinara-place { position: absolute; top: 0.875rem; left: 0; right: 0; max-width: 80rem; margin: 0 auto; padding: 0 1.5rem; pointer-events: none; }
-.kinara-place .kinara { justify-content: space-between; flex-direction: row-reverse; }
-@media (min-width: 48rem) { .kinara-place { padding: 0 4rem; } }
-/* Wide screens: it stands in the open space above the numbers, lined up with them. */
-@media (min-width: 64rem) {
-  .kinara-place { top: 3rem; }
-  .kinara-place .kinara { flex-direction: column; align-items: flex-start; width: 16.25rem; margin-left: auto; gap: 1rem; }
-  .kinara-place .kinara-stand { width: 100%; }
-}
-.holiday-ground:has(.kinara) { overflow: visible; }
-/* The glow may reach past the screen's edge, but must not make the page wider. */
-:is(.holiday-slot, .holiday-ground):has(.kinara) { overflow-x: clip; }
-.holiday-ground > .kinara { position: absolute; bottom: 0; left: 50%; translate: -50% 0; }
-@media (prefers-reduced-motion: no-preference) {
-  .kw-flame { transition: transform 0.35s ease-out; }
-  .kw-flicker { transform-box: fill-box; transform-origin: 50% 100%; animation: hs-flicker 1.4s ease-in-out var(--d, 0s) infinite alternate; }
-  .kinara-glow { transition: opacity 1.2s ease-out; }
-  /* Each line weaves itself in as it scrolls up the screen. */
-  @supports (animation-timeline: view()) {
-    html[data-holiday="kwanzaa"] :is(section, ul)[data-snow]::before {
-      animation: kw-weave linear both; animation-timeline: view(); animation-range: entry 0% cover 35%;
-    }
-  }
-}
-@keyframes kw-weave { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 
 /* Where an icon's tooltip goes in browsers without `interestfor`, for the two
    places with no room above the icon (components/icon-tip.tsx). */
