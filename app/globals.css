@@ -737,6 +737,7 @@ html[data-snow-held], html[data-snow-held] * { cursor: grabbing !important; user
 .holiday-says p { display: flex; flex-direction: column; font-size: 0.8125rem; line-height: 1.35; color: var(--ink-soft); }
 .holiday-says p:focus { outline: none; }
 .holiday-says strong { font-size: 1.125rem; font-weight: 600; color: var(--ink); }
+@media (max-width: 24rem) { .holiday-says strong { font-size: 1rem; } }
 @media (min-width: 48rem) { .holiday-spot-place { padding: 0 4rem; } }
 @media (min-width: 64rem) {
   .holiday-spot-place { top: 2.5rem; }
@@ -748,18 +749,39 @@ html[data-snow-held], html[data-snow-held] * { cursor: grabbing !important; user
   --kw-black: light-dark(var(--ink), var(--bg));
   --kw-edge: light-dark(var(--kw-black), var(--line-strong));
   --kw-wood: color-mix(in srgb, var(--danger) 50%, var(--kw-black));
-  --kw-heart: light-dark(var(--neutral-0), var(--neutral-100));
+  --kw-heart: light-dark(var(--neutral-0), var(--ink));
+  --kw-wax: color-mix(in srgb, var(--attention) 40%, light-dark(var(--neutral-0), var(--ink)));
+  gap: 0.5rem;
 }
-.kwanzaa > svg { flex: none; width: 10rem; height: auto; overflow: visible; }
+.kw-stage { position: relative; display: flex; align-items: flex-end; flex: none; }
+.kw-stage > svg { flex: none; width: 11.5rem; height: auto; overflow: visible; touch-action: pan-y; }
+.kw-taper {
+  position: relative; z-index: 1; flex: none; width: 2.75rem; height: 6.25rem; margin-left: -0.25rem;
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.kw-taper svg { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.kw-taper[data-held] { cursor: grabbing; }
+.kw-taper[data-used] { opacity: 0; }
+.kw-burning { transform-origin: 0 0; transform: rotate(var(--lean, 0deg)); }
+.kw-wick { opacity: 0.35; }
+.kwanzaa[data-answered] .kw-wick { opacity: 0; }
+.kw-spark { opacity: 0; }
+/* The dark while the taper is in hand (lib/candlelight.ts), over everything, and
+   dark in the light theme too: there --ink is the near-black.
+   Its two colours are read from here: `color` and `outline-color`. */
+.kw-dark {
+  position: fixed; inset: 0; z-index: 70; width: 100%; height: 100lvh; pointer-events: none;
+  color: light-dark(var(--ink), var(--bg)); outline: 0 solid var(--attention);
+}
 @media (min-width: 64rem) {
-  .kwanzaa { flex-direction: column; align-items: flex-start; gap: 1rem; }
-  .kwanzaa > svg { width: 100%; }
-  /* Kept while the button gives way to the answer, so nothing below shifts. */
-  .kwanzaa .holiday-says { min-height: 6rem; }
+  .kwanzaa { flex-direction: column; align-items: flex-start; gap: 1rem; padding-left: 1.25rem; }
+  .kw-stage > svg { width: 14.5rem; }
+  .kw-taper { width: 3.25rem; height: 7.4rem; margin-left: -0.75rem; }
+  .kwanzaa .holiday-says { padding-left: 0.5rem; }
 }
 
 .ny {
-  --pole: 6rem; --ball: 2.75rem;
+  --pole: 6rem; --ball: 3.25rem;
   --ny-ball: color-mix(in srgb, var(--action) 30%, light-dark(var(--ink), var(--bg)));
   --ny-white: light-dark(var(--neutral-0), var(--ink));
   --ny-rim: color-mix(in srgb, var(--action) 40%, var(--line-strong));
@@ -770,24 +792,44 @@ html[data-snow-held], html[data-snow-held] * { cursor: grabbing !important; user
   background: var(--line-strong);
 }
 .ny-ball {
-  position: absolute; top: 0; left: 0; display: block; width: var(--ball); height: var(--ball);
-  cursor: pointer; transform: translateY(calc(var(--at) * (var(--pole) - var(--ball)))); border-radius: 50%;
+  position: absolute; top: 0; left: 0; display: block; width: var(--ball); height: var(--ball); border-radius: 50%;
+  transform: translateY(var(--y, calc(var(--at) * (var(--pole) - var(--ball)))));
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
+.ny-ball svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+.ny-ball:active { cursor: grabbing; }
 .ny-crystal { opacity: 0.75; }
-.ny[data-lit] .ny-ball { box-shadow: 0 0 1.5rem color-mix(in srgb, var(--attention) 60%, transparent); }
+.ny-count {
+  display: none; position: absolute; left: calc(100% + 0.75rem); top: 50%; translate: 0 -50%;
+  font-size: 2.75rem; font-weight: 600; line-height: 1; color: var(--ny-white); pointer-events: none;
+}
+/* While it drops: the pole reaches the bottom of the screen, night falls behind
+   it, and it all sits over the page without taking a tap. */
+.holiday-spot-place:has([data-dropping]) { z-index: 60; }
+.ny[data-dropping] .ny-pole::before { height: var(--fall); inset-block-end: auto; background: color-mix(in srgb, var(--ny-white) 45%, transparent); }
+.ny[data-dropping] .ny-count { display: block; }
+.ny[data-lit] .ny-count { display: none; }
+.ny[data-lit] .ny-ball { box-shadow: 0 0 2rem 0.25rem color-mix(in srgb, var(--attention) 75%, transparent); }
 .ny[data-lit] .ny-crystal { opacity: 1; }
+.ny-night, .ny-sky { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ny-night { opacity: 0; background: color-mix(in srgb, light-dark(var(--ink), var(--bg)) 92%, transparent); }
+.ny[data-dropping] .holiday-says { visibility: hidden; }
 @media (min-width: 64rem) {
   .ny { --pole: 18rem; --ball: 5.5rem; padding-left: 0; margin-right: 0; }
 }
-.ny-confetti { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
-.ny-confetti i { position: absolute; top: 0; width: 7px; height: 12px; }
 @media (prefers-reduced-motion: no-preference) {
   .kw-flicker { transform-box: fill-box; transform-origin: 50% 100%; animation: hs-flicker 1.4s ease-in-out var(--d, 0s) infinite alternate; }
-  .kw-new { transform-box: fill-box; transform-origin: 50% 80%; animation: kw-catch 0.9s cubic-bezier(.3, 1.6, .5, 1) both; }
+  .kw-burning { transition: transform 0.35s ease-out; }
+  .kw-new { animation: kw-catch 0.9s cubic-bezier(.3, 1.6, .5, 1) both; }
+  .kw-spark { animation: kw-spark 0.9s ease-out calc(0.1s + var(--d)) both; }
+  .kw-taper { transition: opacity 0.4s; }
+  .kw-wick { animation: kw-wait 1.3s ease-in-out infinite alternate; }
+  .kwanzaa[data-answered] .kw-wick { animation: none; }
   .ny-crystal { animation: ny-glint 1.6s ease-in-out var(--d, 0s) infinite alternate; }
 }
-@media (prefers-reduced-motion: reduce) { .ny-ball { transition: none !important; } }
-@keyframes kw-catch { from { transform: scale(0); opacity: 0; } }
+@keyframes kw-catch { 0% { transform: scale(0); } 45% { transform: scale(1.9, 2.1); } 100% { transform: scale(1); } }
+@keyframes kw-spark { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(var(--sx), var(--sy)); } }
+@keyframes kw-wait { from { opacity: 0.12; } to { opacity: 0.6; } }
 @keyframes ny-glint { from { opacity: 0.45; } to { opacity: 1; } }
 
 /* Where an icon's tooltip goes in browsers without `interestfor`, for the two

@@ -18,16 +18,25 @@ unless, like snow, that is how the real thing behaves. Holidays move over one
 at a time; the rest keep their band.
 
 - **Kwanzaa:** people ask "Habari gani?" and the answer is the day's principle.
-  The page asks, the visitor gives the answer, and that lights the day's candle
-  on the kinara. The candles for the days before are already lit.
+  The page asks, and the visitor answers by lighting the day's candle: pick up
+  the burning taper and the page goes dark except where its flame shines; touch
+  the wick and the candle catches, the light spreads until the page is back, and
+  the principle is there (`lib/candlelight.ts`). A tap or Enter does it without
+  dragging. The candles for the days before are already lit.
 - **New Year's:** the Times Square ball on its pole and the time left where the
-  visitor is. It comes down by itself in the last minute of the year. A button
-  gives anyone their own last ten seconds, with one short fall of confetti,
-  which never takes a tap.
+  visitor is. Grab the ball and it follows your hand down the whole screen as
+  night falls and the count runs down; let go and it drops, as hard as it was
+  thrown, and the fireworks go up at once and spell the year
+  (`lib/ball-drop.ts`, `lib/fireworks.ts`). It comes down by itself in the last
+  minute of the year.
+- **It answers your hand, not a button.** First tries were a button that showed
+  the answer and a button that started a ten-second wait. Anthony turned both
+  down. The snow works because it reacts the moment you touch it and is fun to
+  do twice, so that is the test for every holiday. Taps and Enter still work.
 - New Year's now starts on Dec 31 (it was Dec 26, alternating with Kwanzaa by
   day), so the candles don't skip days. On Dec 31 and Jan 1, which are both, a
   visitor sees one of them. In 2026 it is New Year's on both days.
-- Reduced motion: no confetti or flicker, and the ball is simply down.
+- Reduced motion: no fireworks, flicker or dark; the words change.
 
 These are real controls with words, so screen readers and keyboards get them
 too. There is no off switch: they sit still, clear of everything else.
