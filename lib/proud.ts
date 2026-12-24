@@ -23,8 +23,8 @@ export interface ProudItem {
 // Rows say whose they are in their own words, never with group labels.
 const ORDER: { kind: "story" | "project"; slug: string }[] = [
   { kind: "project", slug: "driftwood" },
+  { kind: "project", slug: "traffic" },
   { kind: "project", slug: "homelab" },
-  { kind: "project", slug: "breakeven" },
   { kind: "story", slug: "atlas-developer-platform" },
 ];
 

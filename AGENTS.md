@@ -29,6 +29,6 @@ Workflow, merge and wireframe rules live in brignano/ai-tools `fleet/README.md`.
 - DNS is on Cloudflare.
 - The apex (`brignano.io`) is on Vercel, project `brignano-io`.
 - `guidebook.brignano.io` is on Vercel, project `guidebook`.
-- hoststats, driftwood and sites are Cloudflare Workers.
+- hoststats, driftwood, sites and traffic are Cloudflare Workers.
 - `sites.brignano.io` is the front door of brignano/sites. Each client gets a `<slug>.brignano.io` preview, and the goal is a custom domain per client.
 - When a new brignano.io subdomain or Worker ships, add it to `projects` in `lib/constants.ts`. Personal Workers stay off that list on purpose.

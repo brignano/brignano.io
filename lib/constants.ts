@@ -379,14 +379,16 @@ export const nowBuilding: NowItem[] = [
 // Ordered by impact at scale, biggest first; /projects renders this array
 // as-is and the resume names the three `featured` ones. The home page's
 // "Work I'm proud of" picks its own short list in lib/proud.ts.
-//   1. Driftwood and Standby: tools for platform teams, where one install
-//      changes how a whole engineering org works. Driftwood leads because it
-//      is live in beta; Standby is earlier but aims at the same buyer.
-//   2. Guidebook: help on any website, for any team or person.
-//   3. Breakeven, then Sites: real products with a narrower reach. Sites
-//      takes customers but competes with Squarespace and the rest, so it
-//      sits below the ideas that nobody else is doing.
-//   4. HostStats and Card: small side projects.
+//   1. Driftwood: a tool for platform teams, where one install changes how a
+//      whole engineering org works, and it is live in beta.
+//   2. Traffic: roads everyone in a state drives, and the easiest one for a
+//      stranger to care about.
+//   3. Standby: the same buyer as Driftwood, but not built yet.
+//   4. Guidebook: help on any website, for any team or person.
+//   5. Breakeven: a real product with a narrower reach.
+//   6. HostStats and Card: small side projects.
+//   7. Sites: real and taking customers, but it competes with Squarespace and
+//      the rest.
 // Design sits with the practice entries because it is the setup underneath
 // the products, not one of them. Adding a project is one entry here, placed
 // by the same test: how many people would it change things for?
@@ -425,6 +427,27 @@ export const projects: Project[] = [
       // No "Source" link: the repo is private, so visitors would get a 404.
       { label: "npm", url: "https://www.npmjs.com/package/@brignano/driftwood" },
     ],
+  },
+  {
+    slug: "traffic",
+    title: "Traffic",
+    description:
+      "A map of which highways run out of room, and why. It compares the cars each stretch carries in a day with what its lanes can hold, using the state's own public records. For Route 2 and I-84 in Hartford it goes further: a traffic simulation replays a typical week, then changes one thing at a time, like a lane or a ramp, to see how much of the wait goes away. It also shows current road work and what it costs. Connecticut is the first state. The numbers are estimates, not live traffic, and they haven't been checked against measured speeds yet.",
+    blurb: "Shows why highways back up and what would fix them, starting with Connecticut.",
+    meta: "Public map · for anyone who drives",
+    // No mark: its own icon is the family amber.
+    tech: ["Python", "SUMO", "JavaScript", "Leaflet", "Cloudflare Workers"],
+    status: "beta",
+    kind: "product",
+    // On the home page's "Work I'm proud of" (lib/proud.ts). Always say the
+    // numbers are estimates.
+    home: {
+      kicker: "Public map",
+      headline: "Why highways back up, and what would fix them",
+      line: "A map I built from public road records, starting with Connecticut. It estimates where highways run out of room, what causes the worst backups on two of them, and which change would help most.",
+    },
+    // No "Source" link: the repo is private.
+    links: [{ label: "Open the map", url: "https://traffic.brignano.io" }],
   },
   {
     slug: "standby",
@@ -476,8 +499,8 @@ export const projects: Project[] = [
     tech: ["Python", "Tkinter", "PyInstaller", "JavaScript", "GitHub Actions"],
     status: "live",
     kind: "product",
-    // On the home page's "Work I'm proud of" (lib/proud.ts). A set of
-    // casino tools, never only pot odds.
+    // Ready for the home page's list (lib/proud.ts), which it left in
+    // ADR-0017. A set of casino tools, never only pot odds.
     home: {
       kicker: "Casino tools",
       headline: "Breakeven: free casino tools anyone can use",
@@ -488,19 +511,6 @@ export const projects: Project[] = [
       { label: "Download", url: "https://github.com/brignano/breakeven/releases/latest" },
       { label: "Source", url: "https://github.com/brignano/breakeven" },
     ],
-  },
-  {
-    slug: "sites",
-    title: "Sites",
-    description:
-      "A better website you can update yourself. Clean, fast sites for local businesses that work on every phone and show up on Google. Each one starts as a free preview on a brignano.io subdomain, then moves to the business's own domain, whether that's the URL they already have or a new one, so the site carries their brand. Owners log in to change their hours, photos or words, and the site updates about a minute later.",
-    blurb: "Websites small businesses can update themselves, with a free preview first.",
-    meta: "Websites · for small businesses",
-    mark: "magenta",
-    tech: ["Cloudflare Workers", "JavaScript", "YAML", "Cloudflare Access"],
-    status: "beta",
-    kind: "product",
-    links: [{ label: "Get a free preview", url: "https://sites.brignano.io" }],
   },
   {
     slug: "hoststats",
@@ -533,6 +543,19 @@ export const projects: Project[] = [
       { label: "Run it", url: "https://www.npmjs.com/package/brignano" },
       { label: "Source", url: "https://github.com/brignano/card" },
     ],
+  },
+  {
+    slug: "sites",
+    title: "Sites",
+    description:
+      "A better website you can update yourself. Clean, fast sites for local businesses that work on every phone and show up on Google. Each one starts as a free preview on a brignano.io subdomain, then moves to the business's own domain, whether that's the URL they already have or a new one, so the site carries their brand. Owners log in to change their hours, photos or words, and the site updates about a minute later.",
+    blurb: "Websites small businesses can update themselves, with a free preview first.",
+    meta: "Websites · for small businesses",
+    mark: "magenta",
+    tech: ["Cloudflare Workers", "JavaScript", "YAML", "Cloudflare Access"],
+    status: "beta",
+    kind: "product",
+    links: [{ label: "Get a free preview", url: "https://sites.brignano.io" }],
   },
   {
     slug: "design",
