@@ -89,6 +89,37 @@ const ART: Record<string, ReactNode> = {
       <text x="141" y="109" className="a-on" style={{ fontWeight: 600 }}>Call</text>
     </>
   ),
+  // Three lanes narrowing to two: cars packed before it, moving after it.
+  traffic: (
+    <>
+      <text x="16" y="24" className="a-t">3 lanes</text>
+      <text x="224" y="24" textAnchor="end" className="a-t">2 lanes</text>
+      <path d="M12 34H228V80H156L128 103H12Z" className="a-card" strokeWidth="1.5" />
+      <path d="M12 57H228M12 80H150" className="a-line" strokeWidth="1.5" strokeDasharray="7 6" />
+      <rect x="20" y="41" width="16" height="9" rx="3" className="a-mark" />
+      <rect x="41" y="41" width="16" height="9" rx="3" className="a-mark" />
+      <rect x="62" y="41" width="16" height="9" rx="3" className="a-mark" />
+      <rect x="83" y="41" width="16" height="9" rx="3" className="a-mark" />
+      <rect x="104" y="41" width="16" height="9" rx="3" className="a-mark" />
+      <rect x="125" y="41" width="16" height="9" rx="3" className="a-mark" />
+      <rect x="28" y="64" width="16" height="9" rx="3" className="a-mark" />
+      <rect x="49" y="64" width="16" height="9" rx="3" className="a-mark" />
+      <rect x="70" y="64" width="16" height="9" rx="3" className="a-mark" />
+      <rect x="91" y="64" width="16" height="9" rx="3" className="a-mark" />
+      <rect x="112" y="64" width="16" height="9" rx="3" className="a-mark" />
+      <rect x="133" y="64" width="16" height="9" rx="3" className="a-mark" />
+      <rect x="20" y="87" width="16" height="9" rx="3" className="a-mark" />
+      <rect x="41" y="87" width="16" height="9" rx="3" className="a-mark" />
+      <rect x="62" y="87" width="16" height="9" rx="3" className="a-mark" />
+      <rect x="83" y="87" width="16" height="9" rx="3" className="a-mark" />
+      <rect x="104" y="87" width="16" height="9" rx="3" className="a-mark" />
+      <rect x="166" y="41" width="16" height="9" rx="3" className="a-slate" />
+      <rect x="204" y="41" width="16" height="9" rx="3" className="a-slate" />
+      <rect x="184" y="64" width="16" height="9" rx="3" className="a-slate" />
+      <text x="16" y="121" className="a-tm">backed up</text>
+      <text x="224" y="98" textAnchor="end" className="a-t">moving</text>
+    </>
+  ),
   // A vendor down, and the team deploying from its own tested copy.
   standby: (
     <>
