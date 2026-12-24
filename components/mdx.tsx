@@ -10,6 +10,8 @@ function Anchor({ href = "", ...props }: React.ComponentProps<"a">) {
   if (href.startsWith("/") || href.startsWith("#")) {
     return <Link href={href} {...props} />;
   }
+  // An email link opens the mail app; a new tab would just sit there empty.
+  if (href.startsWith("mailto:")) return <a href={href} {...props} />;
   return <a href={href} target="_blank" rel="noopener noreferrer" {...props} />;
 }
 
