@@ -612,10 +612,8 @@ html[data-holiday="diwali"] { --holiday-mark: var(--attention); }
 }
 .holiday-line > div { width: 100%; }
 
-html[data-holiday]:where(:not([data-holiday="winter"])) .holiday-slot[data-home] { height: calc(3rem + 2px); margin-bottom: -1rem; }
 html[data-holiday-art] .holiday-slot[data-home] { height: calc(13rem + 2px); margin-bottom: -2rem; }
 @media (min-width: 64rem) {
-  html[data-holiday]:where(:not([data-holiday="winter"])) .holiday-slot[data-home] { margin-bottom: 0; }
   html[data-holiday-art] .holiday-slot[data-home] { margin-bottom: -4rem; }
 }
 
@@ -626,7 +624,6 @@ html[data-holiday-art] .holiday-slot[data-home] { height: calc(13rem + 2px); mar
 @media (max-width: 47.99rem) {
   .holiday-scene { height: 6rem; }
   .holiday-line { min-height: 3.5rem; padding: 0.25rem 0.5rem 0.25rem 1.5rem; font-size: 0.875rem; }
-  html[data-holiday]:where(:not([data-holiday="winter"])) .holiday-slot[data-home] { height: calc(3.5rem + 2px); margin-bottom: -2rem; }
   html[data-holiday-art] .holiday-slot[data-home] { height: calc(9.5rem + 2px); margin-bottom: -2rem; }
 }
 
@@ -726,6 +723,72 @@ html[data-snow-held], html[data-snow-held] * { cursor: grabbing !important; user
 @media (prefers-reduced-motion: reduce) {
   .snow-hit { display: none !important; }
 }
+
+/* ── One thing in one place (ADR-0018) ──────────────────────────────────────
+   Kwanzaa and New Year's. On a phone it takes the top of the home page, whose
+   space is held before the first paint. On wide screens it stands in the open
+   space above the numbers, in line with them. */
+@media (max-width: 63.99rem) {
+  html:is([data-holiday="kwanzaa"], [data-holiday="new-year"]) .holiday-slot[data-home] { height: 7rem; margin-bottom: -0.25rem; }
+}
+.holiday-spot-place { position: absolute; z-index: 11; inset: 1.25rem 0 auto; max-width: 80rem; margin: 0 auto; padding: 0 1.5rem; pointer-events: none; }
+.holiday-spot { display: flex; align-items: center; gap: 1.25rem; pointer-events: auto; width: fit-content; }
+.holiday-says { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+.holiday-says p { display: flex; flex-direction: column; font-size: 0.8125rem; line-height: 1.35; color: var(--ink-soft); }
+.holiday-says p:focus { outline: none; }
+.holiday-says strong { font-size: 1.125rem; font-weight: 600; color: var(--ink); }
+@media (min-width: 48rem) { .holiday-spot-place { padding: 0 4rem; } }
+@media (min-width: 64rem) {
+  .holiday-spot-place { top: 2.5rem; }
+  .holiday-spot { width: 18rem; margin-left: auto; padding-left: 1.75rem; }
+  .holiday-says strong { font-size: 1.5rem; }
+}
+
+.kwanzaa {
+  --kw-black: light-dark(var(--ink), var(--bg));
+  --kw-edge: light-dark(var(--kw-black), var(--line-strong));
+  --kw-wood: color-mix(in srgb, var(--danger) 50%, var(--kw-black));
+  --kw-heart: light-dark(var(--neutral-0), var(--neutral-100));
+}
+.kwanzaa > svg { flex: none; width: 10rem; height: auto; overflow: visible; }
+@media (min-width: 64rem) {
+  .kwanzaa { flex-direction: column; align-items: flex-start; gap: 1rem; }
+  .kwanzaa > svg { width: 100%; }
+  /* Kept while the button gives way to the answer, so nothing below shifts. */
+  .kwanzaa .holiday-says { min-height: 6rem; }
+}
+
+.ny {
+  --pole: 6rem; --ball: 2.75rem;
+  --ny-ball: color-mix(in srgb, var(--action) 30%, light-dark(var(--ink), var(--bg)));
+  --ny-white: light-dark(var(--neutral-0), var(--ink));
+  --ny-rim: color-mix(in srgb, var(--action) 40%, var(--line-strong));
+}
+.ny-pole { position: relative; flex: none; width: var(--ball); height: var(--pole); }
+.ny-pole::before {
+  content: ""; position: absolute; inset: 0 auto 0 50%; width: 2px; translate: -50% 0;
+  background: var(--line-strong);
+}
+.ny-ball {
+  position: absolute; top: 0; left: 0; display: block; width: var(--ball); height: var(--ball);
+  cursor: pointer; transform: translateY(calc(var(--at) * (var(--pole) - var(--ball)))); border-radius: 50%;
+}
+.ny-crystal { opacity: 0.75; }
+.ny[data-lit] .ny-ball { box-shadow: 0 0 1.5rem color-mix(in srgb, var(--attention) 60%, transparent); }
+.ny[data-lit] .ny-crystal { opacity: 1; }
+@media (min-width: 64rem) {
+  .ny { --pole: 18rem; --ball: 5.5rem; padding-left: 0; margin-right: 0; }
+}
+.ny-confetti { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
+.ny-confetti i { position: absolute; top: 0; width: 7px; height: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  .kw-flicker { transform-box: fill-box; transform-origin: 50% 100%; animation: hs-flicker 1.4s ease-in-out var(--d, 0s) infinite alternate; }
+  .kw-new { transform-box: fill-box; transform-origin: 50% 80%; animation: kw-catch 0.9s cubic-bezier(.3, 1.6, .5, 1) both; }
+  .ny-crystal { animation: ny-glint 1.6s ease-in-out var(--d, 0s) infinite alternate; }
+}
+@media (prefers-reduced-motion: reduce) { .ny-ball { transition: none !important; } }
+@keyframes kw-catch { from { transform: scale(0); opacity: 0; } }
+@keyframes ny-glint { from { opacity: 0.45; } to { opacity: 1; } }
 
 /* Where an icon's tooltip goes in browsers without `interestfor`, for the two
    places with no room above the icon (components/icon-tip.tsx). */

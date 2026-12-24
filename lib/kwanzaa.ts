@@ -1,10 +1,9 @@
-// Kwanzaa's facts, from officialkwanzaawebsite.org ("The Celebration" and "The
-// Symbols"): the black candle is the first principle and stands in the middle;
-// the red ones (days 2, 4, 6) stand on its left and the green ones (days 3, 5,
-// 7) on its right. One more is lit each day, from Dec 26 to Jan 1. The same
-// site asks that Kwanzaa's symbols aren't mixed with another holiday's, so it
-// is never drawn together with New Year's: on Dec 31 and Jan 1, which are both,
-// a visitor sees one or the other (lib/holidays.ts).
+// Kwanzaa's facts. Candles, from officialkwanzaawebsite.org ("The Celebration"):
+// the black one is the first principle and stands in the middle; the red ones
+// (days 2, 4, 6) stand on its left and the green ones (days 3, 5, 7) on its
+// right. The greeting, from dictionary.com and the Government of Canada's
+// language portal: people ask "Habari gani?" ("What is the news?") and the
+// answer is that day's principle.
 
 export const PRINCIPLES = [
   ["Umoja", "Unity"],

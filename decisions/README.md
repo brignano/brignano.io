@@ -26,3 +26,4 @@ not here.
 | [0015](0015-homelab-page-is-a-timeline.md) | The homelab page tells how it grew, one chapter at a time (amends 0012) | 2026-12-22 |
 | [0016](0016-snow-you-can-play-with.md) | Christmas week has no band: it snows on the page, and you can play with it (amends 0007) | 2026-12-23 |
 | [0017](0017-traffic-joins-proud-of.md) | Traffic joins "Work I'm proud of", and Sites goes last on /projects (amends 0014) | 2026-12-23 |
+| [0018](0018-each-holiday-from-its-own-customs.md) | Each holiday comes from its own customs: Kwanzaa's greeting, New Year's ball drop (amends 0007) | 2026-12-24 |
