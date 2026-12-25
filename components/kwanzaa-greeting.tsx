@@ -119,10 +119,11 @@ export default function KwanzaaGreeting({ day }: { day: number }) {
           </svg>
         </button>
       </div>
+      <p role="status" className="sr-only">{answered && `${name}: ${meaning}`}</p>
       <div className="holiday-says">
         <p className="kw-day">Kwanzaa, day {today}</p>
         {answered ? (
-          <p role="status">
+          <p>
             <strong lang="sw">{name}</strong>
             <span>{meaning}</span>
           </p>

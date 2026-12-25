@@ -48,6 +48,7 @@ export function candlelight({ taper, tip, wick, burning, onLit, says }: Parts): 
   let at = { x: 0, y: 0 };
   let grab: { id: number; dx: number; dy: number; x: number; y: number; moved: boolean } | null = null;
   let walk = 0;
+  let carried = false; // this press has moved the taper, lit or not
   let dropClick = false;
   let word: HTMLElement | null = null;
   let later: ReturnType<typeof setTimeout> | undefined;
@@ -200,6 +201,7 @@ export function candlelight({ taper, tip, wick, burning, onLit, says }: Parts): 
   }
 
   const down = (e: PointerEvent) => {
+    carried = false;
     if (lit || walk || e.button) return;
     const t = middle(tip);
     const touch = e.pointerType !== "mouse";
@@ -211,14 +213,13 @@ export function candlelight({ taper, tip, wick, burning, onLit, says }: Parts): 
       y: e.clientY,
       moved: false,
     };
-    dropClick = false;
     taper.setPointerCapture(e.pointerId);
   };
   const drag = (e: PointerEvent) => {
     if (!grab || e.pointerId !== grab.id) return;
     if (!grab.moved) {
       if (Math.hypot(e.clientX - grab.x, e.clientY - grab.y) < 5) return;
-      grab.moved = true;
+      grab.moved = carried = true;
       taper.toggleAttribute("data-held", true);
       dim();
     }
@@ -226,18 +227,21 @@ export function candlelight({ taper, tip, wick, burning, onLit, says }: Parts): 
   };
   const up = (e: PointerEvent) => {
     taper.removeAttribute("data-held");
+    if (carried) {
+      // A mouse sends a click as it lets go; a finger doesn't, so don't wait for it.
+      dropClick = true;
+      setTimeout(() => (dropClick = false), 50);
+    }
     if (!grab || e.pointerId !== grab.id) return;
     const { moved } = grab;
     grab = null;
-    dropClick = moved || e.type === "pointercancel";
     if (!moved || lit) return;
     // Put down before it reached the wick: it goes back, and day returns.
     move(0, 0);
     wanted = 0;
   };
   const click = () => {
-    if (dropClick) dropClick = false;
-    else go();
+    if (!dropClick) go();
   };
 
   taper.addEventListener("pointerdown", down);

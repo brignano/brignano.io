@@ -92,6 +92,7 @@ export default function NewYearBall({ day }: { day: number }) {
           <span ref={count} className="ny-count num" aria-hidden="true" />
         </button>
       </div>
+      <p role="status" className="sr-only">{landed && `${eve.year}. Happy New Year!`}</p>
       <div className="holiday-says">
         <p>
           <strong className="num">{cheer ? eve.year : left <= 10 ? left : clock(left)}</strong>
