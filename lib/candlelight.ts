@@ -1,6 +1,7 @@
 // Lighting a candle by hand (ADR-0018). Someone picks up the burning taper, the
 // page falls dark except where its flame shines, and touching the wick lights
-// the candle. Then the light spreads until the page is as it was,
+// the candle. Its light reaches out across the dark and shows the answer, the
+// day's principle; then it spreads until the page is as it was,
 // and the taper is back, for anyone who wants to do it again.
 //
 // A tap, or Enter, does the same: the taper goes to the wick by itself. The
@@ -17,6 +18,8 @@ type Parts = {
   /** Flames already burning, which shine too. */
   burning: () => Iterable<Element>;
   onLit: () => void;
+  /** The answer the light shows, and what it means. */
+  says: readonly [string, string];
 };
 
 const DARK = 0.88;
@@ -31,7 +34,7 @@ const middle = (el: Element) => {
 };
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
 
-export function candlelight({ taper, tip, wick, burning, onLit }: Parts): () => void {
+export function candlelight({ taper, tip, wick, burning, onLit, says }: Parts): () => void {
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let canvas: HTMLCanvasElement | null = null;
   let ink = "";
@@ -46,6 +49,8 @@ export function candlelight({ taper, tip, wick, burning, onLit }: Parts): () => 
   let grab: { id: number; dx: number; dy: number; x: number; y: number; moved: boolean } | null = null;
   let walk = 0;
   let dropClick = false;
+  let word: HTMLElement | null = null;
+  let later: ReturnType<typeof setTimeout> | undefined;
 
   const move = (x: number, y: number) => {
     at = { x, y };
@@ -119,6 +124,8 @@ export function candlelight({ taper, tip, wick, burning, onLit }: Parts): () => 
     cancelAnimationFrame(frame);
     frame = 0;
     canvas?.remove();
+    word?.remove();
+    word = null;
     canvas = null;
     dark = 0;
   }
@@ -141,8 +148,30 @@ export function candlelight({ taper, tip, wick, burning, onLit }: Parts): () => 
     taper.setAttribute("data-used", "");
     cancelAnimationFrame(walk);
     onLit();
-    // A moment to see it catch before the light spreads.
-    setTimeout(still ? reset : () => (spread = performance.now()), 650);
+    // A moment to see it catch, then the light finds the answer.
+    later = setTimeout(still ? reset : answer, 550);
+  }
+
+  /** The candle's light reaches across the dark, and the principle is there. */
+  function answer() {
+    const { x, y } = middle(wick);
+    const w = window.innerWidth;
+    const el = (word = document.createElement("div"));
+    el.className = "kw-word";
+    el.setAttribute("aria-hidden", "true"); // the words beside the kinara are read out
+    for (const text of says) el.append(Object.assign(document.createElement("span"), { textContent: text }));
+    // As big as fits: Umoja has five letters, Kujichagulia twelve.
+    el.style.setProperty("--size", `${Math.min(176, (w * 0.88) / (says[0].length * 0.6))}px`);
+    document.body.append(el);
+    const reach = Math.hypot(w, window.innerHeight);
+    el.animate(
+      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] },
+      { duration: 1100, easing: "ease-in", fill: "both" },
+    );
+    later = setTimeout(() => {
+      spread = performance.now();
+      el.animate({ opacity: [1, 0] }, { duration: 900, delay: 250, easing: "ease-in", fill: "forwards" });
+    }, 2000);
   }
 
   /** Carries the taper so its flame is at a point on the screen. */
@@ -223,6 +252,7 @@ export function candlelight({ taper, tip, wick, burning, onLit }: Parts): () => 
     taper.removeEventListener("pointercancel", up);
     taper.removeEventListener("click", click);
     cancelAnimationFrame(walk);
+    clearTimeout(later);
     lift();
   };
 }

@@ -45,8 +45,9 @@ export default function KwanzaaGreeting({ day }: { day: number }) {
       wick: svg.querySelector(".kw-wick")!,
       burning: () => svg.querySelectorAll(".kw-burning .kw-spot"),
       onLit: () => setTimes((n) => n + 1),
+      says: [name, meaning],
     });
-  }, []);
+  }, [name, meaning]);
 
   const lean = (e: React.PointerEvent) => {
     const r = kinara.current!.getBoundingClientRect();
@@ -119,6 +120,7 @@ export default function KwanzaaGreeting({ day }: { day: number }) {
         </button>
       </div>
       <div className="holiday-says">
+        <p className="kw-day">Kwanzaa, day {today}</p>
         {answered ? (
           <p role="status">
             <strong lang="sw">{name}</strong>

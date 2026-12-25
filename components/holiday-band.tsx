@@ -2,8 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { XMarkIcon } from "@heroicons/react/24/outline";
-import IconTip, { opensTip } from "@/components/icon-tip";
+import HolidayClose from "@/components/holiday-close";
 import { sceneLine, sceneMarkup, sceneStep } from "@/lib/holiday-scenes";
 import HolidayLights from "@/components/holiday-lights";
 import KwanzaaGreeting from "@/components/kwanzaa-greeting";
@@ -72,6 +71,7 @@ export default function HolidayBand() {
         {home && (
           <div className="holiday-spot-place">
             <Spot key={day} day={day} />
+            <HolidayClose label={holiday!.label} onClose={hide} className="holiday-spot-close" />
           </div>
         )}
       </div>
@@ -102,22 +102,7 @@ export default function HolidayBand() {
                   </span>
                 )}
               </p>
-              <IconTip
-                id="hide-holiday-tip"
-                label="Hide for this holiday"
-                fallback="left"
-                className="-mr-2 shrink-0"
-              >
-                <button
-                  type="button"
-                  onClick={hide}
-                  aria-label={`Hide ${holiday.label}`}
-                  {...opensTip("hide-holiday-tip")}
-                  className="cursor-pointer grid place-items-center size-10 pointer-coarse:size-11 rounded-sm text-ink-soft hover:text-ink focus-visible:ring-2 focus-visible:ring-interactive-ink"
-                >
-                  <XMarkIcon className="size-4" strokeWidth={2} aria-hidden="true" />
-                </button>
-              </IconTip>
+              <HolidayClose label={holiday.label} onClose={hide} className="-mr-2 shrink-0" />
             </div>
           </div>
         </section>

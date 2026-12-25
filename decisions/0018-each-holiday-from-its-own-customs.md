@@ -20,8 +20,8 @@ at a time; the rest keep their band.
 - **Kwanzaa:** people ask "Habari gani?" and the answer is the day's principle.
   The page asks, and the visitor answers by lighting the day's candle: pick up
   the burning taper and the page goes dark except where its flame shines; touch
-  the wick and the candle catches, the light spreads until the page is back, and
-  the principle is there (`lib/candlelight.ts`). A tap or Enter does it without
+  the wick and the candle catches, its light reaches across the dark and shows
+  the principle, then spreads until the page is back (`lib/candlelight.ts`). A tap or Enter does it without
   dragging. The candles for the days before are already lit.
 - **New Year's:** the Times Square ball on its pole and the time left where the
   visitor is. Grab the ball and it follows your hand down the whole screen as
@@ -39,7 +39,7 @@ at a time; the rest keep their band.
 - Reduced motion: no fireworks, flicker or dark; the words change.
 
 These are real controls with words, so screen readers and keyboards get them
-too. There is no off switch: they sit still, clear of everything else.
+too. A close button hides each one until the next holiday, as it does the bands.
 
 ## Consequences
 
