@@ -36,7 +36,7 @@ export default function Footer() {
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <footer className="border-t border-line mt-10 sm:mt-32 lg:mt-24 relative">
+    <footer className="page-footer border-t border-line mt-10 sm:mt-32 lg:mt-24 relative">
       <HolidayGround />
       {/* The extra bottom padding below `sm` is clearance for <ScrollToTop>,
           which is fixed 24px off the bottom-right corner. */}
