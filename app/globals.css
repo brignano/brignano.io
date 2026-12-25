@@ -587,7 +587,6 @@ html[data-holiday="diwali"] { --holiday-mark: var(--attention); }
     color-mix(in srgb, var(--ink) 78%, var(--mark-violet)),
     color-mix(in srgb, var(--bg) 62%, var(--mark-violet))
   );
-  --hs-black: light-dark(var(--ink), var(--bg));
   --hs-wood: light-dark(
     color-mix(in srgb, var(--danger) 55%, var(--ink)),
     color-mix(in srgb, var(--danger) 45%, var(--bg))
@@ -612,10 +611,8 @@ html[data-holiday="diwali"] { --holiday-mark: var(--attention); }
 }
 .holiday-line > div { width: 100%; }
 
-html[data-holiday]:where(:not([data-holiday="winter"])) .holiday-slot[data-home] { height: calc(3rem + 2px); margin-bottom: -1rem; }
 html[data-holiday-art] .holiday-slot[data-home] { height: calc(13rem + 2px); margin-bottom: -2rem; }
 @media (min-width: 64rem) {
-  html[data-holiday]:where(:not([data-holiday="winter"])) .holiday-slot[data-home] { margin-bottom: 0; }
   html[data-holiday-art] .holiday-slot[data-home] { margin-bottom: -4rem; }
 }
 
@@ -626,7 +623,6 @@ html[data-holiday-art] .holiday-slot[data-home] { height: calc(13rem + 2px); mar
 @media (max-width: 47.99rem) {
   .holiday-scene { height: 6rem; }
   .holiday-line { min-height: 3.5rem; padding: 0.25rem 0.5rem 0.25rem 1.5rem; font-size: 0.875rem; }
-  html[data-holiday]:where(:not([data-holiday="winter"])) .holiday-slot[data-home] { height: calc(3.5rem + 2px); margin-bottom: -2rem; }
   html[data-holiday-art] .holiday-slot[data-home] { height: calc(9.5rem + 2px); margin-bottom: -2rem; }
 }
 
@@ -726,6 +722,135 @@ html[data-snow-held], html[data-snow-held] * { cursor: grabbing !important; user
 @media (prefers-reduced-motion: reduce) {
   .snow-hit { display: none !important; }
 }
+
+/* ── One thing in one place (ADR-0018) ──────────────────────────────────────
+   Kwanzaa and New Year's. On a phone it takes the top of the home page, whose
+   space is held before the first paint. On wide screens it stands in the open
+   space above the numbers, in line with them. */
+@media (max-width: 63.99rem) {
+  html:is([data-holiday="kwanzaa"], [data-holiday="new-year"]) .holiday-slot[data-home] { height: 7rem; margin-bottom: -0.25rem; }
+}
+.holiday-spot-place { position: absolute; z-index: 11; inset: 1.25rem 0 auto; max-width: 80rem; margin: 0 auto; padding: 0 1.5rem; pointer-events: none; }
+.holiday-spot { display: flex; align-items: center; gap: 1.25rem; pointer-events: auto; width: fit-content; }
+.holiday-says { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+.holiday-says p { display: flex; flex-direction: column; font-size: 0.8125rem; line-height: 1.35; color: var(--ink-soft); }
+.holiday-says p:focus { outline: none; }
+.holiday-says strong { font-size: 1.125rem; font-weight: 600; color: var(--ink); }
+@media (max-width: 24rem) { .holiday-says strong { font-size: 1rem; } }
+@media (min-width: 48rem) { .holiday-spot-place { padding: 0 4rem; } }
+@media (min-width: 64rem) {
+  .holiday-spot-place { top: 2.5rem; }
+  .holiday-spot { width: 18rem; margin-left: auto; padding-left: 1.75rem; }
+  .holiday-says strong { font-size: 1.5rem; }
+}
+
+.holiday-spot-close { position: absolute; top: -1rem; right: 0.25rem; pointer-events: auto; }
+@media (min-width: 48rem) { .holiday-spot-close { right: 3.25rem; } }
+@media (min-width: 64rem) { .holiday-spot-close { top: -2rem; } }
+
+.kwanzaa {
+  --kw-black: light-dark(var(--ink), var(--bg));
+  --kw-edge: light-dark(var(--kw-black), var(--line-strong));
+  --kw-wood: color-mix(in srgb, var(--danger) 50%, var(--kw-black));
+  --kw-heart: light-dark(var(--neutral-0), var(--ink));
+  --kw-wax: color-mix(in srgb, var(--attention) 40%, light-dark(var(--neutral-0), var(--ink)));
+  gap: 0.5rem;
+}
+.kw-stage { position: relative; display: flex; align-items: flex-end; flex: none; }
+.kw-stage > svg { flex: none; width: 11.5rem; height: auto; overflow: visible; touch-action: pan-y; }
+/* The narrowest phones: a smaller kinara, and the words clear of the close button. */
+@media (max-width: 22rem) {
+  .kw-stage > svg { width: 7.5rem; }
+  .kwanzaa .holiday-says { margin-top: 1.25rem; }
+}
+.kw-taper {
+  position: relative; z-index: 1; flex: none; width: 2.75rem; height: 6.25rem; margin-left: -0.25rem;
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.kw-taper svg { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.kw-taper[data-held] { cursor: grabbing; }
+.kw-taper[data-used] { opacity: 0; }
+.kw-burning { transform-origin: 0 0; transform: rotate(var(--lean, 0deg)); }
+.kw-wick { opacity: 0.35; }
+.kwanzaa[data-answered] .kw-wick { opacity: 0; }
+.kw-spark { opacity: 0; }
+/* The dark while the taper is in hand (lib/candlelight.ts), over everything, and
+   dark in the light theme too: there --ink is the near-black.
+   Its two colours are read from here: `color` and `outline-color`. */
+.kw-dark {
+  position: fixed; inset: 0; z-index: 70; width: 100%; height: 100lvh; pointer-events: none;
+  color: light-dark(var(--ink), var(--bg)); outline: 0 solid var(--attention);
+}
+/* The day's principle, shown in the dark by the candle's light. */
+.kw-word {
+  position: fixed; inset: 0; z-index: 71; display: grid; align-content: center; justify-items: center;
+  text-align: center; pointer-events: none; color: light-dark(var(--neutral-0), var(--ink));
+}
+.kw-word span:first-child {
+  font-size: var(--size); font-weight: 800; line-height: 1; letter-spacing: -0.03em;
+  color: color-mix(in srgb, var(--attention) 45%, light-dark(var(--neutral-0), var(--ink)));
+  text-shadow: 0 0 0.35em color-mix(in srgb, var(--attention) 70%, transparent);
+}
+.kw-word span:last-child { margin-top: 0.75rem; padding: 0 1.5rem; font-size: clamp(1.125rem, 3vw, 1.75rem); font-weight: 500; }
+.holiday-says .kw-day { margin-bottom: -0.375rem; }
+@media (min-width: 64rem) {
+  .kwanzaa { flex-direction: column; align-items: flex-start; gap: 1rem; padding-left: 1.25rem; }
+  .kw-stage > svg { width: 14.5rem; }
+  .kw-taper { width: 3.25rem; height: 7.4rem; margin-left: -0.75rem; }
+  .kwanzaa .holiday-says { padding-left: 0.5rem; }
+}
+
+.ny {
+  --pole: 6rem; --ball: 3.25rem;
+  --ny-ball: color-mix(in srgb, var(--action) 30%, light-dark(var(--ink), var(--bg)));
+  --ny-white: light-dark(var(--neutral-0), var(--ink));
+  --ny-rim: color-mix(in srgb, var(--action) 40%, var(--line-strong));
+}
+.ny-pole { position: relative; flex: none; width: var(--ball); height: var(--pole); }
+.ny-pole::before {
+  content: ""; position: absolute; inset: 0 auto 0 50%; width: 2px; translate: -50% 0;
+  background: var(--line-strong);
+}
+.ny-ball {
+  position: absolute; top: 0; left: 0; display: block; width: var(--ball); height: var(--ball); border-radius: 50%;
+  transform: translateY(var(--y, calc(var(--at) * (var(--pole) - var(--ball)))));
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.ny-ball svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+.ny-ball:active { cursor: grabbing; }
+.ny-crystal { opacity: 0.75; }
+.ny-count {
+  display: none; position: absolute; left: calc(100% + 0.75rem); top: 50%; translate: 0 -50%;
+  font-size: 2.75rem; font-weight: 600; line-height: 1; color: var(--ny-white); pointer-events: none;
+}
+/* While it drops: the pole reaches the bottom of the screen, night falls behind
+   it, and it all sits over the page without taking a tap. */
+.holiday-spot-place:has([data-dropping]) { z-index: 60; }
+.ny[data-dropping] .ny-pole::before { height: var(--fall); inset-block-end: auto; background: color-mix(in srgb, var(--ny-white) 45%, transparent); }
+.ny[data-dropping] .ny-count { display: block; }
+.ny[data-lit] .ny-count { display: none; }
+.ny[data-lit] .ny-ball { box-shadow: 0 0 2rem 0.25rem color-mix(in srgb, var(--attention) 75%, transparent); }
+.ny[data-lit] .ny-crystal { opacity: 1; }
+.ny-night, .ny-sky { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ny-night { opacity: 0; background: color-mix(in srgb, light-dark(var(--ink), var(--bg)) 92%, transparent); }
+.ny[data-dropping] .holiday-says, .ny[data-dropping] ~ .holiday-spot-close { visibility: hidden; }
+@media (min-width: 64rem) {
+  .ny { --pole: 18rem; --ball: 5.5rem; padding-left: 0; margin-right: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kw-flicker { transform-box: fill-box; transform-origin: 50% 100%; animation: hs-flicker 1.4s ease-in-out var(--d, 0s) infinite alternate; }
+  .kw-burning { transition: transform 0.35s ease-out; }
+  .kw-new { animation: kw-catch 0.9s cubic-bezier(.3, 1.6, .5, 1) both; }
+  .kw-spark { animation: kw-spark 0.9s ease-out calc(0.1s + var(--d)) both; }
+  .kw-taper { transition: opacity 0.4s; }
+  .kw-wick { animation: kw-wait 1.3s ease-in-out infinite alternate; }
+  .kwanzaa[data-answered] .kw-wick { animation: none; }
+  .ny-crystal { animation: ny-glint 1.6s ease-in-out var(--d, 0s) infinite alternate; }
+}
+@keyframes kw-catch { 0% { transform: scale(0); } 45% { transform: scale(1.9, 2.1); } 100% { transform: scale(1); } }
+@keyframes kw-spark { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(var(--sx), var(--sy)); } }
+@keyframes kw-wait { from { opacity: 0.12; } to { opacity: 0.6; } }
+@keyframes ny-glint { from { opacity: 0.45; } to { opacity: 1; } }
 
 /* Where an icon's tooltip goes in browsers without `interestfor`, for the two
    places with no room above the icon (components/icon-tip.tsx). */

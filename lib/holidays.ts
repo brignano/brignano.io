@@ -159,12 +159,13 @@ export const HOLIDAYS: readonly Holiday[] = [
     windows: (y) => [{ start: day(y, 11, 26), end: day(y + 1, 0, 1) }],
   },
   {
-    // Spans the year boundary: Dec 26 of `y` through Jan 2 of `y + 1`.
+    // Spans the year boundary: Dec 31 of `y` through Jan 2 of `y + 1`. It starts
+    // on the 31st so Kwanzaa's days before it aren't interrupted.
     id: "new-year",
     label: "New Year",
     emoji: "🎉",
     note: "Here's to a great year ahead.",
-    windows: (y) => [{ start: day(y, 11, 26), end: day(y + 1, 0, 2) }],
+    windows: (y) => [{ start: day(y, 11, 31), end: day(y + 1, 0, 2) }],
   },
   {
     id: "lunar-new-year",
