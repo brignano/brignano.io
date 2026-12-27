@@ -573,8 +573,8 @@ html[data-holiday="halloween"],
 html[data-holiday="dia-de-muertos"],
 html[data-holiday="diwali"] { --holiday-mark: var(--attention); }
 
-/* The slot keeps the page's usual top space (it used to hold the holiday
-   bar, ADR-0006). On the home page with a holiday on, it takes the band's
+/* The slot keeps the page's usual top space on inner pages (it used to hold
+   the holiday bar, ADR-0006). On the home page with a holiday on, it takes the band's
    height before first paint, so the band filling in never moves the page.
    Only the home page gets the deep desktop gap: on inner pages it read as an
    empty band above the title (#420), so they keep the phone spacing. */

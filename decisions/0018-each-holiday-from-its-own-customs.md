@@ -39,7 +39,7 @@ at a time; the rest keep their band.
 - Reduced motion: no fireworks, flicker or dark; the words change.
 
 These are real controls with words, so screen readers and keyboards get them
-too. A close button hides each one until the next holiday, as it does the bands, and the home page then moves up into its space.
+too. A close button hides each one until the next holiday, as it does the bands.
 
 ## Consequences
 
