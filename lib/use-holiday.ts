@@ -31,6 +31,31 @@ function mark(id: string | null) {
 }
 
 /**
+ * Turns a holiday on or off (`change`) with the page sliding into or out of
+ * its space (`.holiday-slot` in globals.css) instead of jumping. The numbers
+ * beside the headline can move within the hero too, so they slide from exactly
+ * where they were. A page that loads either way never moves.
+ */
+function glide(change: () => void) {
+  const root = document.documentElement;
+  const facts = document.querySelector(".hero-facts");
+  const from = facts?.getBoundingClientRect().top ?? 0;
+  root.setAttribute("data-holiday-turned", "");
+  change();
+  const moved = from - (facts?.getBoundingClientRect().top ?? 0);
+  if (
+    Math.abs(moved) > 1 &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    facts!.animate([{ translate: `0 ${moved}px` }, { translate: "0 0" }], {
+      duration: 300,
+      easing: "ease-out",
+    });
+  }
+  setTimeout(() => root.removeAttribute("data-holiday-turned"), 400);
+}
+
+/**
  * Today's holiday, as the pre-paint script in app/layout.tsx found it
  * (lib/holiday-script.ts), and how far into it we are. `null` until after
  * hydration, so the statically generated pages stay cacheable; the script has
@@ -91,7 +116,7 @@ export function useHoliday() {
         /* storage blocked: it only lasts for this visit */
       }
       window.__holiday = on ? today : null;
-      window.dispatchEvent(new Event(CHANGED));
+      glide(() => window.dispatchEvent(new Event(CHANGED)));
     },
     [today]
   );

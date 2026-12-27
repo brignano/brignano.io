@@ -121,17 +121,27 @@ export default function KwanzaaGreeting({ day }: { day: number }) {
       </div>
       <p role="status" className="sr-only">{answered && `${name}: ${meaning}`}</p>
       <div className="holiday-says">
-        <p className="kw-day">Kwanzaa, day {today}</p>
         {answered ? (
-          <p>
-            <strong lang="sw">{name}</strong>
-            <span>{meaning}</span>
-          </p>
+          <>
+            <p className="kw-day">Kwanzaa, day {today}</p>
+            <p>
+              <strong lang="sw">{name}</strong>
+              <span>{meaning}</span>
+            </p>
+          </>
         ) : (
-          <p>
-            <strong lang="sw">Habari gani?</strong>
-            <span>Light today&rsquo;s candle to answer.</span>
-          </p>
+          <>
+            <p>
+              <strong>Kwanzaa</strong>
+              <span>Day {today} of 7, celebrating African American culture.</span>
+            </p>
+            <p>
+              <span className="kw-long">
+                <span lang="sw">Habari gani?</span> means &ldquo;what&rsquo;s the news?&rdquo; Light today&rsquo;s candle to answer.
+              </span>
+              <span className="kw-short">Light today&rsquo;s candle.</span>
+            </p>
+          </>
         )}
       </div>
     </section>

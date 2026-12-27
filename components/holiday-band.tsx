@@ -71,7 +71,7 @@ export default function HolidayBand() {
         {home && (
           <div className="holiday-spot-place">
             <Spot key={day} day={day} />
-            <HolidayClose label={holiday!.label} onClose={hide} className="holiday-spot-close" />
+            <HolidayClose label={holiday!.label} onClose={hide} className="holiday-spot-close" word />
           </div>
         )}
       </div>
