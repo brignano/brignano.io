@@ -761,11 +761,7 @@ html[data-snow-held], html[data-snow-held] * { cursor: grabbing !important; user
    these stands above them. */
 @media (min-width: 64rem) {
   html:is([data-holiday="kwanzaa"], [data-holiday="new-year"]) .hero-facts { align-self: end; margin-top: 0; }
-  @media (prefers-reduced-motion: no-preference) {
-    html[data-holiday-turned]:not([data-holiday]) .hero-facts { animation: facts-up 0.3s ease-out; }
-  }
 }
-@keyframes facts-up { from { translate: 0 6rem; } }
 
 .holiday-spot-close { position: absolute; top: -1rem; right: 0.25rem; pointer-events: auto; }
 @media (min-width: 48rem) { .holiday-spot-close { right: 3.25rem; } }
