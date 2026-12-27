@@ -91,6 +91,9 @@ export function useHoliday() {
         /* storage blocked: it only lasts for this visit */
       }
       window.__holiday = on ? today : null;
+      // From here on the page glides into or out of the holiday's space
+      // (globals.css); a page that loads that way never moves.
+      document.documentElement.setAttribute("data-holiday-turned", "");
       window.dispatchEvent(new Event(CHANGED));
     },
     [today]
