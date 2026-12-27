@@ -94,7 +94,7 @@ export default function Home() {
               data-aos="fade-up"
               data-aos-duration={600}
               data-aos-delay={260}
-              className="order-last lg:order-none grid grid-cols-2 lg:grid-cols-1 gap-x-6 gap-y-4 lg:gap-y-5 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-end lg:border-l lg:border-line lg:pl-7 pt-2 lg:pt-0"
+              className="hero-facts order-last lg:order-none grid grid-cols-2 lg:grid-cols-1 gap-x-6 gap-y-4 lg:gap-y-5 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-start lg:mt-22 lg:border-l lg:border-line lg:pl-7 pt-2 lg:pt-0"
             >
               {[
                 { value: <CountUp value={heroMetrics[0].value} />, label: heroMetrics[0].label },
