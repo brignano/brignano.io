@@ -1,0 +1,86 @@
+// Uses the home page in WebKit, the engine Safari runs on, at iPhone size: taps
+// every road on the map, scrolls to the mountain, and checks that both pictures
+// draw, move, and stop when asked (ADR-0019). Run against a production server:
+//
+//   npm run build && npm start &
+//   node scripts/safari-check.mjs          # BASE_URL=http://localhost:3000
+//
+// ENGINE=chromium runs it where WebKit isn't installed. It is Safari's engine,
+// not an iPhone: the toolbar still needs a look on a real one. Screenshots land
+// in fold-screenshots/ with the others.
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import playwright from "playwright";
+
+const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
+const OUT_DIR = "fold-screenshots";
+const MAP = ".hero-map canvas";
+const MOUNTAIN = "section[aria-labelledby=off-the-clock]";
+
+await mkdir(OUT_DIR, { recursive: true });
+const browser = await playwright[process.env.ENGINE ?? "webkit"].launch({
+  executablePath: process.env.CHROMIUM_PATH || undefined,
+});
+
+async function check(device, colorScheme, reducedMotion) {
+  const name = `${device.replace(/\W+/g, "-")}-${colorScheme}`.toLowerCase();
+  const context = await browser.newContext({ ...playwright.devices[device], colorScheme, reducedMotion });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+
+  // A picture as a number: changes whenever the picture does. 0 is blank.
+  const picture = (sel) =>
+    page.locator(sel).evaluate((canvas) => {
+      const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+      let sum = 0;
+      for (let i = 3; i < data.length; i += 4) if (data[i]) sum = (sum * 31 + i + data[i]) | 0;
+      return sum;
+    });
+  const moves = async (sel) => {
+    const before = await picture(sel);
+    await page.waitForTimeout(400);
+    return before !== (await picture(sel));
+  };
+
+  await page.goto(BASE_URL, { waitUntil: "load" });
+  await page.waitForTimeout(3500);
+  await page.screenshot({ path: `${OUT_DIR}/safari-${name}-home.png` });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "the page scrolls sideways");
+  assert.notEqual(await picture(MAP), 0, "the map is blank");
+
+  const still = reducedMotion === "reduce";
+  assert.equal(await moves(MAP), !still, still ? "the map moves under reduced motion" : "the map doesn't move");
+
+  // Every road answers, and the page never shifts under the finger.
+  const height = () => page.locator(".hero-map").evaluate((e) => e.offsetHeight);
+  const before = await height();
+  for (const sign of await page.locator(".road-sign").all()) {
+    await sign.tap();
+    assert.equal(await sign.getAttribute("aria-pressed"), "true");
+    assert.match(await page.locator(".hero-map a").getAttribute("href"), /#road-/);
+    assert.equal(await height(), before, "tapping a road moves the page");
+  }
+
+  await page.locator(MOUNTAIN).evaluate((e) => scrollTo(0, scrollY + e.getBoundingClientRect().top - 100));
+  await page.waitForTimeout(5000);
+  await page.screenshot({ path: `${OUT_DIR}/safari-${name}-mountain.png` });
+  assert.notEqual(await picture(`${MOUNTAIN} canvas`), 0, "the mountain is blank");
+  assert.equal(await moves(`${MOUNTAIN} canvas`), !still, still ? "the mountain moves under reduced motion" : "the mountain doesn't move");
+  if (!still) {
+    await page.locator(`${MOUNTAIN} button`).tap();
+    await page.waitForTimeout(200);
+    assert.equal(await moves(`${MOUNTAIN} canvas`), false, "the mountain moves after a pause");
+  }
+  assert.deepEqual(errors, []);
+  await context.close();
+  console.log(`ok ${device}, ${colorScheme}, motion: ${reducedMotion}`);
+}
+
+try {
+  await check("iPhone 15", "light", "no-preference");
+  await check("iPhone SE (3rd gen)", "dark", "no-preference");
+  await check("iPhone 15", "dark", "reduce");
+} finally {
+  await browser.close();
+}
