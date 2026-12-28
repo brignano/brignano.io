@@ -24,8 +24,20 @@ const SKYLINE: Point[] = [
   [0.12, 0.77], [0.19, 0.69], [0.25, 0.71], [0.42, 0.42], [0.6, 0.55], [0.85, 0.28], [1.1, 0.44],
   [1.5, 0.2], [2.2, 0.4], [3, 0.2],
 ];
-/** Where the snow starts: left of this is dry rock and desert. */
-const SNOW = -0.29;
+/** Where the snow starts, from the notch in the skyline down: left of it is dry
+ *  rock, then desert. Across and up, like the skyline. */
+const SNOW_EDGE: Point[] = [
+  [-0.27, 0.5], [-0.285, 0.43], [-0.278, 0.35], [-0.3, 0.27], [-0.296, 0.19], [-0.318, 0.1], [-0.3, 0.02], [-0.25, -0.2],
+];
+/** The rock's foot, then its cracks and ledges. */
+const ROCK_LINES: Point[][] = [
+  [[-0.455, 0.2], [-0.425, 0.165], [-0.385, 0.155], [-0.35, 0.115], [-0.318, 0.1]],
+  [[-0.392, 0.68], [-0.398, 0.58], [-0.382, 0.5], [-0.39, 0.4], [-0.372, 0.33], [-0.378, 0.24]],
+  [[-0.39, 0.4], [-0.415, 0.35], [-0.419, 0.27]],
+  [[-0.382, 0.5], [-0.352, 0.46], [-0.345, 0.38]],
+  [[-0.449, 0.47], [-0.428, 0.455]],
+  [[-0.318, 0.42], [-0.328, 0.34], [-0.316, 0.27]],
+];
 /** Along the bottom edge: across, down, size. */
 const FIRS = [
   [0.3, 1, 1.15], [0.37, 0.985, 1.35], [0.45, 1.005, 1], [0.53, 0.99, 1.3], [0.7, 1, 1.1], [0.78, 0.99, 1.3],
@@ -42,6 +54,14 @@ const BOULDERS = [
 /** A rough edge that is the same every time. */
 const rough = (u: number, s: number, a: number) =>
   (a * (Math.sin(u * s) + 0.6 * Math.sin(u * s * 2.3 + 1) + 0.35 * Math.sin(u * s * 5.1 + 2))) / 1.95;
+
+function snowEdge(up: number) {
+  for (let i = 1; i < SNOW_EDGE.length; i++) {
+    const [a, b] = [SNOW_EDGE[i - 1], SNOW_EDGE[i]];
+    if (up >= b[1]) return mix(b[0], a[0], Math.min(1, (up - b[1]) / (a[1] - b[1])));
+  }
+  return SNOW_EDGE[SNOW_EDGE.length - 1][0];
+}
 
 function skyline(u: number) {
   let y = SKYLINE[SKYLINE.length - 1][1];
@@ -64,6 +84,7 @@ type Scene = {
   cx: number;
   top: (x: number) => number;
   dots: { x: number; y: number; row: number }[];
+  rock: Point[][];
   /** The run, one point per pixel travelled: x, y and how tall the rider is. */
   run: [number, number, number][];
   trees: { x: number; y: number; size: number }[];
@@ -97,10 +118,16 @@ function buildScene(w: number, h: number): Scene {
       while (next < gone + len) {
         const q = (next - gone) / len;
         const at = mix(px, x, q);
-        // Snow has every contour; the desert floor only a few.
-        const snow = at > cx + unit * (SNOW + 0.03 * (r() - 0.5));
-        if (!row || (snow ? len < (4 * w) / n || r() < 0.45 : row % 5 === 4 && x < cx - unit * 0.47))
-          dots.push({ x: at, y: mix(py, y, q), row });
+        const down = mix(py, y, q);
+        // Snow has every contour and stops at the rock, then thins out over the
+        // sand. The desert floor has only a few.
+        const up = (y1 - down) / (y1 - y0);
+        const past = (at - cx) / unit - snowEdge(up);
+        const snow = up > 0.1 ? past > 0.008 : past > 0.1 * (r() - 0.35);
+        const sand = up < 0.12 || at < cx - unit * 0.46;
+        const steep = len >= (4 * w) / n;
+        if (!row || (snow ? !steep || r() < 0.45 : sand && !steep && row % 5 === 4))
+          dots.push({ x: at, y: down, row });
         next += row ? mix(3, 7.5, r()) * (1 + row * 0.03) : 1.7;
       }
       gone += len;
@@ -109,16 +136,13 @@ function buildScene(w: number, h: number): Scene {
     }
   }
 
-  // Cracks down the climber's rock.
-  for (let i = 0; i < 7; i++) {
-    const u = -0.432 + i * 0.021;
-    const from = top(cx + u * unit) + unit * (0.03 + 0.07 * r());
-    const to = Math.min(h * 0.93, from + unit * (0.16 + 0.3 * r()));
-    for (let y = from; y < to; y += 3.4) dots.push({ x: cx + unit * (u + rough(y / unit, 23 + i, 0.007)), y, row: 4 });
-  }
+  const place = ([u, up]: Point): Point => [cx + u * unit, y1 - (y1 - y0) * up];
+  const rock = [SNOW_EDGE.filter(([, up]) => up >= 0.1), ...ROCK_LINES].map((line) => line.map(place));
+  rock[0][0] = [cx - 0.27 * unit, top(cx - 0.27 * unit)];
+  rock[1][0] = [cx - 0.457 * unit, top(cx - 0.457 * unit)];
 
   const run = buildRun(w, h, big, unit, cx, y0);
-  return { w, h, big, unit, cx, top, dots, run, trees: buildTrees(w, h, big, unit, cx, top, run) };
+  return { w, h, big, unit, cx, top, dots, rock, run, trees: buildTrees(w, h, big, unit, cx, top, run) };
 }
 
 /** Linked turns that open up as they come closer, then out to the right. */
@@ -434,6 +458,16 @@ export function startMountain(canvas: HTMLCanvasElement) {
       c.globalAlpha = row ? 0.42 : 0.95;
       c.fillRect(x - size / 2, mix(s.h * (0.86 + row * 0.007), y, e) - size / 2, size, size);
     }
+    // The foot and the snow's edge are firm; the cracks are lighter.
+    c.strokeStyle = tone.ink;
+    c.lineCap = c.lineJoin = "round";
+    s.rock.forEach((line, i) => {
+      c.globalAlpha = ease(rise * 3 - 2) * (i < 2 ? 0.8 : 0.5);
+      c.lineWidth = i < 2 ? size * 0.8 : 1.1;
+      c.beginPath();
+      for (const [x, y] of line) c.lineTo(x, y);
+      c.stroke();
+    });
     c.globalAlpha = 1;
   };
 
@@ -469,7 +503,7 @@ export function startMountain(canvas: HTMLCanvasElement) {
       for (const [u, v, k] of JOSHUA_TREES) drawJoshuaTree(c, s.cx + u * s.unit, h * v, k * size);
 
       // Snow falls on the snowboarder's side only.
-      const dry = s.cx + SNOW * s.unit;
+      const dry = s.cx - 0.29 * s.unit;
       c.fillStyle = tone.ink;
       for (const [a, b, d, e] of bits.slice(0, s.big ? 110 : 60)) {
         const near = d * 0.6 + 0.4;

@@ -34,7 +34,7 @@ export default function Mountain() {
     <section ref={place} aria-labelledby="off-the-clock" className="relative overflow-hidden border-t border-line">
       <div className="pointer-events-none absolute inset-x-0 top-9 z-10 mx-auto max-w-7xl px-6 md:top-14 md:px-16">
         <h2 id="off-the-clock" className="font-sans text-balance pr-10 text-2xl md:text-3xl">
-          Off the clock, I&apos;m up here.
+          Off the clock, I&apos;m out here.
         </h2>
         <p className="mt-1 text-ink-soft md:text-lg">Climbing and snowboarding.</p>
         <PauseButton paused={paused} onChange={setPaused} className="pointer-events-auto -top-1.5 right-3 md:right-13" />
