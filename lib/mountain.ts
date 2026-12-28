@@ -1,0 +1,471 @@
+// The mountain at the end of the home page (ADR-0019). A snowboarder rides from
+// the summit through the trees and out of the picture, and a climber works up a
+// rock face on a rope. Everything is drawn from the few points below, so it
+// fits any width. Tapping the picture sends the snowboarder back to the top.
+import { ease, mix, seeded, startPicture, type Tones } from "@/lib/picture";
+
+type Point = [number, number];
+type Ctx = CanvasRenderingContext2D;
+
+/** Seconds the mountain takes to rise. */
+const RISE = 1.7;
+/** Contour lines, from the skyline down to the front. */
+const ROWS = 20;
+
+/** The skyline: across (0 is the summit) and up (1 is the summit). */
+const SKYLINE: Point[] = [
+  [-3, 0.3], [-2.3, 0.5], [-1.75, 0.26], [-1.3, 0.52], [-0.95, 0.27], [-0.7, 0.36],
+  // The rock face, straight up.
+  [-0.455, 0.2], [-0.445, 0.68],
+  [-0.4, 0.7], [-0.27, 0.52], [-0.17, 0.7], [-0.1, 0.78], [-0.045, 0.95], [0, 1], [0.05, 0.93],
+  [0.12, 0.77], [0.19, 0.69], [0.25, 0.71], [0.42, 0.42], [0.6, 0.55], [0.85, 0.28], [1.1, 0.44],
+  [1.5, 0.2], [2.2, 0.4], [3, 0.2],
+];
+/** Trees along the bottom edge: across, down, size. */
+const FRONT_TREES = [
+  [-1.38, 1.01, 1.3], [-1.3, 1, 1.1], [-1.1, 1, 1.3], [-0.98, 1.01, 1], [-0.9, 0.99, 1.2],
+  [-0.7, 1, 1.3], [-0.62, 0.985, 1], [-0.56, 1, 1.25], [-0.5, 0.99, 0.9], [-0.4, 1.01, 1.1],
+  [0.3, 1, 1.15], [0.37, 0.985, 1.35], [0.45, 1.005, 1], [0.53, 0.99, 1.3], [0.7, 1, 1.1], [0.78, 0.99, 1.3],
+];
+
+/** A rough edge that is the same every time. */
+const rough = (u: number, s: number, a: number) =>
+  (a * (Math.sin(u * s) + 0.6 * Math.sin(u * s * 2.3 + 1) + 0.35 * Math.sin(u * s * 5.1 + 2))) / 1.95;
+
+function skyline(u: number) {
+  let y = SKYLINE[SKYLINE.length - 1][1];
+  for (let i = 1; i < SKYLINE.length; i++)
+    if (u <= SKYLINE[i][0]) {
+      const [a, b] = [SKYLINE[i - 1], SKYLINE[i]];
+      y = mix(a[1], b[1], (u - a[0]) / (b[0] - a[0]));
+      break;
+    }
+  return y + rough(u, 34, 0.018);
+}
+
+/* ── The scene at one size ───────────────────────────────────────────────── */
+
+type Scene = {
+  w: number;
+  h: number;
+  big: boolean;
+  unit: number;
+  cx: number;
+  top: (x: number) => number;
+  dots: { x: number; y: number; row: number }[];
+  /** The run, one point per pixel travelled: x, y and how tall the rider is. */
+  run: [number, number, number][];
+  trees: { x: number; y: number; size: number }[];
+};
+
+function buildScene(w: number, h: number): Scene {
+  const big = w > 700;
+  const unit = big ? h * 1.3 : Math.min(w, 460);
+  const cx = w * 0.62;
+  const y0 = h * (w > 1100 ? 0.13 : 0.3);
+  const y1 = h * (big ? 0.9 : 0.88);
+  const top = (x: number) => y1 - (y1 - y0) * skyline((x - cx) / unit);
+
+  // Dots at even steps along each contour.
+  const dots: Scene["dots"] = [];
+  const n = Math.ceil(w / 2);
+  const r = seeded(11);
+  for (let row = 0; row < ROWS; row++) {
+    const f = row / (ROWS - 1);
+    const line = (x: number) =>
+      mix(top(x), h * 1.02, Math.pow(f, 0.92)) +
+      rough(((x - cx) / unit) * 2 + row * 1.3, 9, h * 0.012) * Math.sin(f * Math.PI);
+    let px = 0;
+    let py = line(0);
+    let gone = 0;
+    let next = 0;
+    for (let i = 1; i <= n; i++) {
+      const x = (i / n) * w;
+      const y = line(x);
+      const len = Math.hypot(x - px, y - py);
+      while (next < gone + len) {
+        const q = (next - gone) / len;
+        // Thin out the rows that stack up under the rock face.
+        if (!row || len < (4 * w) / n || (row < 9 && r() < 0.45))
+          dots.push({ x: mix(px, x, q), y: mix(py, y, q), row });
+        next += row ? mix(3, 7.5, r()) * (1 + row * 0.03) : 1.7;
+      }
+      gone += len;
+      px = x;
+      py = y;
+    }
+  }
+
+  const run = buildRun(w, h, big, unit, cx, y0);
+  return { w, h, big, unit, cx, top, dots, run, trees: buildTrees(w, h, big, unit, cx, top, run) };
+}
+
+/** Linked turns that open up as they come closer, then out to the right. */
+function buildRun(w: number, h: number, big: boolean, unit: number, cx: number, summit: number) {
+  const from = summit + unit * 0.035;
+  const to = h * (big ? 0.87 : 0.86);
+  const path: Point[] = [];
+  for (let i = 0; i <= 700; i++) {
+    const q = i / 700;
+    path.push([
+      cx + unit * (0.012 - 0.008 * q) + unit * (0.022 + 0.125 * q) * Math.sin(Math.PI * 6 * Math.pow(q, 0.72)),
+      mix(from, to, Math.pow(q, 1.12)),
+    ]);
+  }
+  let [x, y] = path[700];
+  let d = Math.atan2(y - path[699][1], x - path[699][0]);
+  while (x < w + 60) {
+    d += (0.1 - d) * 0.02;
+    x += Math.cos(d) * 1.5;
+    y += Math.sin(d) * 1.5;
+    path.push([x, y]);
+  }
+  // Even steps, so speed is steady; and far away is small.
+  const [far, near] = big ? [15, 38] : [12, 29];
+  const run: Scene["run"] = [];
+  let left = 0;
+  for (let i = 1; i < path.length; i++) {
+    const [a, b] = [path[i - 1], path[i]];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    for (; left < len; left += 1) {
+      const py = mix(a[1], b[1], left / len);
+      run.push([mix(a[0], b[0], left / len), py, mix(far, near, Math.min(1, (py - from) / (to - from)))]);
+    }
+    left -= len;
+  }
+  return run;
+}
+
+/** The woods the run goes through. A tree never stands on the track. */
+function buildTrees(w: number, h: number, big: boolean, unit: number, cx: number, top: Scene["top"], run: Scene["run"]) {
+  const trees: Scene["trees"] = [];
+  const r = seeded(29);
+  const [from, to] = [run[0][1], h * (big ? 0.87 : 0.86)];
+  for (let i = 0; i < 900 && trees.length < (big ? 26 : 19); i++) {
+    const q = 0.26 + 0.72 * r();
+    const y = mix(from, to, q);
+    const tall = mix(big ? 15 : 12, big ? 38 : 29, q);
+    const x = cx + unit * (r() - 0.5) * (0.16 + 0.62 * q);
+    const size = tall * (1.35 + 0.55 * r());
+    if (top(x) > y - size * 1.05 || x > w + 10 || x < cx - unit * 0.36) continue;
+    let gap = Infinity;
+    for (let k = 0; k < run.length; k += 4)
+      if (Math.abs(run[k][1] - y) < tall * 0.55) gap = Math.min(gap, Math.abs(run[k][0] - x));
+    if (gap < tall * 0.95 || gap > tall * 4.6) continue;
+    if (trees.some((o) => Math.abs(o.x - x) < tall * 1.15 && Math.abs(o.y - y) < tall * 1.1)) continue;
+    trees.push({ x, y, size });
+  }
+  return trees.sort((a, b) => a.y - b.y);
+}
+
+/* ── Drawing ─────────────────────────────────────────────────────────────── */
+
+function drawTree(c: Ctx, x: number, y: number, s: number) {
+  const tiers = [1, 2, 3, 4].map((i) => [s * (0.07 + 0.065 * i), y - s + s * 0.23 * i]);
+  c.beginPath();
+  c.moveTo(x, y - s);
+  for (const [half, at] of tiers) {
+    c.lineTo(x + half, at);
+    c.lineTo(x + half * 0.45, at - s * 0.02);
+  }
+  c.lineTo(x + s * 0.04, y - s * 0.06);
+  c.lineTo(x + s * 0.04, y);
+  c.lineTo(x - s * 0.04, y);
+  c.lineTo(x - s * 0.04, y - s * 0.06);
+  for (const [half, at] of tiers.reverse()) {
+    c.lineTo(x - half * 0.45, at - s * 0.02);
+    c.lineTo(x - half, at);
+  }
+  c.closePath();
+  c.fill();
+}
+
+// People are joints, one unit tall, with the feet at 0,0.
+const JOINTS = ["bb", "bf", "kb", "kf", "hip", "neck", "sb", "sf", "eb", "ef", "hb", "hf", "head"] as const;
+type Joint = (typeof JOINTS)[number]; // b/k/s/e/h + b/f: back or front boot, knee, shoulder, elbow, hand
+type Pose = Record<Joint, Point>;
+
+/** The snowboarder riding across the hill, and coming straight at you. */
+const ACROSS: Pose = {
+  bb: [-0.27, -0.07], bf: [0.27, -0.07], kb: [-0.25, -0.3], kf: [0.3, -0.31], hip: [-0.06, -0.46],
+  neck: [0.05, -0.77], sb: [-0.09, -0.74], sf: [0.17, -0.72], eb: [-0.31, -0.66], ef: [0.35, -0.58],
+  hb: [-0.47, -0.75], hf: [0.53, -0.6], head: [0.13, -0.92],
+};
+const TOWARD: Pose = {
+  bb: [-0.06, -0.1], bf: [0.06, -0.04], kb: [-0.14, -0.31], kf: [0.13, -0.29], hip: [0, -0.46],
+  neck: [0, -0.77], sb: [-0.14, -0.73], sf: [0.14, -0.73], eb: [-0.33, -0.62], ef: [0.33, -0.6],
+  hb: [-0.47, -0.7], hf: [0.46, -0.68], head: [0, -0.92],
+};
+
+/** `facing` is which way the goggles point, -1 to 1; 0 draws none. */
+function drawPerson(c: Ctx, size: number, pose: Pose, tone: Tones, facing: number) {
+  const limb = (width: number, ...joints: Joint[]) => {
+    c.lineWidth = width * size;
+    c.beginPath();
+    for (const j of joints) c.lineTo(pose[j][0] * size, pose[j][1] * size);
+    c.stroke();
+  };
+  c.lineCap = c.lineJoin = "round";
+  c.strokeStyle = tone.ink;
+  limb(0.17, "bb", "kb", "hip");
+  limb(0.17, "bf", "kf", "hip");
+  c.strokeStyle = c.fillStyle = tone.mark;
+  limb(0.115, "sb", "eb", "hb");
+  limb(0.115, "sf", "ef", "hf");
+  // The jacket, wider at the hem.
+  c.lineWidth = 0.1 * size;
+  c.beginPath();
+  for (const [j, dx, dy] of [["sb", 0, 0], ["neck", 0, -0.03], ["sf", 0, 0], ["hip", 0.13, 0.03], ["hip", -0.12, 0.04]] as [Joint, number, number][])
+    c.lineTo((pose[j][0] + dx) * size, (pose[j][1] + dy) * size);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  const [hx, hy] = pose.head;
+  c.fillStyle = tone.ink;
+  c.beginPath();
+  c.arc(hx * size, hy * size, 0.115 * size, 0, 7);
+  c.fill();
+  if (facing && size > 16) {
+    c.strokeStyle = tone.bg;
+    c.lineWidth = 0.055 * size;
+    c.beginPath();
+    c.moveTo((hx + facing * 0.03 - 0.05) * size, (hy + 0.005) * size);
+    c.lineTo((hx + facing * 0.03 + 0.06) * size, (hy + 0.005) * size);
+    c.stroke();
+  }
+}
+
+const at = (run: Scene["run"], s: number) => run[Math.max(0, Math.min(run.length - 1, Math.round(s)))];
+function heading(run: Scene["run"], s: number) {
+  const [a, b] = [at(run, s - 5), at(run, s + 5)];
+  return Math.atan2(b[1] - a[1], b[0] - a[0]);
+}
+/** How hard the turn is, -1 to 1, averaged so the body moves smoothly. */
+function bend(run: Scene["run"], s: number) {
+  let v = 0;
+  for (let i = -3; i <= 3; i++) v += heading(run, s + i * 4 + 6) - heading(run, s + i * 4 - 6);
+  return Math.max(-1, Math.min(1, (v / 84) * at(run, s)[2] * 1.5));
+}
+
+function drawRider(c: Ctx, run: Scene["run"], s: number, tone: Tones) {
+  const [x, y, size] = at(run, s);
+  const d = heading(run, s);
+  const across = Math.cos(d);
+  const toward = 1 - Math.abs(across);
+  const turn = bend(run, s);
+  const crouch = 1 - 0.16 * Math.abs(turn);
+  // The board follows the track, and looks shorter when it points at you.
+  const bx = across * 0.66;
+  const by = Math.sin(d) * 0.3;
+  const pose = {} as Pose;
+  for (const j of JOINTS)
+    pose[j] = [
+      ACROSS[j][0] * across + TOWARD[j][0] * toward,
+      (ACROSS[j][1] * Math.abs(across) + TOWARD[j][1] * toward) * crouch,
+    ];
+  for (const j of ["bb", "bf"] as const)
+    pose[j] = [pose[j][0], pose[j][1] + ((by * pose[j][0]) / 0.66 / Math.max(0.35, Math.abs(across))) * 0.6];
+
+  c.save();
+  c.translate(x, y);
+  c.strokeStyle = tone.ink;
+  c.lineCap = "round";
+  c.lineWidth = 0.085 * size;
+  c.beginPath();
+  c.moveTo(-bx * size, (-by - 0.05) * size);
+  c.quadraticCurveTo(0, 0.03 * size, bx * size, (by - 0.05) * size);
+  c.stroke();
+  // Lean into the turn.
+  c.rotate(-turn * 0.5);
+  drawPerson(c, size, pose, tone, across);
+  c.restore();
+}
+
+/** Up the face one hold at a time, then lowered back down on the rope. */
+function drawClimber(c: Ctx, s: Scene, clock: number, calm: boolean, tone: Tones) {
+  const MOVE = 1.15;
+  const size = s.big ? 31 : 23;
+  const wall = s.cx - 0.45 * s.unit;
+  const top = s.top(s.cx - 0.435 * s.unit);
+  const foot = s.top(wall - 6) - 2;
+  const height = foot - top - size * 0.55;
+  const moves = Math.max(5, Math.round(height / (size * 0.36)));
+  const t = calm ? moves * 0.7 : clock % (moves * MOVE + 5);
+
+  let up: number;
+  let pose: Pose;
+  if (t < moves * MOVE) {
+    const n = Math.floor(t / MOVE);
+    const k = ease((t / MOVE - n) * 1.7);
+    up = (n + k) / moves;
+    // Opposite hand and foot move together.
+    const e = n % 2 ? 1 - k : k;
+    pose = {
+      bb: [0.24, mix(0, -0.26, e) - 0.04], kb: [-0.04, mix(-0.22, -0.46, e)],
+      bf: [0.24, mix(-0.26, 0, e) - 0.04], kf: [-0.04, mix(-0.46, -0.22, e)],
+      hip: [-0.1, -0.44], neck: [-0.03, -0.76], sb: [-0.07, -0.73], sf: [0.02, -0.74],
+      eb: [0.06, mix(-0.92, -0.7, e)], hb: [0.24, mix(-1.12, -0.86, e)],
+      ef: [0.1, mix(-0.7, -0.92, e)], hf: [0.24, mix(-0.86, -1.12, e)], head: [-0.02, -0.93],
+    };
+  } else {
+    const q = Math.min(1, (t - moves * MOVE - 0.5) / 3.8);
+    up = 1 - ease(q);
+    const push = Math.abs(Math.sin(q * 9)) * 0.12;
+    pose = {
+      bb: [0.24, -0.5], kb: [0.02, -0.5], bf: [0.24, -0.36], kf: [0.02, -0.42],
+      hip: [-0.2 - push, -0.38], neck: [-0.3 - push, -0.7], sb: [-0.32 - push, -0.67], sf: [-0.24 - push, -0.68],
+      eb: [-0.16 - push, -0.58], hb: [-0.04 - push * 0.6, -0.72],
+      ef: [-0.14 - push, -0.5], hf: [-0.06 - push * 0.6, -0.42], head: [-0.3 - push, -0.87],
+    };
+  }
+  const x = wall - size * 0.25;
+  const y = foot - height * up;
+  c.strokeStyle = tone.ink;
+  c.globalAlpha = 0.7;
+  c.lineWidth = 1.1;
+  c.beginPath();
+  c.moveTo(wall + 4, top);
+  c.lineTo(x + pose.hip[0] * size, y + pose.hip[1] * size);
+  c.stroke();
+  c.globalAlpha = 1;
+  c.save();
+  c.translate(x, y);
+  drawPerson(c, size, pose, tone, 0);
+  c.restore();
+}
+
+/** Snow comes off the edge to the outside of the turn, where the board was. */
+function drawSpray(c: Ctx, run: Scene["run"], s: number, clock: number, bits: number[][], tone: Tones) {
+  c.fillStyle = tone.ink;
+  for (const [a, b, d, e] of bits.slice(0, 70)) {
+    const age = (a + clock * 1.7) % 1;
+    const o = s - age * at(run, s)[2] * 2.6;
+    if (o < 8) continue;
+    const turn = bend(run, o);
+    const hard = Math.abs(turn);
+    if (hard < 0.12 || b > hard * 1.3) continue;
+    const [x, y, size] = at(run, o);
+    const away = heading(run, o) - (Math.PI / 2) * Math.sign(turn);
+    const far = age * size * (0.35 + d * 0.9) * hard;
+    const dot = Math.max(1, size * 0.055);
+    c.globalAlpha = (1 - age) * 0.85;
+    c.fillRect(x + Math.cos(away) * far, y + Math.sin(away) * far * 0.5 - age * (1 - age) * size * (0.7 + 1.5 * e) * hard, dot, dot);
+  }
+  c.globalAlpha = 1;
+}
+
+/* ── Putting it on the page ──────────────────────────────────────────────── */
+
+export function startMountain(canvas: HTMLCanvasElement) {
+  const r = seeded(7);
+  const bits = Array.from({ length: 170 }, () => [r(), r(), r(), r()]);
+  let scene: Scene | null = null;
+  // The risen mountain, drawn once per size and theme.
+  let still: HTMLCanvasElement | null = null;
+  let stillInk = "";
+  let gone = 0; // how far down the run
+  let resting = 0; // seconds since the rider left the picture
+
+  const land = (c: Ctx, s: Scene, tone: Tones, rise: number) => {
+    const size = s.big ? 1.9 : 1.5;
+    c.fillStyle = tone.ink;
+    for (const { x, y, row } of s.dots) {
+      const e = rise >= 1 ? 1 : ease(rise * 1.5 - ((x / s.w) * 0.35 + (row / ROWS) * 0.15));
+      c.globalAlpha = row ? 0.42 : 0.95;
+      c.fillRect(x - size / 2, mix(s.h * (0.86 + row * 0.007), y, e) - size / 2, size, size);
+    }
+    c.globalAlpha = 1;
+  };
+
+  const picture = startPicture(
+    canvas,
+    ({ c, w, h, tone, t, clock, calm }) => {
+      if (!scene || scene.w !== w || scene.h !== h) {
+        scene = buildScene(w, h);
+        still = null;
+      }
+      const s = scene;
+      const risen = t >= RISE;
+      if (!risen) land(c, s, tone, t / RISE);
+      else {
+        if (!still || stillInk !== tone.ink) {
+          still = document.createElement("canvas");
+          still.width = canvas.width;
+          still.height = canvas.height;
+          stillInk = tone.ink;
+          const b = still.getContext("2d")!;
+          b.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
+          land(b, s, tone, 1);
+        }
+        c.drawImage(still, 0, 0, w, h);
+      }
+
+      c.fillStyle = tone["ink-soft"];
+      c.globalAlpha = ease(t - 0.8);
+      for (const [u, v, k] of FRONT_TREES) drawTree(c, s.cx + u * s.unit, h * v + 2, k * (s.big ? 46 : 30));
+
+      c.fillStyle = tone.ink;
+      for (const [a, b, d, e] of bits.slice(0, s.big ? 170 : 80)) {
+        const near = d * 0.6 + 0.4;
+        const size = (s.big ? 1.9 : 1.5) * near * 1.2;
+        c.globalAlpha = 0.32 * near;
+        c.fillRect(((b + Math.sin(clock * 0.4 + e * 90) * 0.008 + clock * 0.004) % 1) * w, ((a + clock * 0.056 * near) % 1) * h, size, size);
+      }
+
+      const trees = (from: number, to: number) => {
+        c.globalAlpha = ease((t - RISE + 0.6) / 0.6);
+        for (const tree of s.trees) {
+          if (tree.y <= from || tree.y > to) continue;
+          c.fillStyle = tone.bg;
+          drawTree(c, tree.x, tree.y + 1, tree.size * 1.1);
+          c.fillStyle = tone.slate;
+          drawTree(c, tree.x, tree.y, tree.size);
+        }
+        c.globalAlpha = 1;
+      };
+      if (!risen) return trees(-1, Infinity);
+      drawClimber(c, s, clock, calm, tone);
+
+      const end = s.run.length - 1;
+      const now = Math.min(calm ? end * 0.62 : gone, end);
+      const fade = Math.max(0, 1 - resting / 1.6);
+      c.strokeStyle = tone.ink;
+      c.lineCap = "round";
+      for (let i = 0; i < now; i += 10) {
+        const [a, b] = [at(s.run, i), at(s.run, Math.min(now, i + 10))];
+        c.globalAlpha = fade * mix(0.22, 0.7, Math.max(0, 1 - (now - i) / 500));
+        c.lineWidth = a[2] * 0.06;
+        c.beginPath();
+        c.moveTo(a[0], a[1]);
+        c.lineTo(b[0], b[1]);
+        c.stroke();
+      }
+      if (now >= end) return trees(-1, Infinity);
+      // Trees uphill of the rider stand behind them, the rest in front.
+      const y = at(s.run, now)[1];
+      trees(-1, y);
+      drawSpray(c, s.run, now, clock, bits, tone);
+      drawRider(c, s.run, now, tone);
+      trees(y, Infinity);
+    },
+    {
+      startAt: 0.15,
+      intro: RISE,
+      step(dt, t) {
+        if (!scene || t < RISE + 0.4) return;
+        const { run } = scene;
+        if (gone < run.length - 1)
+          gone += dt * at(run, gone)[2] * 6.4 * Math.min(1, 0.35 + gone / 60) * (1 - 0.2 * Math.abs(bend(run, gone)));
+        else if ((resting += dt) > 2.6) gone = resting = 0;
+      },
+    }
+  );
+
+  return {
+    ...picture,
+    /** Back to the top for another run. */
+    again() {
+      gone = resting = 0;
+    },
+  };
+}

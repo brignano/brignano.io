@@ -32,22 +32,22 @@ function mark(id: string | null) {
 
 /**
  * Turns a holiday on or off (`change`) with the page sliding into or out of
- * its space (`.holiday-slot` in globals.css) instead of jumping. The numbers
- * beside the headline can move within the hero too, so they slide from exactly
- * where they were. A page that loads either way never moves.
+ * its space (`.holiday-slot` in globals.css) instead of jumping. The map
+ * beside the headline can move within the hero too, so it slides from exactly
+ * where it was. A page that loads either way never moves.
  */
 function glide(change: () => void) {
   const root = document.documentElement;
-  const facts = document.querySelector(".hero-facts");
-  const from = facts?.getBoundingClientRect().top ?? 0;
+  const map = document.querySelector(".hero-map");
+  const from = map?.getBoundingClientRect().top ?? 0;
   root.setAttribute("data-holiday-turned", "");
   change();
-  const moved = from - (facts?.getBoundingClientRect().top ?? 0);
+  const moved = from - (map?.getBoundingClientRect().top ?? 0);
   if (
     Math.abs(moved) > 1 &&
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches
   ) {
-    facts!.animate([{ translate: `0 ${moved}px` }, { translate: "0 0" }], {
+    map!.animate([{ translate: `0 ${moved}px` }, { translate: "0 0" }], {
       duration: 300,
       easing: "ease-out",
     });
