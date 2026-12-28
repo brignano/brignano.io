@@ -187,9 +187,24 @@ async function checkMountainTaps() {
   await page.clock.install();
   await page.goto(BASE_URL, { waitUntil: "load" });
   await page.waitForTimeout(1000);
-  await page.locator(MOUNTAIN).evaluate((e) => scrollTo(0, scrollY + e.getBoundingClientRect().top - 100));
+  const toMountain = () =>
+    page.locator(MOUNTAIN).evaluate((e) => {
+      scrollTo({ top: scrollY + e.getBoundingClientRect().top - 100, behavior: "instant" });
+      return Math.round(e.getBoundingClientRect().top);
+    });
+  await toMountain();
   const [jumper, climber] = ["Make the snowboarder jump", "Make the climber slip"].map((name) => page.getByRole("button", { name }));
-  await jumper.waitFor();
+  // Drawn, and moving, before the clock stops.
+  const ink = () =>
+    page.locator(`${MOUNTAIN} canvas`).evaluate((canvas) => {
+      const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+      return data.reduce((sum, a, i) => (i % 4 === 3 ? sum + a : sum), 0);
+    });
+  for (let tries = 0, last = 0, now = 0; !(last && now !== last); tries++) {
+    assert.ok(tries < 30, `the mountain never started: ink ${now}, ${await toMountain()}px from the top`);
+    await page.waitForTimeout(300);
+    [last, now] = [now, await ink()];
+  }
   await page.waitForTimeout(1500);
   await page.clock.pauseAt(Date.now() + 60_000);
   const steps = async (ms) => {
@@ -229,6 +244,7 @@ async function checkMountainTaps() {
   const jump = await change(jumper);
   const slip = await change(climber);
   const seen = JSON.stringify({ riding, jump, slip });
+  assert.ok(riding.laid, `the snowboarder didn't move, so this checks nothing: ${seen}`);
   assert.ok(jump.wiped < riding.laid / 2 && slip.wiped < riding.laid * 3, `a tap restarted the run: ${seen}`);
   assert.ok(jump.laid < riding.laid * 0.6, `tapping the snowboarder doesn't make them jump: ${seen}`);
   assert.ok(slip.rope > riding.rope * 1.4, `tapping the climber doesn't make them slip: ${seen}`);
@@ -236,13 +252,18 @@ async function checkMountainTaps() {
   console.log("ok taps on the mountain");
 }
 
-try {
-  await checkMountainTaps();
-  await checkSteady();
-  await checkEarlyTaps();
-  await check("iPhone 15", "light", "no-preference");
-  await check("iPhone SE (3rd gen)", "dark", "no-preference");
-  await check("iPhone 15", "dark", "reduce");
-} finally {
-  await browser.close();
-}
+const checks = [
+  checkMountainTaps,
+  checkSteady,
+  checkEarlyTaps,
+  () => check("iPhone 15", "light", "no-preference"),
+  () => check("iPhone SE (3rd gen)", "dark", "no-preference"),
+  () => check("iPhone 15", "dark", "reduce"),
+];
+// All of them, even after one fails: each run in CI takes minutes.
+for (const run of checks)
+  await run().catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  });
+await browser.close();
