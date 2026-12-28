@@ -19,6 +19,10 @@ Workflow, merge and wireframe rules live in brignano/ai-tools `fleet/README.md`.
 - CI runs on pull requests only. Main gets no run after a merge (the workflow also allows `workflow_dispatch`). Production deploys through Vercel, which shows up as the commit status "Vercel".
 - CI fonts render 2 to 4px wider than they do locally. A layout that just fits at 390px locally can still fail `scripts/fold-check.mjs`, so leave some room.
 
+### Releases
+
+Releases are the site's visual history: a version, what the site did then, and pictures. The tag is the version, so don't bump `package.json`. Cut one with the Site release workflow, only when Anthony says "publish X" (brignano/ai-tools `releases` skill, "Site releases"). `/?holiday=` shows the home page with no holiday on it. Pushing and removing a snapshot commit makes Vercel cancel the build of the commit under it, so push the snapshot before your last real commit.
+
 ### Production and logs
 
 - Agents can't read Vercel env vars: the Vercel connector gets a 403.
