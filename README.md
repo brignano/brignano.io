@@ -82,6 +82,7 @@ The PDF is rendered once at build time by the `app/resume.pdf` route, so the dow
 - `npm run lint` - Run ESLint to check code quality
 - `npm run check:fold` - Screenshot the first screen of every page at phone and desktop width (needs a running production server; see below)
 - `npm run check:focus` - Click things, press shortcuts, and check the focus ring only shows when the keyboard is in use (needs the same server)
+- `npm run check:safari` - Tap through the home page's map and mountain in Safari's engine at iPhone size (needs the same server; `ENGINE=chromium` where WebKit isn't installed)
 
 ### Continuous integration
 
@@ -89,7 +90,7 @@ Every pull request runs `.github/workflows/ci.yml`:
 
 1. **Lint & build** — `npm run lint` and `npm run build`, with no secrets, so the pages must render their fallbacks (not errors) without API keys.
 2. **Lighthouse budgets** — [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci) audits `/`, `/projects`, `/projects/homelab`, `/resume` and `/coding` against the floors in `lighthouserc.json` (performance, accessibility, SEO). Reports are uploaded as a job artifact and to Lighthouse's temporary public storage.
-3. **Fold screenshots** — `scripts/fold-check.mjs` captures the first screen of every page (including the 404) at 390×844 and 1440×900 in light and dark, uploads them as an artifact, and fails if the page scrolls sideways or the floating chat launcher covers a link or button in the fold. The same job runs `scripts/focus-check.mjs`, which fails if a shortcut lights up whatever was last clicked, or if tabbing stops showing where focus is.
+3. **Fold screenshots** — `scripts/fold-check.mjs` captures the first screen of every page (including the 404) at 390×844 and 1440×900 in light and dark, uploads them as an artifact, and fails if the page scrolls sideways or the floating chat launcher covers a link or button in the fold. The same job runs `scripts/focus-check.mjs`, which fails if a shortcut lights up whatever was last clicked, or if tabbing stops showing where focus is. It also runs `scripts/safari-check.mjs`, which fails if the home page's map or mountain doesn't draw, move, answer a tap or pause in Safari's engine.
 
 To run the fold check locally:
 
@@ -230,6 +231,7 @@ Key events (brignano.io#443). Each name is sent the same way from every page, so
 | `resume_view` | /resume loads | — |
 | `resume_download` | The résumé PDF link is clicked | `link_location` |
 | `project_link_clicked` | A project's link is clicked (home, /projects) | `project`, `link`, `location` |
+| `map_road_tapped` | A road sign on the home page map is tapped (not when it is tapped off) | `road` |
 | `social_click` | A link to a profile in `socialLinks` is clicked | `network`, `link_location` |
 
 Mail, PDF and social clicks come from one document-level listener, `components/analytics-clicks.tsx`, so new links are covered without extra code. `link_location` is `header`, `footer`, `chat` or `page`. Other outbound links are left to enhanced measurement's `click` event.

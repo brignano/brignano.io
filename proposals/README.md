@@ -17,3 +17,4 @@ The fleet standard for proposals and decisions is in brignano/ai-tools
 | [Look inside the homelab in 3D](homelab-3d.md) | shipped, replaced by the timeline | #462 |
 | [How my homelab grew: a timeline](homelab-timeline.md) | building | #481 |
 | [/coding rework: columns that end together](coding-rework.md) | building | #418 |
+| [Home page: something to touch first, a mountain last](home-opening.md) | building | #506 |
