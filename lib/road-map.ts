@@ -1,6 +1,7 @@
 // The home page's traffic map (ADR-0019): dots are cars on Connecticut's
 // highways. They drift in, settle on the roads, and keep driving. Red and amber
-// stretches carry more cars than fit, so cars there bunch up and slow down.
+// stretches carry more cars than fit, so cars there bunch up and slow down. The
+// state's outline and the faint roads under them are components/road-map-lines.tsx.
 import data from "@/lib/road-map-data.json";
 import { ease, mix, seeded, startPicture, type Tones } from "@/lib/picture";
 import { MAP_VIEW as V } from "@/lib/roads";
@@ -66,24 +67,12 @@ for (const road of roads) {
 }
 
 export function startRoadMap(canvas: HTMLCanvasElement) {
-  const land = new Path2D(
-    (data.land as number[][][]).map((ring) => `M${ring.map((p) => p.join(" ")).join("L")}Z`).join("")
-  );
   let picked: string | null = null;
 
   const picture = startPicture(
     canvas,
     ({ c, w, tone, t, clock }) => {
       const k = w / V.w;
-      c.save();
-      c.scale(k, k);
-      c.translate(-V.x, -V.y);
-      c.strokeStyle = tone.ink;
-      c.lineWidth = 1 / k;
-      c.globalAlpha = 0.22;
-      c.stroke(land);
-      c.restore();
-
       const size = w > 500 ? 2.6 : 2.1;
       for (const car of cars) {
         const { road, from, late } = car;
@@ -102,7 +91,7 @@ export function startRoadMap(canvas: HTMLCanvasElement) {
         }
         const dim = picked !== null && road.id !== picked;
         c.fillStyle = dim ? tone.ink : tone[color];
-        c.globalAlpha = dim ? 0.12 : color === "ink" ? 0.85 : 1;
+        c.globalAlpha = dim ? 0.05 : color === "ink" ? 0.85 : 1;
         c.fillRect(x - size / 2, y - size / 2, size, size);
       }
     },

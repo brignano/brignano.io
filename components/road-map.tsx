@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import PauseButton from "@/components/pause-button";
 import { event } from "@/lib/gtag";
 import { MAP_VIEW, ROADS } from "@/lib/roads";
@@ -14,9 +14,10 @@ const spot = ([x, y]: [number, number]) => ({
  * The traffic map in the home page's first screen (ADR-0019). Tap a road sign
  * and that road stays lit, with its most overloaded stretch and a link to it on
  * the Traffic site. Tap it again to go back. The signs and words are ordinary
- * HTML; the cars are drawn by lib/road-map.ts, loaded after the page.
+ * HTML, on top of `children`, the map itself (RoadMapLines); the cars are drawn
+ * by lib/road-map.ts, loaded after the page.
  */
-export default function RoadMap() {
+export default function RoadMap({ children }: { children: ReactNode }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const map = useRef<ReturnType<typeof import("@/lib/road-map").startRoadMap>>(undefined);
   const [picked, setPicked] = useState<string | null>(null);
@@ -40,6 +41,7 @@ export default function RoadMap() {
   return (
     <section aria-label="Connecticut traffic map" className="hero-map">
       <div className="road-map" style={{ aspectRatio: `${MAP_VIEW.w} / ${MAP_VIEW.h}` }}>
+        {children}
         <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 h-full w-full" />
         {ROADS.map((r) => (
           <button

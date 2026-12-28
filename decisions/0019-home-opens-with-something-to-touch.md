@@ -24,6 +24,10 @@ click through, won.
   No sun, moon or lamp: it is never a time of day. Then the photo and "Say hello."
 - Both pictures are drawn on a canvas with the design tokens, in code that
   loads after the page. The words, signs and links are ordinary HTML.
+- The state's outline and faint roads are in the page itself, so the map is there
+  from the first paint and the cars settle onto it. On a slow phone the cars
+  come about two seconds later; before this, the signs floated on nothing.
+- The mountain starts rising the moment it is reached, fast at first.
 - Both can be paused, stop off screen, and are still under reduced motion.
 - The title, description, structured data, address and H1 are unchanged.
 - Kwanzaa and New Year's get a row of their own above both halves, on wide

@@ -16,6 +16,7 @@ import { event } from "@/lib/gtag";
 import CaretText from "@/components/caret-text";
 import Mountain from "@/components/mountain";
 import RoadMap from "@/components/road-map";
+import RoadMapLines from "@/components/road-map-lines";
 
 const HOME_BREADCRUMBS = [
   {
@@ -73,7 +74,9 @@ export default function Home() {
             </dl>
           </div>
 
-          <RoadMap />
+          <RoadMap>
+            <RoadMapLines />
+          </RoadMap>
 
           <div className="hero-actions flex flex-wrap gap-2 sm:gap-3 items-center pr-12 sm:pr-0">
             <Link

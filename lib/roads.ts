@@ -1,8 +1,8 @@
 // The six roads a visitor can tap on the home page map, each with its most
 // overloaded stretch. Copied from traffic.brignano.io (brignano/traffic) on
-// 2026-12-27, along with the outlines in lib/road-map-data.json. They are
+// 2026-12-27, along with lib/road-map-data.json and lib/road-map-outline.json. They are
 // Anthony's estimates, not measured speeds, so the map says so. When Traffic's
-// numbers change, update both by hand.
+// numbers change, update all three by hand.
 
 /** The part of the drawing the map shows, in the units of road-map-data.json. */
 export const MAP_VIEW = { x: -6, y: 42, w: 400, h: 228 };

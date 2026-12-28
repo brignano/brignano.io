@@ -9,7 +9,9 @@ type Point = [number, number];
 type Ctx = CanvasRenderingContext2D;
 
 /** Seconds the mountain takes to rise. */
-const RISE = 1.7;
+const RISE = 1.6;
+/** Moves at once, then settles, so nobody arrives at an empty picture. */
+const settle = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 /** Contour lines, from the skyline down to the front. */
 const ROWS = 20;
 
@@ -364,7 +366,7 @@ function drawRider(c: Ctx, run: Scene["run"], s: number, tone: Tones) {
 }
 
 /** Up the face one hold at a time, then lowered back down on the rope. */
-function drawClimber(c: Ctx, s: Scene, clock: number, calm: boolean, tone: Tones) {
+function drawClimber(c: Ctx, s: Scene, clock: number, calm: boolean, tone: Tones, alpha: number) {
   const MOVE = 1.15;
   const size = s.big ? 31 : 23;
   const wall = s.cx - 0.45 * s.unit;
@@ -403,17 +405,18 @@ function drawClimber(c: Ctx, s: Scene, clock: number, calm: boolean, tone: Tones
   const x = wall - size * 0.25;
   const y = foot - height * up;
   c.strokeStyle = tone.ink;
-  c.globalAlpha = 0.7;
+  c.globalAlpha = 0.7 * alpha;
   c.lineWidth = 1.1;
   c.beginPath();
   c.moveTo(wall + 4, top);
   c.lineTo(x + pose.hip[0] * size, y + pose.hip[1] * size);
   c.stroke();
-  c.globalAlpha = 1;
+  c.globalAlpha = alpha;
   c.save();
   c.translate(x, y);
   drawPerson(c, size, pose, tone, 0);
   c.restore();
+  c.globalAlpha = 1;
 }
 
 /** Snow comes off the edge to the outside of the turn, where the board was. */
@@ -452,7 +455,7 @@ export function startMountain(canvas: HTMLCanvasElement) {
     const size = s.big ? 1.9 : 1.5;
     c.fillStyle = tone.ink;
     for (const { x, y, row } of s.dots) {
-      const e = rise >= 1 ? 1 : ease(rise * 1.5 - ((x / s.w) * 0.35 + (row / ROWS) * 0.15));
+      const e = rise >= 1 ? 1 : settle(rise * 1.4 - (Math.abs(x - s.cx) / s.w) * 0.35 - (row / ROWS) * 0.1);
       c.globalAlpha = row ? 0.42 : 0.95;
       c.fillRect(x - size / 2, mix(s.h * (0.86 + row * 0.007), y, e) - size / 2, size, size);
     }
@@ -523,7 +526,9 @@ export function startMountain(canvas: HTMLCanvasElement) {
         c.globalAlpha = 1;
       };
       if (!risen) return trees(-1, Infinity);
-      drawClimber(c, s, clock, calm, tone);
+      // The people fade in once there is something to stand on.
+      const here = ease((t - RISE) / 0.5);
+      drawClimber(c, s, clock, calm, tone, here);
 
       const end = s.run.length - 1;
       const now = Math.min(calm ? end * 0.62 : gone, end);
@@ -544,6 +549,7 @@ export function startMountain(canvas: HTMLCanvasElement) {
       const y = at(s.run, now)[1];
       trees(-1, y);
       drawSpray(c, s.run, now, clock, bits, tone);
+      c.globalAlpha = here;
       drawRider(c, s.run, now, tone);
       trees(y, Infinity);
     },
