@@ -21,7 +21,8 @@ Tapping the mountain restarted the snowboarder's run, which looked like a bug.
 - The cards after the first load when someone reaches for them.
 - On phones the order is now who, one short line, Resume and Get in touch, then
   the card, with a slimmer header, so the picture shows on the first screen. The
-  chat button waits there until the visitor scrolls.
+  chat button stays away at the top of that page. Lower down it follows the rule
+  every page already had: hidden while scrolling down, back on scrolling up.
 - On the mountain, each person answers their own tap and carries on: a jump, or a
   slip caught by the rope. The page doesn't point it out.
 
