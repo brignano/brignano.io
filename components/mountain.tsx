@@ -1,38 +1,40 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import PauseButton from "@/components/pause-button";
+import { event } from "@/lib/gtag";
 import { useNearViewport } from "@/lib/use-near-viewport";
+import { usePicture } from "@/lib/use-picture";
+
+const load = () => import("@/lib/mountain").then((m) => m.startMountain);
 
 /**
  * Off the clock (ADR-0019): a full-width mountain with a snowboarder coming
  * down through the trees and a climber on the rock. It rises as you scroll to
- * it. Tap it to send the snowboarder back up. Drawn by lib/mountain.ts, loaded
- * only when it is about to be seen.
+ * it. Tap the snowboarder's side and they jump; tap the climber's and they slip
+ * onto the rope. The page doesn't say so on purpose: it is there to be found
+ * (ADR-0020). Drawn by lib/mountain.ts, loaded only when it is about to be seen.
  */
 export default function Mountain() {
   const [place, near] = useNearViewport<HTMLElement>("600px");
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const scene = useRef<ReturnType<typeof import("@/lib/mountain").startMountain>>(undefined);
   const [paused, setPaused] = useState(false);
-  const [ready, setReady] = useState(false);
+  const [canvas, scene] = usePicture(load, paused, near);
+  // Where the rock ends and the snow starts, so each side gets its own tap.
+  const [edge, setEdge] = useState("50%");
 
   useEffect(() => {
-    if (!near) return;
-    let gone = false;
-    import("@/lib/mountain").then(({ startMountain }) => {
-      if (gone || !canvas.current) return;
-      scene.current = startMountain(canvas.current);
-      setReady(true);
-    });
-    return () => {
-      gone = true;
-      scene.current?.stop();
-      scene.current = undefined;
-    };
-  }, [near]);
-  // Also once it is drawn, so a pause made before then still counts.
-  useEffect(() => scene.current?.setPaused(paused), [paused, ready]);
+    if (!scene || !canvas.current) return;
+    const size = new ResizeObserver(() => requestAnimationFrame(() => setEdge(`${scene.edge() * 100}%`)));
+    size.observe(canvas.current);
+    return () => size.disconnect();
+  }, [scene, canvas]);
+
+  const tap = (who: "climber" | "snowboarder") => {
+    if (who === "climber") scene?.slip();
+    else scene?.jump();
+    event("mountain_tapped", { who });
+  };
+  const side = "absolute bottom-0 top-30 cursor-default [-webkit-tap-highlight-color:transparent] motion-reduce:hidden focus-visible:-outline-offset-4";
 
   return (
     <section ref={place} aria-labelledby="off-the-clock" className="relative overflow-hidden border-t border-line">
@@ -48,8 +50,9 @@ export default function Mountain() {
         role="img"
         aria-label="A snowboarder weaving down a mountain through the trees, and a climber on a desert rock face"
         className="block h-[31.25rem] w-full md:h-[37.5rem]"
-        onClick={() => scene.current?.again()}
       />
+      <button type="button" aria-label="Make the climber slip" className={`${side} left-0`} style={{ width: edge }} onClick={() => tap("climber")} />
+      <button type="button" aria-label="Make the snowboarder jump" className={`${side} right-0`} style={{ left: edge }} onClick={() => tap("snowboarder")} />
     </section>
   );
 }

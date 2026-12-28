@@ -232,6 +232,9 @@ Key events (brignano.io#443). Each name is sent the same way from every page, so
 | `resume_download` | The résumé PDF link is clicked | `link_location` |
 | `project_link_clicked` | A project's link is clicked (home, /projects) | `project`, `link`, `location` |
 | `map_road_tapped` | A road sign on the home page map is tapped (not when it is tapped off) | `road` |
+| `project_card_turned` | The home page's card is flipped to another project | `project` (the one it lands on) |
+| `project_card_played` | The first tap on a card's picture, once each time the card is shown | `project` |
+| `mountain_tapped` | The climber or snowboarder is tapped | `who` |
 | `social_click` | A link to a profile in `socialLinks` is clicked | `network`, `link_location` |
 
 Mail, PDF and social clicks come from one document-level listener, `components/analytics-clicks.tsx`, so new links are covered without extra code. `link_location` is `header`, `footer`, `chat` or `page`. Other outbound links are left to enhanced measurement's `click` event.

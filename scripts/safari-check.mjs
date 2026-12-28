@@ -1,6 +1,8 @@
 // Uses the home page in WebKit, the engine Safari runs on, at iPhone size: taps
-// every road on the map, scrolls to the mountain, and checks that both pictures
-// draw, move, and stop when asked, even before they load (ADR-0019). Run against a production server:
+// every road on the map, plays every project card, scrolls to the mountain and
+// taps both people on it. Checks that the pictures draw, move, and stop when
+// asked, even before they load, and that a tap never restarts the snowboarder's
+// run (ADR-0019, ADR-0020). Run against a production server:
 //
 //   npm run build && npm start &
 //   node scripts/safari-check.mjs          # BASE_URL=http://localhost:3000
@@ -14,7 +16,8 @@ import playwright from "playwright";
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
 const OUT_DIR = "fold-screenshots";
-const MAP = ".hero-map canvas";
+const DECK = ".hero-map";
+const MAP = `${DECK} canvas`;
 const MOUNTAIN = "section[aria-labelledby=off-the-clock]";
 
 await mkdir(OUT_DIR, { recursive: true });
@@ -53,13 +56,33 @@ async function check(device, colorScheme, reducedMotion) {
   assert.equal(await moves(MAP), !still, still ? "the map moves under reduced motion" : "the map doesn't move");
 
   // Every road answers, and the page never shifts under the finger.
-  const height = () => page.locator(".hero-map").evaluate((e) => e.offsetHeight);
+  const height = () => page.locator(DECK).evaluate((e) => e.offsetHeight);
   const before = await height();
-  for (const sign of await page.locator(".road-sign").all()) {
+  for (const sign of await page.locator("[data-road]").all()) {
     await sign.tap();
     assert.equal(await sign.getAttribute("aria-pressed"), "true");
-    assert.match(await page.locator(".hero-map a").getAttribute("href"), /#road-/);
+    assert.match(await page.locator(`${DECK} a`).first().getAttribute("href"), /#road-/);
     assert.equal(await height(), before, "tapping a road moves the page");
+  }
+
+  // Every card turns, plays to its end, and stays the same size.
+  const cards = [
+    ["Driftwood", ["Website, down", "Undo last update"], "And everyone's back in."],
+    ["Guidebook", ["Invite", /Sam Lee/, "Send"], "Sam's in."],
+    ["Breakeven", ["Stand"], "Better to hit."],
+    ["HostStats", ["August 25 to 26, empty"], "Two nights, about $453."],
+    ["Card", ["Run it"], "Nice to meet you."],
+    ["Traffic", [], "Tap the road you get stuck on."],
+  ];
+  const deck = page.locator(DECK);
+  for (const [title, taps, end] of cards) {
+    await page.getByRole("button", { name: `Next project: ${title}` }).tap();
+    await deck.getByRole("heading", { name: title, exact: true }).waitFor();
+    await page.waitForTimeout(500);
+    for (const label of taps) await deck.getByRole("button", { name: label, exact: true }).tap();
+    await deck.getByText(end, { exact: true }).waitFor();
+    assert.equal(await height(), before, `the ${title} card is a different size`);
+    assert.match(await deck.locator("a").first().getAttribute("href"), /^https:/);
   }
 
   await page.locator(MOUNTAIN).evaluate((e) => scrollTo(0, scrollY + e.getBoundingClientRect().top - 100));
@@ -68,7 +91,7 @@ async function check(device, colorScheme, reducedMotion) {
   assert.notEqual(await picture(`${MOUNTAIN} canvas`), 0, "the mountain is blank");
   assert.equal(await moves(`${MOUNTAIN} canvas`), !still, still ? "the mountain moves under reduced motion" : "the mountain doesn't move");
   if (!still) {
-    await page.locator(`${MOUNTAIN} button`).tap();
+    await page.locator(`${MOUNTAIN} button[aria-label*=motion]`).tap();
     await page.waitForTimeout(200);
     assert.equal(await moves(`${MOUNTAIN} canvas`), false, "the mountain moves after a pause");
   }
@@ -94,10 +117,10 @@ async function checkEarlyTaps() {
     await route.fulfill({ response });
   });
   await page.goto(BASE_URL);
-  const sign = page.locator(".road-sign").first();
+  const sign = page.locator("[data-road]").first();
   await sign.tap();
-  await page.waitForFunction(() => document.querySelector(".road-sign")?.getAttribute("aria-pressed") === "true");
-  await page.locator(".hero-map button[aria-label*=motion]").tap();
+  await page.waitForFunction(() => document.querySelector("[data-road]")?.getAttribute("aria-pressed") === "true");
+  await page.locator(`${DECK} button[aria-label*=motion]`).tap();
   assert.ok(held, "the drawing code wasn't held back, so this checks nothing");
   release();
   await page.waitForTimeout(3500);
@@ -155,12 +178,92 @@ async function checkSteady() {
   console.log(`ok roads hold still (${shaking.toFixed(2)}% flicker)`);
 }
 
-try {
-  await checkSteady();
-  await checkEarlyTaps();
-  await check("iPhone 15", "light", "no-preference");
-  await check("iPhone SE (3rd gen)", "dark", "no-preference");
-  await check("iPhone 15", "dark", "reduce");
-} finally {
-  await browser.close();
+// Tapping the snowboarder once sent them back to the top. Steps the page's clock
+// and watches the track in the snow: a restart wipes it, riding on adds to it,
+// and a jump leaves a gap.
+async function checkMountainTaps() {
+  const context = await browser.newContext({ ...playwright.devices["iPhone 15"], reducedMotion: "no-preference" });
+  const page = await context.newPage();
+  await page.clock.install();
+  await page.goto(BASE_URL, { waitUntil: "load" });
+  await page.waitForTimeout(1000);
+  const toMountain = () =>
+    page.locator(MOUNTAIN).evaluate((e) => {
+      scrollTo({ top: scrollY + e.getBoundingClientRect().top - 100, behavior: "instant" });
+      return Math.round(e.getBoundingClientRect().top);
+    });
+  await toMountain();
+  const [jumper, climber] = ["Make the snowboarder jump", "Make the climber slip"].map((name) => page.getByRole("button", { name }));
+  // Drawn, and moving, before the clock stops.
+  const ink = () =>
+    page.locator(`${MOUNTAIN} canvas`).evaluate((canvas) => {
+      const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+      return data.reduce((sum, a, i) => (i % 4 === 3 ? sum + a : sum), 0);
+    });
+  for (let tries = 0, last = 0, now = 0; !(last && now !== last); tries++) {
+    assert.ok(tries < 30, `the mountain never started: ink ${now}, ${await toMountain()}px from the top`);
+    await page.waitForTimeout(300);
+    [last, now] = [now, await ink()];
+  }
+  await page.waitForTimeout(1500);
+  await page.clock.pauseAt(Date.now() + 60_000);
+  const steps = async (ms) => {
+    for (let t = 0; t < ms; t += 40) await page.clock.runFor(40);
+  };
+  // What is drawn and stays put (not snow or people), as two frames agree on it.
+  const settled = async (as) => {
+    const look = (name) =>
+      page.locator(`${MOUNTAIN} canvas`).evaluate((canvas, name) => {
+        const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+        window[name] = Uint8Array.from({ length: data.length / 4 }, (_, k) => data[k * 4 + 3]);
+      }, name);
+    await look("one_");
+    await steps(240);
+    await look("two_");
+    await page.evaluate((as) => (window[as] = window.one_.map((a, k) => +(a > 60 && window.two_[k] > 60))), as);
+  };
+  const change = async (button) => {
+    await settled("before_");
+    await button?.evaluate((e) => e.click());
+    await steps(600);
+    await settled("after_");
+    return page.locator(`${MOUNTAIN} canvas`).evaluate((canvas) => {
+      const edge = canvas.parentElement.querySelector("button[aria-label*=slip]").offsetWidth * (canvas.width / canvas.clientWidth);
+      const out = { wiped: 0, laid: 0, rope: 0 };
+      window.after_.forEach((a, k) => {
+        const b = window.before_[k];
+        if (k % canvas.width < edge) out.rope += Math.abs(a - b);
+        else if (b > a) out.wiped++;
+        else if (a > b) out.laid++;
+      });
+      return out;
+    });
+  };
+  await steps(2000);
+  const riding = await change();
+  const jump = await change(jumper);
+  const slip = await change(climber);
+  const seen = JSON.stringify({ riding, jump, slip });
+  assert.ok(riding.laid, `the snowboarder didn't move, so this checks nothing: ${seen}`);
+  assert.ok(jump.wiped < riding.laid / 2 && slip.wiped < riding.laid * 3, `a tap restarted the run: ${seen}`);
+  assert.ok(jump.laid < riding.laid * 0.6, `tapping the snowboarder doesn't make them jump: ${seen}`);
+  assert.ok(slip.rope > riding.rope * 1.4, `tapping the climber doesn't make them slip: ${seen}`);
+  await context.close();
+  console.log("ok taps on the mountain");
 }
+
+const checks = [
+  checkMountainTaps,
+  checkSteady,
+  checkEarlyTaps,
+  () => check("iPhone 15", "light", "no-preference"),
+  () => check("iPhone SE (3rd gen)", "dark", "no-preference"),
+  () => check("iPhone 15", "dark", "reduce"),
+];
+// All of them, even after one fails: each run in CI takes minutes.
+for (const run of checks)
+  await run().catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  });
+await browser.close();

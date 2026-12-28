@@ -331,13 +331,22 @@ function bend(run: Scene["run"], s: number) {
   return Math.max(-1, Math.min(1, (v / 84) * at(run, s)[2] * 1.5));
 }
 
-function drawRider(c: Ctx, run: Scene["run"], s: number, tone: Tones) {
+/** A jump: how far through it (0 to 1) and which trick. */
+type Jump = { p: number; trick: number; from: number };
+/** Straight air with a grab, a full spin, a backflip: a new one each tap. */
+const TRICKS = 3;
+const lift = (j: Jump | null) => (j ? 4 * j.p * (1 - j.p) : 0);
+
+function drawRider(c: Ctx, run: Scene["run"], s: number, tone: Tones, jump: Jump | null) {
   const [x, y, size] = at(run, s);
   const d = heading(run, s);
-  const across = Math.cos(d);
+  const high = lift(jump);
+  const turned = jump?.trick === 1 ? 2 * Math.PI * ease(jump.p) : 0;
+  const across = Math.cos(d + turned);
   const toward = 1 - Math.abs(across);
-  const turn = bend(run, s);
-  const crouch = 1 - 0.16 * Math.abs(turn);
+  const turn = bend(run, s) * (1 - high);
+  const tuck = jump ? ease(high * 1.3) : 0;
+  const crouch = 1 - 0.16 * Math.abs(turn) - 0.16 * tuck;
   // The board follows the track, and looks shorter when it points at you.
   const bx = across * 0.66;
   const by = Math.sin(d) * 0.3;
@@ -350,8 +359,37 @@ function drawRider(c: Ctx, run: Scene["run"], s: number, tone: Tones) {
   for (const j of ["bb", "bf"] as const)
     pose[j] = [pose[j][0], pose[j][1] + ((by * pose[j][0]) / 0.66 / Math.max(0.35, Math.abs(across))) * 0.6];
 
+  // In the air: knees up, one hand down to the board, the other thrown back.
+  if (tuck) {
+    const to = (j: Joint, px: number, py: number) =>
+      (pose[j] = [mix(pose[j][0], px * Math.sign(across || 1), tuck), mix(pose[j][1], py, tuck)]);
+    to("hip", -0.1, -0.36);
+    to("kb", -0.27, -0.33);
+    to("kf", 0.28, -0.36);
+    if (jump!.trick !== 1) {
+      to("ef", 0.3, -0.4);
+      to("hf", 0.16, -0.12);
+      to("eb", -0.32, -0.8);
+      to("hb", -0.46, -1);
+    }
+  }
+
+  const alpha = c.globalAlpha;
+  if (high) {
+    c.fillStyle = tone.ink;
+    c.globalAlpha = alpha * 0.28 * (1 - 0.5 * high);
+    c.beginPath();
+    c.ellipse(x, y, size * 0.4 * (1 - 0.35 * high), size * 0.07, 0, 0, 7);
+    c.fill();
+    c.globalAlpha = alpha;
+  }
   c.save();
-  c.translate(x, y);
+  c.translate(x, y - high * size * 1.75);
+  if (jump?.trick === 2) {
+    c.translate(0, -size * 0.45);
+    c.rotate(-2 * Math.PI * ease(jump.p) * Math.sign(Math.cos(d)));
+    c.translate(0, size * 0.45);
+  }
   c.strokeStyle = tone.ink;
   c.lineCap = "round";
   c.lineWidth = 0.085 * size;
@@ -365,46 +403,93 @@ function drawRider(c: Ctx, run: Scene["run"], s: number, tone: Tones) {
   c.restore();
 }
 
-/** Up the face one hold at a time, then lowered back down on the rope. */
-function drawClimber(c: Ctx, s: Scene, clock: number, calm: boolean, tone: Tones, alpha: number) {
-  const MOVE = 1.15;
+const MOVE = 1.15;
+const REST = 5;
+/** Holds lost in a slip, and seconds until they are climbing again. */
+const LOST = 5;
+const SLIP = 2.1;
+const FALL = 0.42;
+
+function face(s: Scene) {
   const size = s.big ? 31 : 23;
   const wall = s.cx - 0.45 * s.unit;
   const top = s.top(s.cx - 0.435 * s.unit);
   const foot = s.top(wall - 6) - 2;
   const height = foot - top - size * 0.55;
-  const moves = Math.max(5, Math.round(height / (size * 0.36)));
-  const t = calm ? moves * 0.7 : clock % (moves * MOVE + 5);
+  return { size, wall, top, foot, height, moves: Math.max(5, Math.round(height / (size * 0.36))) };
+}
+const blend = (a: Pose, b: Pose, e: number) =>
+  Object.fromEntries(JOINTS.map((j) => [j, [mix(a[j][0], b[j][0], e), mix(a[j][1], b[j][1], e)]])) as Pose;
 
+/** Holding on, `e` of the way from one hold to the next. */
+const climbing = (e: number): Pose => ({
+  bb: [0.24, mix(0, -0.26, e) - 0.04], kb: [-0.04, mix(-0.22, -0.46, e)],
+  bf: [0.24, mix(-0.26, 0, e) - 0.04], kf: [-0.04, mix(-0.46, -0.22, e)],
+  hip: [-0.1, -0.44], neck: [-0.03, -0.76], sb: [-0.07, -0.73], sf: [0.02, -0.74],
+  eb: [0.06, mix(-0.92, -0.7, e)], hb: [0.24, mix(-1.12, -0.86, e)],
+  ef: [0.1, mix(-0.7, -0.92, e)], hf: [0.24, mix(-0.86, -1.12, e)], head: [-0.02, -0.93],
+});
+/** Sitting in the harness, feet to the wall. */
+const hanging = (push: number): Pose => ({
+  bb: [0.24, -0.5], kb: [0.02, -0.5], bf: [0.24, -0.36], kf: [0.02, -0.42],
+  hip: [-0.2 - push, -0.38], neck: [-0.3 - push, -0.7], sb: [-0.32 - push, -0.67], sf: [-0.24 - push, -0.68],
+  eb: [-0.16 - push, -0.58], hb: [-0.04 - push * 0.6, -0.72],
+  ef: [-0.14 - push, -0.5], hf: [-0.06 - push * 0.6, -0.42], head: [-0.3 - push, -0.87],
+});
+/** Off the wall, arms up, legs loose. */
+const FALLING: Pose = {
+  bb: [-0.02, -0.02], kb: [0.02, -0.26], bf: [0.24, -0.1], kf: [0.16, -0.32],
+  hip: [-0.06, -0.46], neck: [-0.1, -0.77], sb: [-0.2, -0.74], sf: [0, -0.74],
+  eb: [-0.36, -0.88], hb: [-0.38, -1.1], ef: [0.14, -0.9], hf: [0.24, -1.1], head: [-0.13, -0.93],
+};
+type Climb = { t: number; slip: { p: number; from: number; to: number; hands: number } | null };
+/** Which hold they are leaving, how far to the next, and which hand leads. */
+function hold(t: number) {
+  const n = Math.floor(t / MOVE);
+  const k = ease((t / MOVE - n) * 1.7);
+  return { up: n + k, e: n % 2 ? 1 - k : k };
+}
+
+/** Up the face one hold at a time, then lowered back down on the rope. */
+function drawClimber(c: Ctx, s: Scene, climb: Climb, calm: boolean, tone: Tones, alpha: number) {
+  const { size, wall, top, foot, height, moves } = face(s);
+  const t = calm ? moves * 0.7 : climb.t;
   let up: number;
   let pose: Pose;
-  if (t < moves * MOVE) {
-    const n = Math.floor(t / MOVE);
-    const k = ease((t / MOVE - n) * 1.7);
-    up = (n + k) / moves;
-    // Opposite hand and foot move together.
-    const e = n % 2 ? 1 - k : k;
-    pose = {
-      bb: [0.24, mix(0, -0.26, e) - 0.04], kb: [-0.04, mix(-0.22, -0.46, e)],
-      bf: [0.24, mix(-0.26, 0, e) - 0.04], kf: [-0.04, mix(-0.46, -0.22, e)],
-      hip: [-0.1, -0.44], neck: [-0.03, -0.76], sb: [-0.07, -0.73], sf: [0.02, -0.74],
-      eb: [0.06, mix(-0.92, -0.7, e)], hb: [0.24, mix(-1.12, -0.86, e)],
-      ef: [0.1, mix(-0.7, -0.92, e)], hf: [0.24, mix(-0.86, -1.12, e)], head: [-0.02, -0.93],
-    };
+  let out = 0; // how far they swing off the wall
+  let dip = 0; // the rope's stretch
+  if (climb.slip) {
+    const { p, from, to, hands } = climb.slip;
+    const down = Math.min(1, p / FALL);
+    up = mix(from, to, down * down) / moves;
+    const q = Math.max(0, p - FALL);
+    dip = Math.sin(q * 11) * Math.exp(-q * 4) * 0.34;
+    out = 0.95 * Math.sin(Math.min(1, p / 1.5) * Math.PI) * Math.min(1, p * 4);
+    pose = blend(climbing(hands), FALLING, ease(p / 0.16));
+    pose = blend(pose, hanging(0.06), ease((p - FALL) / 0.4));
+    pose = blend(pose, climbing(to % 2), ease((p - 1.55) / 0.5));
+  } else if (t < moves * MOVE) {
+    const at = hold(t);
+    up = at.up / moves;
+    pose = climbing(at.e);
   } else {
     const q = Math.min(1, (t - moves * MOVE - 0.5) / 3.8);
     up = 1 - ease(q);
-    const push = Math.abs(Math.sin(q * 9)) * 0.12;
-    pose = {
-      bb: [0.24, -0.5], kb: [0.02, -0.5], bf: [0.24, -0.36], kf: [0.02, -0.42],
-      hip: [-0.2 - push, -0.38], neck: [-0.3 - push, -0.7], sb: [-0.32 - push, -0.67], sf: [-0.24 - push, -0.68],
-      eb: [-0.16 - push, -0.58], hb: [-0.04 - push * 0.6, -0.72],
-      ef: [-0.14 - push, -0.5], hf: [-0.06 - push * 0.6, -0.42], head: [-0.3 - push, -0.87],
-    };
+    pose = hanging(Math.abs(Math.sin(q * 9)) * 0.12);
   }
-  const x = wall - size * 0.25;
-  const y = foot - height * up;
-  c.strokeStyle = tone.ink;
+  const x = wall - size * (0.25 + out);
+  const y = foot - height * up + dip * size;
+  c.strokeStyle = c.fillStyle = tone.ink;
+  // Grit from the hold that gave way.
+  if (climb.slip) {
+    const { p, from } = climb.slip;
+    const y0 = foot - (height * from) / moves - size;
+    for (let i = 0; i < 9; i++) {
+      c.globalAlpha = Math.max(0, 0.8 - p) * alpha;
+      const v = 0.4 + ((i * 37) % 10) / 10;
+      c.fillRect(wall - p * size * v * 1.6, y0 + (p * p * 5.5 - p * v) * size, size * 0.07, size * 0.07);
+    }
+  }
   c.globalAlpha = 0.7 * alpha;
   c.lineWidth = 1.1;
   c.beginPath();
@@ -416,6 +501,21 @@ function drawClimber(c: Ctx, s: Scene, clock: number, calm: boolean, tone: Tones
   c.translate(x, y);
   drawPerson(c, size, pose, tone, 0);
   c.restore();
+  c.globalAlpha = 1;
+}
+
+/** Snow thrown up where the board leaves the ground, and where it lands. */
+type Puff = { x: number; y: number; size: number; age: number; big: number };
+function drawPuffs(c: Ctx, puffs: Puff[], bits: number[][], tone: Tones) {
+  c.fillStyle = tone.ink;
+  for (const { x, y, size, age, big } of puffs)
+    for (const [a, b, d] of bits.slice(0, 34)) {
+      const out = (a - 0.5) * 2;
+      const e = 1 - Math.pow(1 - age, 2);
+      c.globalAlpha = (1 - age) * 0.9;
+      const dot = Math.max(1, size * (0.045 + d * 0.04));
+      c.fillRect(x + out * e * size * 1.25 * big, y - (4 * age * (1 - age) * (0.25 + b * 0.8) * (1 - out * out * 0.5)) * size * big, dot, dot);
+    }
   c.globalAlpha = 1;
 }
 
@@ -450,6 +550,17 @@ export function startMountain(canvas: HTMLCanvasElement) {
   let stillInk = "";
   let gone = 0; // how far down the run
   let resting = 0; // seconds since the rider left the picture
+  let jump: Jump | null = null;
+  let trick = 0;
+  let queued = false; // tapped in mid-air: go again on landing
+  let gaps: [number, number][] = []; // no track in the snow under a jump
+  let puffs: Puff[] = [];
+  const climb: Climb = { t: MOVE * 5.2, slip: null };
+  const leave = () => {
+    const [x, y, size] = at(scene!.run, gone);
+    puffs.push({ x, y, size, age: 0, big: 0.75 });
+    jump = { p: 0, trick: trick++ % TRICKS, from: gone };
+  };
 
   const land = (c: Ctx, s: Scene, tone: Tones, rise: number) => {
     const size = s.big ? 1.9 : 1.5;
@@ -528,7 +639,7 @@ export function startMountain(canvas: HTMLCanvasElement) {
       if (!risen) return trees(-1, Infinity);
       // The people fade in once there is something to stand on.
       const here = ease((t - RISE) / 0.5);
-      drawClimber(c, s, clock, calm, tone, here);
+      drawClimber(c, s, climb, calm, tone, here);
 
       const end = s.run.length - 1;
       const now = Math.min(calm ? end * 0.62 : gone, end);
@@ -536,6 +647,7 @@ export function startMountain(canvas: HTMLCanvasElement) {
       c.strokeStyle = tone.ink;
       c.lineCap = "round";
       for (let i = 0; i < now; i += 10) {
+        if ((jump && i > jump.from) || gaps.some(([a, b]) => i > a && i < b)) continue;
         const [a, b] = [at(s.run, i), at(s.run, Math.min(now, i + 10))];
         c.globalAlpha = fade * mix(0.22, 0.7, Math.max(0, 1 - (now - i) / 500));
         c.lineWidth = a[2] * 0.06;
@@ -544,14 +656,18 @@ export function startMountain(canvas: HTMLCanvasElement) {
         c.lineTo(b[0], b[1]);
         c.stroke();
       }
+      drawPuffs(c, puffs, bits, tone);
       if (now >= end) return trees(-1, Infinity);
       // Trees uphill of the rider stand behind them, the rest in front.
       const y = at(s.run, now)[1];
       trees(-1, y);
-      drawSpray(c, s.run, now, clock, bits, tone);
+      if (!jump) drawSpray(c, s.run, now, clock, bits, tone);
+      // Off the ground they clear the trees in front.
+      if (jump) trees(y, Infinity);
       c.globalAlpha = here;
-      drawRider(c, s.run, now, tone);
-      trees(y, Infinity);
+      drawRider(c, s.run, now, tone, jump);
+      c.globalAlpha = 1;
+      if (!jump) trees(y, Infinity);
     },
     {
       startAt: 0.15,
@@ -559,18 +675,52 @@ export function startMountain(canvas: HTMLCanvasElement) {
       step(dt, t) {
         if (!scene || t < RISE + 0.4) return;
         const { run } = scene;
+        const { moves } = face(scene);
+        if (climb.slip) {
+          climb.slip.p += dt;
+          if (climb.slip.p >= SLIP) {
+            climb.t = climb.slip.to * MOVE;
+            climb.slip = null;
+          }
+        } else climb.t = (climb.t + dt) % (moves * MOVE + REST);
+        puffs = puffs.filter((puff) => (puff.age += dt / 0.75) < 1);
+        if (jump && (jump.p += dt / 0.95) >= 1) {
+          const [x, y, size] = at(run, gone);
+          puffs.push({ x, y, size, age: 0, big: 1.15 });
+          gaps.push([jump.from, gone]);
+          jump = null;
+          if (queued) leave();
+          queued = false;
+        }
         if (gone < run.length - 1)
           gone += dt * at(run, gone)[2] * 6.4 * Math.min(1, 0.35 + gone / 60) * (1 - 0.2 * Math.abs(bend(run, gone)));
-        else if ((resting += dt) > 2.6) gone = resting = 0;
+        else if ((resting += dt) > 2.6) {
+          gone = resting = 0;
+          gaps = [];
+        }
       },
     }
   );
 
   return {
     ...picture,
-    /** Back to the top for another run. */
-    again() {
-      gone = resting = 0;
+    /** The snowboarder jumps, whatever they are doing. The run always goes on. */
+    jump() {
+      if (!scene) return;
+      if (jump) queued = jump.p > 0.35;
+      else if (gone < scene.run.length - 60) leave();
+      else if (resting > 1) resting = 9; // already gone: the next run starts now
     },
+    /** The climber slips, the rope catches them, and they climb on from there. */
+    slip() {
+      if (!scene || climb.slip) return;
+      const { moves } = face(scene);
+      const top = moves * MOVE;
+      const done = Math.min(1, Math.max(0, (climb.t - top - 0.5) / 3.8));
+      const now = climb.t < top ? hold(climb.t) : { up: moves * (1 - ease(done)), e: 0 };
+      climb.slip = { p: 0, from: now.up, to: Math.max(0, Math.floor(now.up) - LOST), hands: now.e };
+    },
+    /** Which of the two a tap this far across belongs to. */
+    edge: () => (scene ? (scene.cx - 0.3 * scene.unit) / scene.w : 0.5),
   };
 }

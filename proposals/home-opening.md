@@ -1,4 +1,4 @@
-Status: building · #506 · ADR-0019
+Status: shipped · #506 · ADR-0019, amended by ADR-0020
 
 # Home page: something to touch first, a mountain last
 

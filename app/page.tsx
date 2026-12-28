@@ -15,8 +15,8 @@ import { proudOf } from "@/lib/proud";
 import { event } from "@/lib/gtag";
 import CaretText from "@/components/caret-text";
 import Mountain from "@/components/mountain";
-import RoadMap from "@/components/road-map";
-import RoadMapLines from "@/components/road-map-lines";
+import ProjectDeck from "@/components/deck";
+import RoadMapLines from "@/components/deck/road-map-lines";
 
 const HOME_BREADCRUMBS = [
   {
@@ -30,9 +30,9 @@ export default function Home() {
     <>
       <BreadcrumbSchema items={HOME_BREADCRUMBS} />
       <main>
-        {/* First screen: who, what, and something to touch (ADR-0019). The map
-            answers a tap right away; Resume and Get in touch stay in view on a
-            phone. */}
+        {/* First screen: who, what, and something to touch (ADR-0019, ADR-0020).
+            The first card answers a tap right away; on a phone it shows without
+            scrolling, under Resume and Get in touch. */}
         <section id="top" className="home-hero max-w-7xl mx-auto md:px-16 px-6">
           <div className="hero-who">
             {/* Who, before what. Someone who searched the name should see it
@@ -74,15 +74,19 @@ export default function Home() {
             </dl>
           </div>
 
-          <RoadMap>
-            <RoadMapLines />
-          </RoadMap>
+          <p className="hero-about text-[0.9375rem] sm:text-base lg:text-[1.0625rem] text-ink-soft text-pretty max-w-lg leading-normal sm:leading-relaxed">
+            <span className="sm:hidden">Engineers write code. I build what ships it.</span>
+            <span className="max-sm:hidden">
+              Engineers write the code. I build the system that builds it, tests
+              it, ships it, and tracks exactly what went out.
+            </span>
+          </p>
 
-          <div className="hero-actions flex flex-wrap gap-2 sm:gap-3 items-center pr-12 sm:pr-0">
+          <div className="hero-actions flex flex-wrap gap-2 sm:gap-3 items-center">
             <Link
               href="/resume"
               data-snow
-              className="btn btn-lg btn-primary md:flex-shrink-0 max-sm:px-3.5 max-sm:gap-1.5 max-sm:text-[0.9375rem]"
+              className="btn btn-lg btn-primary md:flex-shrink-0 max-sm:h-11 max-sm:min-h-11 max-sm:py-0 max-sm:px-3.5 max-sm:gap-1.5 max-sm:text-[0.9375rem]"
               onClick={() => {
                 event("cta_clicked", {
                   cta: "resume",
@@ -102,7 +106,7 @@ export default function Home() {
             <a
               href="mailto:hi@brignano.io"
               data-snow
-              className="btn btn-lg btn-secondary md:flex-shrink-0 max-sm:px-3.5 max-sm:gap-1.5 max-sm:text-[0.9375rem]"
+              className="btn btn-lg btn-secondary md:flex-shrink-0 max-sm:h-11 max-sm:min-h-11 max-sm:py-0 max-sm:px-3.5 max-sm:gap-1.5 max-sm:text-[0.9375rem]"
               onClick={() => {
                 event("cta_clicked", {
                   cta: "contact",
@@ -116,10 +120,9 @@ export default function Home() {
             </a>
           </div>
 
-          <p className="hero-about text-ink-soft lg:text-[1.0625rem] max-w-lg leading-relaxed">
-            Engineers write the code. I build the system that builds it, tests
-            it, ships it, and tracks exactly what went out.
-          </p>
+          <ProjectDeck>
+            <RoadMapLines />
+          </ProjectDeck>
         </section>
 
         {/* The homepage is four parts: who (hero), work, the mountain, and a
