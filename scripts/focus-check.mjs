@@ -18,7 +18,7 @@ function check(name, ok, got) {
   if (!ok) failures.push(`${name}: got ${JSON.stringify(got)}`);
 }
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const viewport = { width: 1280, height: 800 };
 const context = await browser.newContext({ viewport, reducedMotion: "reduce" });
 // With smooth scrolling on, for keys pressed while the page is still moving.

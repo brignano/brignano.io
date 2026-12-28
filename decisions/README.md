@@ -28,3 +28,4 @@ not here.
 | [0017](0017-traffic-joins-proud-of.md) | Traffic joins "Work I'm proud of", and Sites goes last on /projects (amends 0014) | 2026-12-23 |
 | [0018](0018-each-holiday-from-its-own-customs.md) | Each holiday comes from its own customs: Kwanzaa's greeting, New Year's ball drop (amends 0007) | 2026-12-24 |
 | [0019](0019-home-opens-with-something-to-touch.md) | The home page opens with a map you can tap and ends on a mountain (amends 0018) | 2026-12-27 |
+| [0020](0020-home-shows-every-project.md) | The home page's first screen is a card that flips between projects (amends 0019) | 2026-12-28 |

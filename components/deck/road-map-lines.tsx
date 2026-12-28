@@ -33,7 +33,7 @@ const roads = stretches.filter((points) => !speck(points)).map(line).join("");
 /**
  * Connecticut and its highways as faint lines, part of the page itself. They
  * show at once, so the signs never float on nothing while the cars load, and
- * the cars then settle on top (components/road-map.tsx). Rendered on the
+ * the cars then settle on top (components/deck/traffic.tsx). Rendered on the
  * server: importing it from a client component would ship the outline twice.
  */
 export default function RoadMapLines() {

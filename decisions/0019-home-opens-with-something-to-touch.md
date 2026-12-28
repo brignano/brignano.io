@@ -1,6 +1,6 @@
 # ADR-0019: The home page opens with a map you can tap and ends on a mountain
 
-**Status:** accepted · 2026-12-27 · amends ADR-0018 (where Kwanzaa and New Year's stand)
+**Status:** accepted · 2026-12-27 · amends ADR-0018 (where Kwanzaa and New Year's stand) · amended by ADR-0020
 
 ## Context
 

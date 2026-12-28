@@ -1,0 +1,163 @@
+/* The home page's project cards (ADR-0020). The pictures are drawn on a 400 by
+   228 sheet; words and buttons sit on it in percentages (place.ts). */
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.bar h2 { font-size: 1.0625rem; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; }
+.turn { display: flex; align-items: center; margin-right: -0.75rem; color: var(--slate); font-size: 0.8125rem; white-space: nowrap; }
+.turn button { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; cursor: pointer; border-radius: var(--radius-control); -webkit-tap-highlight-color: transparent; }
+.turn button:hover { color: var(--ink); }
+.turn button:focus-visible { outline-offset: -2px; }
+.turn svg { width: 1.125rem; height: 1.125rem; stroke-width: 2; }
+
+/* The next card's edge shows behind this one. */
+.pile { position: relative; perspective: 1600px; }
+.pile::before, .card { border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--card); }
+.pile::before { content: ""; position: absolute; inset: 0.5rem 0.875rem -0.5rem; }
+/* Signs and icons blank out the drawing behind them with --bg: here, the card. */
+.card { --bg: var(--card); position: relative; padding: 0.6875rem 1rem 0.125rem; box-shadow: var(--shadow-1); }
+.card h3 { font-size: 1.1875rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
+.what { margin-top: 0.125rem; font-size: 0.875rem; line-height: 1.4; color: var(--ink-soft); }
+.stage { position: relative; width: 100%; max-width: 35rem; aspect-ratio: 400 / 228; margin: 0.25rem auto 0; }
+.stage:focus { outline: none; }
+.stage button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.answer { margin-top: 0.625rem; min-height: 2.5rem; line-height: 1.35; }
+.head { font-size: 0.9375rem; font-weight: 600; color: var(--ink); }
+.line { font-size: 0.875rem; color: var(--slate); }
+.foot { display: flex; align-items: center; justify-content: space-between; font-size: 0.875rem; }
+.foot a { min-height: 2.75rem; display: inline-flex; align-items: center; color: var(--action-ink); }
+.foot a:hover { text-decoration: underline; }
+
+/* Signs: a road's number, or a button with a word on it. */
+.sign {
+  position: absolute; width: 2.75rem; height: 2.75rem; margin: -1.375rem 0 0 -1.375rem;
+  display: grid; place-items: center;
+}
+.sign span {
+  padding: 0 0.375rem; border: 1.5px solid var(--ink); border-radius: var(--radius-sm); white-space: nowrap;
+  background: var(--bg); color: var(--ink); font-size: 0.8125rem; font-weight: 600; line-height: 1.45;
+}
+.sign[aria-pressed="true"] span, .wide span, .move span { background: var(--ink); color: var(--bg); }
+.sign:focus-visible { outline: none; }
+.sign:focus-visible span { outline: 2px solid var(--action-ink); outline-offset: 2px; }
+.wide { width: auto; margin-left: 0; translate: -50% 0; }
+.move { width: 4rem; margin-left: -2rem; }
+.wide span, .move span { padding: 0.1875rem 0.625rem; }
+.move span { font-size: 0.9375rem; }
+.label { position: absolute; font-size: 0.8125rem; font-weight: 500; line-height: 1.2; color: var(--ink-soft); white-space: nowrap; }
+
+/* Traffic */
+.here {
+  position: absolute; transform: translate(-50%, -2.125rem); padding: 0.125rem 0.5625rem; pointer-events: none;
+  border-radius: var(--radius-sm); background: var(--ink); color: var(--bg); font-size: 0.8125rem; font-weight: 600;
+}
+.here[data-beside] { transform: translate(0.875rem, -50%); }
+
+/* Driftwood */
+.part { position: absolute; translate: -50% -50%; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; color: var(--ink); }
+.part svg { width: 2rem; height: 2rem; padding: 0.125rem; background: var(--bg); }
+.part b {
+  position: absolute; top: calc(100% - 0.25rem); padding: 0 0.25rem; background: var(--bg);
+  font-size: 0.8125rem; font-weight: 500; line-height: 1.2; color: var(--ink-soft); white-space: nowrap;
+}
+.site { width: 4rem; height: 4rem; }
+.site svg { width: 3.25rem; height: 3.25rem; stroke-width: 1.4; }
+.site b { top: calc(100% - 0.125rem); font-weight: 600; color: var(--ink); }
+.site[data-down], .site[data-down] b { color: var(--danger); }
+.site:focus-visible { border-radius: var(--radius-sm); }
+.tie { position: absolute; width: 1.5px; height: 15%; background: var(--ink); }
+
+/* Guidebook */
+.title { position: absolute; top: 8%; left: 0; font-size: 1.0625rem; font-weight: 700; color: var(--ink); }
+.act {
+  position: absolute; right: 2%; top: 6%; min-height: 2.25rem; padding: 0 1.125rem; border-radius: var(--radius-control);
+  background: var(--ink); color: var(--bg); font-size: 0.9375rem; font-weight: 600;
+}
+/* Drawn smaller than a finger; the tap area isn't. */
+.act::before { content: ""; position: absolute; inset: -0.25rem; }
+.row { position: absolute; left: 0; right: 2%; height: 17%; display: flex; align-items: center; gap: 0.625rem; text-align: left; border-radius: var(--radius-control); }
+.row i {
+  display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: 50%;
+  background: var(--neutral-200); color: var(--ink); font-size: 0.8125rem; font-style: normal; font-weight: 600;
+}
+.row b { font-size: 0.9375rem; font-weight: 500; color: var(--ink); }
+.row small { margin-left: auto; font-size: 0.8125rem; color: var(--slate); }
+.ring {
+  position: absolute; pointer-events: none; border: 2px solid var(--action-ink); border-radius: calc(var(--radius-control) + 4px);
+  transition: left 0.45s var(--ease), top 0.45s var(--ease), width 0.45s var(--ease), height 0.45s var(--ease);
+}
+/* Three pulses, then still: nothing here has a pause button. */
+.ring::after { content: ""; position: absolute; inset: -2px; border: 2px solid var(--action-ink); border-radius: inherit; animation: pulse 1.6s 3 ease-out both; }
+@keyframes pulse { to { inset: -10px; opacity: 0; } }
+.ring span {
+  position: absolute; top: 50%; translate: 0 -50%; right: calc(100% + 0.625rem); padding: 0.125rem 0.625rem; white-space: nowrap;
+  border-radius: var(--radius-sm); background: var(--action); color: var(--on-action); font-size: 0.8125rem; font-weight: 600;
+}
+.ring[data-row] span { right: 0.75rem; }
+
+/* Breakeven */
+.playing { position: absolute; width: 15%; fill: var(--ink); overflow: visible; animation: dealt 0.35s both cubic-bezier(0.2, 0.8, 0.3, 1); }
+.playing text { font-size: 25px; font-weight: 700; letter-spacing: -0.05em; }
+.playing .stock { fill: var(--card); stroke: var(--ink); stroke-width: 1.5; }
+.playing .back { fill: none; stroke: var(--ink); opacity: 0.6; }
+@keyframes dealt { from { opacity: 0; transform: translate(60%, -40%) rotate(8deg); } }
+.tally { position: absolute; translate: -50% -50%; font-size: 0.9375rem; color: var(--slate); white-space: nowrap; }
+.tally b { font-weight: 600; }
+.tally[data-best] { color: var(--ink); font-weight: 600; }
+
+/* HostStats */
+.day { position: absolute; top: 2%; translate: -50% 0; font-size: 0.75rem; color: var(--slate); }
+.stay, .hole { position: absolute; height: 14%; display: flex; align-items: center; border-radius: var(--radius-sm); font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
+.stay { padding-left: 0.5rem; background: var(--ink); color: var(--bg); }
+.hole { justify-content: center; border: 1.5px dashed var(--line-control); }
+.hole:hover { border-color: var(--ink); }
+.hole[data-hit] { border: 1.5px solid var(--attention); background: var(--attention-surface); color: var(--ink); font-size: 0.9375rem; }
+
+/* Card */
+.shell { position: absolute; inset: 0; font-family: var(--mono); font-size: 0.8125rem; color: var(--ink); }
+.shell p { padding-top: 1%; font-size: 0.9375rem; }
+.shell .sign span { font-family: var(--sans); font-size: 0.9375rem; }
+.typed {
+  display: inline-block; box-sizing: content-box; width: 12ch; overflow: hidden; vertical-align: bottom; white-space: nowrap;
+  padding-right: 0.1em; border-right: 0.55em solid var(--mark); animation: type 1s 0.45s steps(12) backwards;
+}
+@keyframes type { from { width: 0; } }
+.ascii {
+  position: absolute; inset: 19% 0 3%; display: flex; flex-direction: column; justify-content: center; padding: 0 6%;
+  border: 1.5px solid var(--ink); border-radius: var(--radius-sm); line-height: 1.5; white-space: pre;
+}
+.ascii em { position: absolute; top: 0; left: 50%; translate: -50% -55%; padding: 0 0.5rem; background: var(--bg); font-style: normal; color: var(--slate); }
+.ascii b { font-size: 1.125em; font-weight: 500; }
+.ascii span { animation: line 0.01s both; }
+@keyframes line { from { opacity: 0; } }
+
+@media (max-width: 22rem) {
+  .bar { gap: 0; }
+  .bar h2 { font-size: 0.9375rem; }
+  .turn button { width: 2.25rem; }
+  .what { font-size: 0.8125rem; }
+}
+@media (min-width: 40rem) {
+  .bar { margin-bottom: 0.375rem; }
+  .card { padding: 1.125rem 1.25rem 0.375rem; }
+  .card h3 { font-size: 1.375rem; }
+  .what { font-size: 1rem; }
+  .stage { margin-top: 0.5rem; }
+  .answer { min-height: 2.75rem; }
+  .head { font-size: 1rem; }
+  .line, .foot { font-size: 0.9375rem; }
+}
+@media (min-width: 64rem) {
+  .part svg { width: 2.5rem; height: 2.5rem; }
+  .part b { top: calc(100% + 0.125rem); }
+  .site svg { width: 4.25rem; height: 4.25rem; }
+  .site b { top: calc(100% + 0.25rem); }
+  .part b, .label, .wide span, .stay, .shell { font-size: 0.9375rem; }
+  .move span, .tally, .act, .row b, .hole[data-hit], .shell p { font-size: 1.0625rem; }
+  .title { font-size: 1.375rem; }
+  .row i { width: 2.375rem; height: 2.375rem; }
+  .act { min-height: 2.75rem; }
+}
+/* Beside the headline on a small laptop, a full-size picture would push the
+   card past the first screen. */
+@media (min-width: 64rem) and (max-width: 79.99rem) { .stage { max-width: 29rem; } }
+@media (prefers-reduced-motion: reduce) { .ring::after { display: none; } }

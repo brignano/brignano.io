@@ -3,7 +3,7 @@
 // line and the rest keep driving, far enough apart to see each one move. (All of
 // them together ran into one line whose edges shook.) Red and amber
 // stretches carry more cars than fit, so cars there bunch up and slow down. The
-// state's outline and the faint roads under them are components/road-map-lines.tsx.
+// state's outline and the faint roads under them are components/deck/road-map-lines.tsx.
 import data from "@/lib/road-map-data.json";
 import { ease, mix, seeded, startPicture, type Tones } from "@/lib/picture";
 import { MAP_VIEW as V } from "@/lib/roads";

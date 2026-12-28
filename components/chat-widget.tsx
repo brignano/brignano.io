@@ -1,6 +1,7 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { usePathname } from "next/navigation";
+import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from "react";
 import { event } from "@/lib/gtag";
 import { OPEN_CHAT_EVENT } from "@/lib/shortcuts";
 
@@ -25,6 +26,13 @@ const COUNTER_FROM = 800;
 const STORAGE_KEY = "chat:messages";
 // How close to the bottom (px) still counts as "following" a streaming reply.
 const STICK_THRESHOLD = 40;
+
+const onScroll = (changed: () => void) => {
+  window.addEventListener("scroll", changed, { passive: true });
+  return () => window.removeEventListener("scroll", changed);
+};
+/** Still on the first screen. Also true on the server, so nothing blinks in. */
+const useAtTop = () => useSyncExternalStore(onScroll, () => window.scrollY < 80, () => true);
 
 function track(action: string, params?: Record<string, unknown>) {
   try {
@@ -116,6 +124,11 @@ function Linkified({ text }: { text: string }) {
 
 export default function ChatWidget() {
   const [open, setOpen] = useState(false);
+  // On a phone the button would sit on the home page's first card (ADR-0020),
+  // so there it waits until the visitor scrolls.
+  const home = usePathname() === "/";
+  const atTop = useAtTop();
+  const waiting = home && atTop;
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
@@ -483,7 +496,7 @@ export default function ChatWidget() {
         type="button"
         onClick={openChat}
         aria-label="Chat with Anthony's AI assistant"
-        className={`${open ? "hidden" : "inline-flex"} fixed bottom-6 right-6 z-50 cursor-pointer items-center justify-center p-3 border-2 rounded-full shadow-lg transition-all duration-200 bg-card border-line-strong hover:scale-105 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-interactive-ink`}
+        className={`${open ? "hidden" : "inline-flex"} ${waiting ? "max-sm:invisible max-sm:opacity-0" : ""} fixed bottom-6 right-6 z-50 cursor-pointer items-center justify-center p-3 border-2 rounded-full shadow-lg transition-all duration-200 bg-card border-line-strong hover:scale-105 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-interactive-ink`}
       >
         <svg className="w-5 h-5 text-ink" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
           <path
