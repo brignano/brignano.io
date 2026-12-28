@@ -25,8 +25,9 @@ click through, won.
   loads after the page. The words, signs and links are ordinary HTML.
 - Both can be paused, stop off screen, and are still under reduced motion.
 - The title, description, structured data, address and H1 are unchanged.
-- On wide screens Kwanzaa and New Year's stand above the map, as a row. The map
-  moves down for them; the text doesn't move.
+- Kwanzaa and New Year's get a row of their own above both halves, on wide
+  screens too. Hiding one moves the whole first screen up together. (Above the
+  map only, the two halves started at different heights.)
 
 ## Consequences
 

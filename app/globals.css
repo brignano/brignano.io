@@ -780,11 +780,12 @@ html[data-snow-held], html[data-snow-held] * { cursor: grabbing !important; user
 }
 
 /* ── One thing in one place (ADR-0018) ──────────────────────────────────────
-   Kwanzaa and New Year's. On a phone it takes the top of the home page, whose
-   space is held before the first paint. On wide screens it stands above the map,
-   in line with it, and the map makes room; nothing else moves. */
-@media (max-width: 63.99rem) {
-  html:is([data-holiday="kwanzaa"], [data-holiday="new-year"]) .holiday-slot[data-home] { height: 7rem; margin-bottom: -0.25rem; }
+   Kwanzaa and New Year's. It takes a row of its own at the top of the home
+   page, over both halves on wide screens, so the hero below stays level and
+   moves as one when it is hidden. Its space is held before the first paint. */
+html:is([data-holiday="kwanzaa"], [data-holiday="new-year"]) .holiday-slot[data-home] { height: 7rem; margin-bottom: -0.25rem; }
+@media (min-width: 64rem) {
+  html:is([data-holiday="kwanzaa"], [data-holiday="new-year"]) .holiday-slot[data-home] { height: 9.5rem; margin-bottom: -4rem; border-bottom: 1px solid var(--line); }
 }
 .holiday-spot-place { position: absolute; z-index: 11; inset: 1.25rem 0 auto; max-width: 80rem; margin: 0 auto; padding: 0 1.5rem; pointer-events: none; }
 .holiday-spot { display: flex; align-items: center; gap: 1.25rem; pointer-events: auto; width: fit-content; }
@@ -795,16 +796,14 @@ html[data-snow-held], html[data-snow-held] * { cursor: grabbing !important; user
 @media (max-width: 24rem) { .holiday-says strong { font-size: 1rem; } }
 @media (min-width: 48rem) { .holiday-spot-place { padding: 0 4rem; } }
 @media (min-width: 64rem) {
-  .holiday-spot-place { top: 2.5rem; }
-  /* As wide as the map's column (`.home-hero`). */
-  .holiday-spot { width: calc((100% - 3.5rem) * 6 / 11); margin-left: auto; }
+  .holiday-spot-place { top: 1.5rem; }
+  .holiday-spot { gap: 2rem; }
   .holiday-says strong { font-size: 1.5rem; }
-  html:is([data-holiday="kwanzaa"], [data-holiday="new-year"]) .holiday-slot[data-home] { height: 0; margin-bottom: -3rem; }
-  html:is([data-holiday="kwanzaa"], [data-holiday="new-year"]) .hero-map { margin-top: 8.5rem; }
 }
+
 .holiday-spot-close { position: absolute; top: -1rem; right: 0.25rem; pointer-events: auto; }
 @media (min-width: 48rem) { .holiday-spot-close { right: 3.25rem; } }
-@media (min-width: 64rem) { .holiday-spot-close { top: -2rem; } }
+@media (min-width: 64rem) { .holiday-spot-close { top: -0.75rem; } }
 
 .kwanzaa {
   --kw-black: light-dark(var(--ink), var(--bg));
@@ -862,7 +861,7 @@ html[data-snow-held], html[data-snow-held] * { cursor: grabbing !important; user
 }
 @media (min-width: 64rem) {
   .kw-short { display: none; }
-  .kwanzaa { gap: 1.25rem; padding-left: 1.25rem; }
+  .kwanzaa { gap: 1.5rem; }
 }
 
 .ny {
@@ -900,7 +899,7 @@ html[data-snow-held], html[data-snow-held] * { cursor: grabbing !important; user
 .ny-night { opacity: 0; background: color-mix(in srgb, light-dark(var(--ink), var(--bg)) 92%, transparent); }
 .ny[data-dropping] .holiday-says, .ny[data-dropping] ~ .holiday-spot-close { visibility: hidden; }
 @media (min-width: 64rem) {
-  .ny { --pole: 7.5rem; --ball: 4rem; }
+  .ny { --pole: 6.5rem; --ball: 4rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .kw-flicker { transform-box: fill-box; transform-origin: 50% 100%; animation: hs-flicker 1.4s ease-in-out var(--d, 0s) infinite alternate; }

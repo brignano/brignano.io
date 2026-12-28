@@ -31,8 +31,7 @@ export default function Home() {
       <main>
         {/* First screen: who, what, and something to touch (ADR-0019). The map
             answers a tap right away; Resume and Get in touch stay in view on a
-            phone. Kwanzaa and New Year's stand above the map on wide screens
-            (globals.css, `.home-hero`). */}
+            phone. */}
         <section id="top" className="home-hero max-w-7xl mx-auto md:px-16 px-6">
           <div className="hero-who">
             {/* Who, before what. Someone who searched the name should see it
