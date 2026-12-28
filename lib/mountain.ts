@@ -119,14 +119,12 @@ function buildScene(w: number, h: number): Scene {
         const q = (next - gone) / len;
         const at = mix(px, x, q);
         const down = mix(py, y, q);
-        // Snow has every contour and stops at the rock, then thins out over the
-        // sand. The desert floor has only a few.
+        // Dotted contours mean snow. They stop at the rock and, below it, a
+        // little unevenly where the sand begins. The desert has none.
         const up = (y1 - down) / (y1 - y0);
         const past = (at - cx) / unit - snowEdge(up);
-        const snow = up > 0.1 ? past > 0.008 : past > 0.1 * (r() - 0.35);
-        const sand = up < 0.12 || at < cx - unit * 0.46;
-        const steep = len >= (4 * w) / n;
-        if (!row || (snow ? !steep || r() < 0.45 : sand && !steep && row % 5 === 4))
+        const snow = past > (up > 0.1 ? 0.008 : 0.02 + 0.02 * Math.sin(row * 2.4));
+        if (!row || (snow && (len < (4 * w) / n || r() < 0.45)))
           dots.push({ x: at, y: down, row });
         next += row ? mix(3, 7.5, r()) * (1 + row * 0.03) : 1.7;
       }
