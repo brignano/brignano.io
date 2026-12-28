@@ -1,6 +1,6 @@
 // Uses the home page in WebKit, the engine Safari runs on, at iPhone size: taps
 // every road on the map, scrolls to the mountain, and checks that both pictures
-// draw, move, and stop when asked (ADR-0019). Run against a production server:
+// draw, move, and stop when asked, even before they load (ADR-0019). Run against a production server:
 //
 //   npm run build && npm start &
 //   node scripts/safari-check.mjs          # BASE_URL=http://localhost:3000
@@ -77,7 +77,50 @@ async function check(device, colorScheme, reducedMotion) {
   console.log(`ok ${device}, ${colorScheme}, motion: ${reducedMotion}`);
 }
 
+// On a slow phone the signs work before the cars arrive. A tap made then counts.
+async function checkEarlyTaps() {
+  const context = await browser.newContext({ ...playwright.devices["iPhone 15"], reducedMotion: "no-preference" });
+  const page = await context.newPage();
+  let release;
+  const wait = new Promise((resolve) => (release = resolve));
+  let held = 0;
+  await page.route("**/_next/static/chunks/*.js", async (route) => {
+    const response = await route.fetch();
+    // The list of colours only the drawing code has (lib/picture.ts).
+    if (/["']ink-soft["'],["']slate["']/.test(await response.text())) {
+      held++;
+      await wait;
+    }
+    await route.fulfill({ response });
+  });
+  await page.goto(BASE_URL);
+  const sign = page.locator(".road-sign").first();
+  await sign.tap();
+  await page.waitForFunction(() => document.querySelector(".road-sign")?.getAttribute("aria-pressed") === "true");
+  await page.locator(".hero-map button[aria-label*=motion]").tap();
+  assert.ok(held, "the drawing code wasn't held back, so this checks nothing");
+  release();
+  await page.waitForTimeout(3500);
+  // How strongly the map is drawn, how much it changes, and with no road picked.
+  const look = () =>
+    page.locator(MAP).evaluate((canvas) => {
+      const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+      let sum = 0;
+      for (let i = 3; i < data.length; i += 4) sum += data[i];
+      return sum;
+    });
+  const dimmed = await look();
+  await page.waitForTimeout(400);
+  assert.equal(await look(), dimmed, "a pause before the cars load is forgotten");
+  await sign.tap();
+  await page.waitForTimeout(200);
+  assert.ok(dimmed < (await look()) * 0.7, "a road picked before the cars load is forgotten");
+  await context.close();
+  console.log("ok taps before the cars load");
+}
+
 try {
+  await checkEarlyTaps();
   await check("iPhone 15", "light", "no-preference");
   await check("iPhone SE (3rd gen)", "dark", "no-preference");
   await check("iPhone 15", "dark", "reduce");

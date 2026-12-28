@@ -22,12 +22,15 @@ export default function RoadMap({ children }: { children: ReactNode }) {
   const map = useRef<ReturnType<typeof import("@/lib/road-map").startRoadMap>>(undefined);
   const [picked, setPicked] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
+  const [ready, setReady] = useState(false);
   const road = ROADS.find((r) => r.id === picked);
 
   useEffect(() => {
     let gone = false;
     import("@/lib/road-map").then(({ startRoadMap }) => {
-      if (!gone && canvas.current) map.current = startRoadMap(canvas.current);
+      if (gone || !canvas.current) return;
+      map.current = startRoadMap(canvas.current);
+      setReady(true);
     });
     return () => {
       gone = true;
@@ -35,8 +38,9 @@ export default function RoadMap({ children }: { children: ReactNode }) {
       map.current = undefined;
     };
   }, []);
-  useEffect(() => map.current?.pick(picked), [picked]);
-  useEffect(() => map.current?.setPaused(paused), [paused]);
+  // Also once the cars arrive, so a tap made before then still counts.
+  useEffect(() => map.current?.pick(picked), [picked, ready]);
+  useEffect(() => map.current?.setPaused(paused), [paused, ready]);
 
   return (
     <section aria-label="Connecticut traffic map" className="hero-map">

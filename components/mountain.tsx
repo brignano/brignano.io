@@ -15,12 +15,15 @@ export default function Mountain() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<ReturnType<typeof import("@/lib/mountain").startMountain>>(undefined);
   const [paused, setPaused] = useState(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     if (!near) return;
     let gone = false;
     import("@/lib/mountain").then(({ startMountain }) => {
-      if (!gone && canvas.current) scene.current = startMountain(canvas.current);
+      if (gone || !canvas.current) return;
+      scene.current = startMountain(canvas.current);
+      setReady(true);
     });
     return () => {
       gone = true;
@@ -28,7 +31,8 @@ export default function Mountain() {
       scene.current = undefined;
     };
   }, [near]);
-  useEffect(() => scene.current?.setPaused(paused), [paused]);
+  // Also once it is drawn, so a pause made before then still counts.
+  useEffect(() => scene.current?.setPaused(paused), [paused, ready]);
 
   return (
     <section ref={place} aria-labelledby="off-the-clock" className="relative overflow-hidden border-t border-line">
