@@ -1,6 +1,7 @@
 // The mountain at the end of the home page (ADR-0019). A snowboarder rides from
 // the summit through the trees and out of the picture, and a climber works up a
-// rock face on a rope. Everything is drawn from the few points below, so it
+// desert rock face on a rope. Snow and firs stay on the snowboarder's side; the
+// climber's side is dry, with Joshua trees and boulders. Everything is drawn from the few points below, so it
 // fits any width. Tapping the picture sends the snowboarder back to the top.
 import { ease, mix, seeded, startPicture, type Tones } from "@/lib/picture";
 
@@ -14,18 +15,28 @@ const ROWS = 20;
 
 /** The skyline: across (0 is the summit) and up (1 is the summit). */
 const SKYLINE: Point[] = [
-  [-3, 0.3], [-2.3, 0.5], [-1.75, 0.26], [-1.3, 0.52], [-0.95, 0.27], [-0.7, 0.36],
+  // Desert: low, flat-topped mesas.
+  [-3, 0.24], [-2.62, 0.25], [-2.57, 0.42], [-2.2, 0.43], [-2.14, 0.24], [-1.7, 0.2], [-1.45, 0.21],
+  [-1.41, 0.36], [-1.12, 0.37], [-1.07, 0.22], [-0.8, 0.18], [-0.6, 0.2],
   // The rock face, straight up.
   [-0.455, 0.2], [-0.445, 0.68],
   [-0.4, 0.7], [-0.27, 0.52], [-0.17, 0.7], [-0.1, 0.78], [-0.045, 0.95], [0, 1], [0.05, 0.93],
   [0.12, 0.77], [0.19, 0.69], [0.25, 0.71], [0.42, 0.42], [0.6, 0.55], [0.85, 0.28], [1.1, 0.44],
   [1.5, 0.2], [2.2, 0.4], [3, 0.2],
 ];
-/** Trees along the bottom edge: across, down, size. */
-const FRONT_TREES = [
-  [-1.38, 1.01, 1.3], [-1.3, 1, 1.1], [-1.1, 1, 1.3], [-0.98, 1.01, 1], [-0.9, 0.99, 1.2],
-  [-0.7, 1, 1.3], [-0.62, 0.985, 1], [-0.56, 1, 1.25], [-0.5, 0.99, 0.9], [-0.4, 1.01, 1.1],
+/** Where the snow starts: left of this is dry rock and desert. */
+const SNOW = -0.29;
+/** Along the bottom edge: across, down, size. */
+const FIRS = [
   [0.3, 1, 1.15], [0.37, 0.985, 1.35], [0.45, 1.005, 1], [0.53, 0.99, 1.3], [0.7, 1, 1.1], [0.78, 0.99, 1.3],
+];
+const JOSHUA_TREES = [
+  [-2.45, 0.97, 1.2], [-2.05, 0.93, 0.85], [-1.7, 0.98, 1.35], [-1.33, 0.93, 0.9], [-1.16, 0.985, 1.3],
+  [-0.83, 0.94, 0.95], [-0.54, 0.975, 1.3],
+];
+const BOULDERS = [
+  [-2.25, 0.96, 0.5], [-1.52, 0.95, 0.42], [-1, 0.97, 0.6], [-0.94, 0.975, 0.36], [-0.69, 0.985, 0.34],
+  [-0.415, 0.965, 0.62], [-0.355, 0.975, 0.38],
 ];
 
 /** A rough edge that is the same every time. */
@@ -85,15 +96,25 @@ function buildScene(w: number, h: number): Scene {
       const len = Math.hypot(x - px, y - py);
       while (next < gone + len) {
         const q = (next - gone) / len;
-        // Thin out the rows that stack up under the rock face.
-        if (!row || len < (4 * w) / n || (row < 9 && r() < 0.45))
-          dots.push({ x: mix(px, x, q), y: mix(py, y, q), row });
+        const at = mix(px, x, q);
+        // Snow has every contour; the desert floor only a few.
+        const snow = at > cx + unit * (SNOW + 0.03 * (r() - 0.5));
+        if (!row || (snow ? len < (4 * w) / n || r() < 0.45 : row % 5 === 4 && x < cx - unit * 0.47))
+          dots.push({ x: at, y: mix(py, y, q), row });
         next += row ? mix(3, 7.5, r()) * (1 + row * 0.03) : 1.7;
       }
       gone += len;
       px = x;
       py = y;
     }
+  }
+
+  // Cracks down the climber's rock.
+  for (let i = 0; i < 7; i++) {
+    const u = -0.432 + i * 0.021;
+    const from = top(cx + u * unit) + unit * (0.03 + 0.07 * r());
+    const to = Math.min(h * 0.93, from + unit * (0.16 + 0.3 * r()));
+    for (let y = from; y < to; y += 3.4) dots.push({ x: cx + unit * (u + rough(y / unit, 23 + i, 0.007)), y, row: 4 });
   }
 
   const run = buildRun(w, h, big, unit, cx, y0);
@@ -147,7 +168,7 @@ function buildTrees(w: number, h: number, big: boolean, unit: number, cx: number
     const tall = mix(big ? 15 : 12, big ? 38 : 29, q);
     const x = cx + unit * (r() - 0.5) * (0.16 + 0.62 * q);
     const size = tall * (1.35 + 0.55 * r());
-    if (top(x) > y - size * 1.05 || x > w + 10 || x < cx - unit * 0.36) continue;
+    if (top(x) > y - size * 1.05 || x > w + 10 || x < cx - unit * 0.22) continue;
     let gap = Infinity;
     for (let k = 0; k < run.length; k += 4)
       if (Math.abs(run[k][1] - y) < tall * 0.55) gap = Math.min(gap, Math.abs(run[k][0] - x));
@@ -176,6 +197,45 @@ function drawTree(c: Ctx, x: number, y: number, s: number) {
     c.lineTo(x - half * 0.45, at - s * 0.02);
     c.lineTo(x - half, at);
   }
+  c.closePath();
+  c.fill();
+}
+
+/** A Joshua tree: a short trunk that forks, with a spiky tuft on every end. */
+const JOSHUA: Point[][] = [
+  [[0, 0], [0.01, -0.22], [-0.02, -0.42]],
+  [[-0.02, -0.42], [-0.16, -0.55], [-0.2, -0.74]],
+  [[-0.02, -0.42], [0.04, -0.62], [0.02, -0.86]],
+  [[0.01, -0.3], [0.17, -0.42], [0.24, -0.62]],
+  [[0.17, -0.42], [0.34, -0.47]],
+  [[-0.16, -0.55], [-0.34, -0.6]],
+];
+function drawJoshuaTree(c: Ctx, x: number, y: number, s: number) {
+  c.lineCap = c.lineJoin = "round";
+  JOSHUA.forEach((branch, i) => {
+    c.lineWidth = s * (i ? 0.065 : 0.095);
+    c.beginPath();
+    for (const [bx, by] of branch) c.lineTo(x + bx * s, y + by * s);
+    c.stroke();
+    if (!i) return;
+    const [[ax, ay], [bx, by]] = branch.slice(-2);
+    const up = Math.atan2(by - ay, bx - ax);
+    c.lineWidth = Math.max(0.8, s * 0.028);
+    c.beginPath();
+    for (let k = -5; k <= 5; k++) {
+      const a = up + k * 0.36;
+      const long = s * (0.17 - Math.abs(k) * 0.008);
+      c.moveTo(x + bx * s, y + by * s);
+      c.lineTo(x + bx * s + Math.cos(a) * long, y + by * s + Math.sin(a) * long);
+    }
+    c.stroke();
+  });
+}
+
+function drawBoulder(c: Ctx, x: number, y: number, s: number) {
+  c.beginPath();
+  for (const [bx, by] of [[-0.6, 0], [-0.62, -0.28], [-0.4, -0.58], [-0.05, -0.7], [0.32, -0.58], [0.58, -0.3], [0.6, 0]])
+    c.lineTo(x + bx * s, y + by * s);
   c.closePath();
   c.fill();
 }
@@ -402,14 +462,21 @@ export function startMountain(canvas: HTMLCanvasElement) {
 
       c.fillStyle = tone["ink-soft"];
       c.globalAlpha = ease(t - 0.8);
-      for (const [u, v, k] of FRONT_TREES) drawTree(c, s.cx + u * s.unit, h * v + 2, k * (s.big ? 46 : 30));
+      c.strokeStyle = tone["ink-soft"];
+      const size = s.big ? 46 : 30;
+      for (const [u, v, k] of FIRS) drawTree(c, s.cx + u * s.unit, h * v + 2, k * size);
+      for (const [u, v, k] of BOULDERS) drawBoulder(c, s.cx + u * s.unit, h * v, k * size);
+      for (const [u, v, k] of JOSHUA_TREES) drawJoshuaTree(c, s.cx + u * s.unit, h * v, k * size);
 
+      // Snow falls on the snowboarder's side only.
+      const dry = s.cx + SNOW * s.unit;
       c.fillStyle = tone.ink;
-      for (const [a, b, d, e] of bits.slice(0, s.big ? 170 : 80)) {
+      for (const [a, b, d, e] of bits.slice(0, s.big ? 110 : 60)) {
         const near = d * 0.6 + 0.4;
-        const size = (s.big ? 1.9 : 1.5) * near * 1.2;
+        const flake = (s.big ? 1.9 : 1.5) * near * 1.2;
         c.globalAlpha = 0.32 * near;
-        c.fillRect(((b + Math.sin(clock * 0.4 + e * 90) * 0.008 + clock * 0.004) % 1) * w, ((a + clock * 0.056 * near) % 1) * h, size, size);
+        const across = (b + Math.sin(clock * 0.4 + e * 90) * 0.008 + clock * 0.004) % 1;
+        c.fillRect(dry + across * (w - dry), ((a + clock * 0.056 * near) % 1) * h, flake, flake);
       }
 
       const trees = (from: number, to: number) => {

@@ -20,7 +20,8 @@ click through, won.
   sign answers right there, with a link to that road on traffic.brignano.io.
 - Resume and Get in touch stay on the first screen of a phone.
 - After "Work I'm proud of" comes a full-width mountain: a snowboarder coming
-  down through the trees and a climber. Then the photo and "Say hello."
+  down through snowy trees, and a climber on dry desert rock with Joshua trees.
+  No sun, moon or lamp: it is never a time of day. Then the photo and "Say hello."
 - Both pictures are drawn on a canvas with the design tokens, in code that
   loads after the page. The words, signs and links are ordinary HTML.
 - Both can be paused, stop off screen, and are still under reduced motion.

@@ -42,7 +42,7 @@ export default function Mountain() {
       <canvas
         ref={canvas}
         role="img"
-        aria-label="A snowboarder weaving down a mountain through the trees, and a climber on a rock face"
+        aria-label="A snowboarder weaving down a mountain through the trees, and a climber on a desert rock face"
         className="block h-[31.25rem] w-full md:h-[37.5rem]"
         onClick={() => scene.current?.again()}
       />
