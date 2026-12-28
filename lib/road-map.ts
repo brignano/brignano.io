@@ -1,5 +1,7 @@
 // The home page's traffic map (ADR-0019): dots are cars on Connecticut's
-// highways. They drift in, settle on the roads, and keep driving. Red and amber
+// highways. They drift in and settle on the roads; most then melt into the road's
+// line and the rest keep driving, far enough apart to see each one move. (All of
+// them together ran into one line whose edges shook.) Red and amber
 // stretches carry more cars than fit, so cars there bunch up and slow down. The
 // state's outline and the faint roads under them are components/road-map-lines.tsx.
 import data from "@/lib/road-map-data.json";
@@ -7,12 +9,14 @@ import { ease, mix, seeded, startPicture, type Tones } from "@/lib/picture";
 import { MAP_VIEW as V } from "@/lib/roads";
 
 const CARS = 2600;
+/** Space between cars on a clear road, in car widths. */
+const APART = 5.5;
 /** Seconds the dots take to find their road. */
 const SETTLE = 1.6;
 
 // [how full: "r" over all day, "a" over at rush hour, else fine; road; points]
 type Stretch = [string, string, [number, number][]];
-const SPEED: Record<string, number> = { r: 4.5, a: 11 };
+const SPEED: Record<string, number> = { r: 7, a: 13 };
 const FREE = 26;
 const TONE: Record<string, keyof Tones> = { r: "danger", a: "attention" };
 /** A clear gap shorter than this (under two miles) inside a full stretch is drawn
@@ -56,26 +60,56 @@ const end = (road: Road) => road.at[road.at.length - 1];
 const roads = all.filter((road) => end(road) > 0.25);
 const total = roads.reduce((sum, road) => sum + end(road), 0);
 /** `i` is the piece of road the car was last on, so finding it again is quick. */
-const cars: { road: Road; start: number; i: number; from: [number, number]; late: number }[] = [];
+const cars: { road: Road; start: number; nth: number; i: number; from: [number, number]; late: number }[] = [];
 let given = 0;
 for (const road of roads) {
   given += end(road);
   const first = cars.length;
   const n = Math.round((given / total) * CARS) - first;
   for (let k = 0; k < n; k++)
-    cars.push({ road, start: (k / n) * end(road), i: 1, from: [rand(), 0.05 + rand() * 0.9], late: rand() });
+    cars.push({ road, start: (k / n) * end(road), nth: k, i: 1, from: [rand(), 0.05 + rand() * 0.9], late: rand() });
 }
 
 export function startRoadMap(canvas: HTMLCanvasElement) {
+  // Each road's line, one path for each colour on it.
+  const lines = roads.flatMap(({ id, points, tones }) =>
+    [...new Set(tones)].map((color) => {
+      const path = new Path2D();
+      tones.forEach((tone, i) => {
+        if (tone !== color) return;
+        if (!i || tones[i - 1] !== color) path.moveTo(...points[i]);
+        path.lineTo(...points[i + 1]);
+      });
+      return { id, color, path };
+    })
+  );
   let picked: string | null = null;
 
   const picture = startPicture(
     canvas,
     ({ c, w, tone, t, clock }) => {
       const k = w / V.w;
-      const size = w > 500 ? 2.6 : 2.1;
+      const size = w > 500 ? 3 : 2.4;
+      // Which cars drive on: every nth, so a clear road has room between them.
+      const every = Math.max(1, Math.round((APART * size) / k / ((FREE * total) / CARS)));
+      const settled = ease((t - SETTLE + 0.7) / 0.7);
+      c.save();
+      c.scale(k, k);
+      c.translate(-V.x, -V.y);
+      c.lineCap = c.lineJoin = "round";
+      c.lineWidth = size / k;
+      for (const { id, color, path } of lines) {
+        if (picked !== null && id !== picked) continue;
+        c.globalAlpha = settled * (color === "ink" ? 0.3 : 0.45);
+        c.strokeStyle = tone[color];
+        c.stroke(path);
+      }
+      c.restore();
+
       for (const car of cars) {
         const { road, from, late } = car;
+        const stays = car.nth % every === 0;
+        if ((settled === 1 && !stays) || (picked !== null && road.id !== picked)) continue;
         const now = (car.start + clock * 0.55) % end(road);
         if (road.at[car.i - 1] > now) car.i = 1;
         while (car.i < road.at.length - 1 && road.at[car.i] < now) car.i++;
@@ -89,10 +123,11 @@ export function startRoadMap(canvas: HTMLCanvasElement) {
           x = mix(from[0] * w, x, e);
           y = mix(from[1] * V.h * k, y, e);
         }
-        const dim = picked !== null && road.id !== picked;
-        c.fillStyle = dim ? tone.ink : tone[color];
-        c.globalAlpha = dim ? 0.05 : color === "ink" ? 0.85 : 1;
-        c.fillRect(x - size / 2, y - size / 2, size, size);
+        c.fillStyle = tone[color];
+        c.globalAlpha = stays ? 1 : 1 - settled;
+        c.beginPath();
+        c.arc(x, y, size / 2, 0, 7);
+        c.fill();
       }
     },
     { intro: SETTLE }
