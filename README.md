@@ -90,7 +90,7 @@ Every pull request runs `.github/workflows/ci.yml`:
 
 1. **Lint & build** — `npm run lint` and `npm run build`, with no secrets, so the pages must render their fallbacks (not errors) without API keys.
 2. **Lighthouse budgets** — [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci) audits `/`, `/projects`, `/projects/homelab`, `/resume` and `/coding` against the floors in `lighthouserc.json` (performance, accessibility, SEO). Reports are uploaded as a job artifact and to Lighthouse's temporary public storage.
-3. **Fold screenshots** — `scripts/fold-check.mjs` captures the first screen of every page (including the 404) at 390×844 and 1440×900 in light and dark, uploads them as an artifact, and fails if the page scrolls sideways or the floating chat launcher covers a link or button in the fold. The same job runs `scripts/focus-check.mjs`, which fails if a shortcut lights up whatever was last clicked, or if tabbing stops showing where focus is. It also runs `scripts/safari-check.mjs`, which fails if the home page's map or mountain doesn't draw, move, answer a tap or pause in Safari's engine.
+3. **Fold screenshots** — `scripts/fold-check.mjs` captures the first screen of every page (including the 404) at 390×844 and 1440×900 in light and dark, uploads them as an artifact, and fails if the page scrolls sideways or the floating chat launcher covers a link or button in the fold. The same job runs `scripts/focus-check.mjs`, which fails if a shortcut lights up whatever was last clicked, or if tabbing stops showing where focus is. It also runs `scripts/safari-check.mjs`, which fails if the home page's map or mountain doesn't draw, move, hold steady, answer a tap or pause in Safari's engine.
 
 To run the fold check locally:
 

@@ -119,7 +119,44 @@ async function checkEarlyTaps() {
   console.log("ok taps before the cars load");
 }
 
+// Cars packed too close run into one line whose edges shake. Steps the page's
+// clock so a slow machine sees the same frames, and counts the road pixels that
+// jump one way and straight back on the next frame.
+async function checkSteady() {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2, reducedMotion: "no-preference" });
+  const page = await context.newPage();
+  await page.clock.install();
+  await page.goto(BASE_URL, { waitUntil: "load" });
+  await page.waitForTimeout(3500);
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await page.evaluate(() => (window.frames_ = []));
+  for (let i = 0; i < 16; i++) {
+    await page.clock.runFor(17);
+    await page.locator(MAP).evaluate((canvas) => {
+      const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+      window.frames_.push(Uint8Array.from({ length: data.length / 4 }, (_, k) => data[k * 4 + 3]));
+    });
+  }
+  const { moved, shaking } = await page.evaluate(() => {
+    const frames = window.frames_;
+    let [road, back, moved] = [0, 0, 0];
+    for (let f = 1; f < frames.length - 1; f++)
+      for (let k = 0; k < frames[f].length; k++) {
+        if (frames[f][k] > 20) road++;
+        const [out, home] = [frames[f][k] - frames[f - 1][k], frames[f + 1][k] - frames[f][k]];
+        if (Math.abs(out) > 30) moved++;
+        if (Math.abs(out) > 30 && Math.abs(home) > 30 && out > 0 !== home > 0) back++;
+      }
+    return { moved, shaking: (100 * back) / road };
+  });
+  assert.ok(moved, "the cars didn't move, so this checks nothing");
+  assert.ok(shaking < 0.7, `the roads shake: ${shaking.toFixed(2)}% of their pixels flicker each frame`);
+  await context.close();
+  console.log(`ok roads hold still (${shaking.toFixed(2)}% flicker)`);
+}
+
 try {
+  await checkSteady();
   await checkEarlyTaps();
   await check("iPhone 15", "light", "no-preference");
   await check("iPhone SE (3rd gen)", "dark", "no-preference");
