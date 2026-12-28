@@ -8,7 +8,7 @@ const BASE = 116;
 const x = (i: number) => 30 + i * 30;
 const top = (i: number) => (i === 3 ? 34 : 46);
 const color = (i: number) =>
-  i < 3 ? "var(--danger)" : i > 3 ? "var(--success)" : "var(--kw-black)";
+  i < 3 ? "var(--kw-red)" : i > 3 ? "var(--kw-green)" : "var(--kw-black)";
 
 /** A flame standing on (0, 0). */
 function Flame({ delay = 0 }: { delay?: number }) {

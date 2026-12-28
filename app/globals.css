@@ -770,9 +770,13 @@ html[data-snow-held], html[data-snow-held] * { cursor: grabbing !important; user
 .kwanzaa {
   --kw-black: light-dark(var(--ink), var(--bg));
   --kw-edge: light-dark(var(--kw-black), var(--line-strong));
-  --kw-wood: color-mix(in srgb, var(--danger) 50%, var(--kw-black));
+  /* Deep red and green in both themes: the dark theme's own steps are made for
+     text, and on candles they read as salmon and mint. */
+  --kw-red: light-dark(var(--danger), var(--danger-fill));
+  --kw-green: light-dark(var(--success), color-mix(in srgb, var(--success) 58%, var(--bg)));
+  --kw-wood: color-mix(in srgb, var(--kw-red) 50%, var(--kw-black));
   --kw-heart: light-dark(var(--neutral-0), var(--ink));
-  --kw-wax: color-mix(in srgb, var(--attention) 40%, light-dark(var(--neutral-0), var(--ink)));
+  --kw-wax: light-dark(color-mix(in srgb, var(--attention) 40%, var(--neutral-0)), color-mix(in srgb, var(--attention) 65%, var(--bg)));
   gap: 0.5rem;
 }
 .kw-stage { position: relative; display: flex; align-items: flex-end; flex: none; }
