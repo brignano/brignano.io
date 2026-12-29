@@ -663,17 +663,12 @@ export function startSnow(): () => void {
     });
   }
 
-  /**
-   * Nothing says the snow can be played with, so once per visit, when the
-   * first button has some snow, a small ball rolls a little way along it by
-   * itself. Anyone who has already moved some snow doesn't need showing.
-   */
-
   // ── The snowman ───────────────────────────────────────────────────────
   // Stands beside the buttons (components/snowman.tsx). Tap him and he throws a
   // snowball at the next thing marked `data-throw`. It adds to the snow on a
   // ledge; on words it sticks behind them, then slides off. Under reduced motion
-  // the splat just shows and goes.
+  // the splat just shows and goes,
+  // on a ledge as well.
 
   type Shot = {
     x0: number; y0: number; x1: number; y1: number; // from his hand to the target
@@ -742,8 +737,9 @@ export function startSnow(): () => void {
     if (!still) puff(x1, y1, 11, (x1 - x0) * 0.6, 0);
     if (ledge) {
       for (let k = -2; k <= 2; k++) addSnow(ledge, x1 + k * 9, 34);
-      if (still) drawLedge(ledge);
-      return;
+      // A pile this full barely changes, so where nothing flies it gets a splat too.
+      if (!still) return;
+      drawLedge(ledge);
     }
     const mark = document.createElement("div");
     mark.className = "snow-splat";

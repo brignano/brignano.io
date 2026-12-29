@@ -1,6 +1,6 @@
 # Fewer holidays, and snow all winter
 
-Status: building (Anthony picked the four on 2026-12-29; ADR-0022) · #517 · [mockup you can play with](https://claude.ai/artifact/AjgMtg2ZBgXQpGsAbkDC9H)
+Status: building (Anthony picked the four on 2026-12-29; ADR-0022) · #517 · [mockup you can play with](https://claude.ai/artifact/AjgMtg2ZBgXQpGsAbkDC9H) ([kept here](wireframes/fewer-holidays.html))
 
 ## Why
 
