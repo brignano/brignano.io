@@ -260,6 +260,8 @@ async function checkSnow() {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
+  // No ball rolling by itself to show how: the only one is the swipe's.
+  await page.addInitScript(() => sessionStorage.setItem("snow-hinted", "1"));
   await page.goto(`${BASE_URL}/?holiday=winter`, { waitUntil: "load" });
   await page.waitForSelector(".snow-sky", { state: "attached" });
   const flakes = () =>
@@ -277,14 +279,14 @@ async function checkSnow() {
   assert.ok(before.drawn > 100, `no snow is falling on a phone: ${before.drawn} pixels`);
   assert.notEqual(before.where, after.where, "the snow hangs still on a phone");
 
-  // Settled snow is one outline per ledge, and gaps in it have no length. The
-  // photo is first, then the buttons.
-  const pile = () => page.locator(".snow-crest").nth(1).evaluate((p) => p.getTotalLength());
+  // Settled snow is one outline per ledge: the photo, then the buttons.
   await page.waitForFunction(() => document.querySelectorAll(".snow-crest")[1]?.getTotalLength() > 60, null, { timeout: 30_000 });
   await page.waitForTimeout(6000);
   await page.screenshot({ path: `${OUT_DIR}/safari-iphone-15-snow.png` });
-  const settled = await pile();
-  await page.locator(".hero-actions a").first().evaluate(async (a) => {
+  const balls = await page.locator(".hero-actions a").first().evaluate(async (a) => {
+    const count = () => document.querySelectorAll(".snow-ball").length;
+    const before = count();
+    let most = before;
     const r = a.getBoundingClientRect();
     const touch = (type, x) =>
       window.dispatchEvent(new PointerEvent(type, { pointerId: 9, pointerType: "touch", clientX: x, clientY: r.top - 4, bubbles: true }));
@@ -292,15 +294,16 @@ async function checkSnow() {
     for (let x = r.left + 4; x < r.right - 10; x += 6) {
       await new Promise(requestAnimationFrame);
       touch("pointermove", x);
+      most = Math.max(most, count());
     }
     touch("pointerup", r.right - 10);
+    return { before, most };
   });
-  await page.waitForTimeout(500);
-  const swept = await pile();
-  assert.ok(swept < settled * 0.6, `a swipe doesn't move the snow: ${settled} wide, then ${swept}`);
+  assert.equal(balls.before, 0, "a snowball was there before anyone touched the snow");
+  assert.ok(balls.most > 0, "a swipe along the snow doesn't roll it into a ball");
   assert.deepEqual(errors, []);
   await context.close();
-  console.log(`snow, iPhone 15: ok (${before.drawn} pixels of flakes, ${Math.round(settled)}px settled, ${Math.round(swept)}px after a swipe)`);
+  console.log(`snow, iPhone 15: ok (falls, settles, and a swipe rolls it up)`);
 }
 
 const checks = [
