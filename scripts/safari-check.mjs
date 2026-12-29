@@ -378,7 +378,43 @@ async function checkSnow() {
   console.log(`snow, iPhone 15: ok (drawn after ${took} ms, moving after ${moved} ms, ${snowing} frames in 2 s and ${bare} without it, settles, a swipe rolls it up, and the snowman throws)`);
 }
 
+// TEMPORARY: what the snow costs, part by part. Removed before review.
+async function measureSnow() {
+  const LIVE = "https://brignano.io";
+  const variants = [
+    ["no snow", BASE_URL, "off", ""],
+    ["snow", BASE_URL, "winter", ""],
+    ["snow, no sky", BASE_URL, "winter", ".snow-sky{display:none}"],
+    ["snow, no piles", BASE_URL, "winter", ".snow-pile{display:none!important}"],
+    ["snow, sky on its own layer", BASE_URL, "winter", ".snow-sky{will-change:transform}"],
+    ["snow, sky opaque", BASE_URL, "winter", ".snow-sky{opacity:1}"],
+    ["no snow, live site", LIVE, "off", ""],
+    ["snow, live site", LIVE, "winter", ""],
+  ];
+  for (let round = 0; round < 2; round++)
+    for (const [name, base, holiday, css] of variants) {
+      const context = await browser.newContext({ ...playwright.devices["iPhone 15"], colorScheme: "light" });
+      await context.route(/google|vercel-insights|_vercel/, (route) => route.abort());
+      const page = await context.newPage();
+      await page.goto(`${base}/?holiday=${holiday}`, { waitUntil: "load" });
+      if (css) await page.addStyleTag({ content: css });
+      await page.waitForTimeout(3000);
+      const n = await page.evaluate(async () => {
+        const from = performance.now();
+        let n = 0;
+        while (performance.now() - from < 3000) {
+          await new Promise(requestAnimationFrame);
+          n++;
+        }
+        return n / 3;
+      });
+      console.log(`frames a second, ${name}: ${n.toFixed(1)}`);
+      await context.close();
+    }
+}
+
 const checks = [
+  measureSnow,
   checkSnow,
   checkMountainTaps,
   checkSteady,
