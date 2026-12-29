@@ -1,6 +1,6 @@
 # ADR-0016: Christmas week snows on the page, and you can play with it
 
-**Status:** accepted · 2026-12-23 · #494 · amends ADR-0007 (Christmas week has no band)
+**Status:** accepted, amended by ADR-0022 (it snows all winter, and a snowman replaces the self-rolling ball) · 2026-12-23 · #494 · amends ADR-0007 (Christmas week has no band)
 
 ## Context
 

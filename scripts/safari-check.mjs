@@ -2,8 +2,8 @@
 // every road on the map, plays every project card, scrolls to the mountain and
 // taps both people on it. Checks that the pictures draw, move, and stop when
 // asked, even before they load, and that a tap never restarts the snowboarder's
-// run (ADR-0019, ADR-0020). Also that Christmas week's snow falls, settles and
-// moves under a finger (ADR-0016). Run against a production server:
+// run (ADR-0019, ADR-0020). Also that winter's snow falls, settles and
+// moves under a finger, and the snowman throws (ADR-0016, ADR-0022). Run against a production server:
 //
 //   npm run build && npm start &
 //   node scripts/safari-check.mjs          # BASE_URL=http://localhost:3000
@@ -253,15 +253,15 @@ async function checkMountainTaps() {
   console.log("ok taps on the mountain");
 }
 
-// Snow at iPhone size (ADR-0016): it falls, it builds up on the first button,
-// and a swipe along that button moves it.
+// Snow at iPhone size (ADR-0016, ADR-0022): it falls, it builds up on the first button,
+// a swipe along that button rolls it up, and the snowman throws when tapped.
 async function checkSnow() {
   const context = await browser.newContext({ ...playwright.devices["iPhone 15"], colorScheme: "light" });
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
-  // No ball rolling by itself to show how: the only one is the swipe's.
-  await page.addInitScript(() => sessionStorage.setItem("snow-hinted", "1"));
+  // The snowman throws when tapped, not by himself.
+  await page.addInitScript(() => sessionStorage.setItem("snowman-threw", "1"));
   await page.goto(`${BASE_URL}/?holiday=winter`, { waitUntil: "load" });
   await page.waitForSelector(".snow-sky", { state: "attached" });
   const flakes = () =>
@@ -301,9 +301,20 @@ async function checkSnow() {
   });
   assert.equal(balls.before, 0, "a snowball was there before anyone touched the snow");
   assert.ok(balls.most > 0, "a swipe along the snow doesn't roll it into a ball");
+  // One tap on the snowman, one snowball that leaves its mark.
+  assert.equal(await page.locator(".snow-shot, .snow-splat").count(), 0, "the snowman threw before he was tapped");
+  await page.evaluate(() => {
+    window.__shots = 0;
+    new MutationObserver((list) => {
+      for (const m of list) for (const n of m.addedNodes) if (n.className === "snow-shot") window.__shots++;
+    }).observe(document.querySelector(".snow"), { childList: true });
+  });
+  await page.getByRole("button", { name: "Throw a snowball" }).tap();
+  await page.waitForFunction(() => window.__shots === 1, null, { timeout: 5000 });
+  await page.waitForFunction(() => !document.querySelector(".snow-shot"), null, { timeout: 5000 });
   assert.deepEqual(errors, []);
   await context.close();
-  console.log(`snow, iPhone 15: ok (falls, settles, and a swipe rolls it up)`);
+  console.log(`snow, iPhone 15: ok (falls, settles, a swipe rolls it up, and the snowman throws)`);
 }
 
 const checks = [

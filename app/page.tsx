@@ -13,6 +13,7 @@ import { getNotes, NOTES_LABEL, NOTES_PATH } from "@/lib/notes";
 import { getProudOf } from "@/lib/proud";
 import CtaLink from "@/components/cta-link";
 import CaretText from "@/components/caret-text";
+import Snowman from "@/components/snowman";
 import Mountain from "@/components/mountain";
 import ProjectDeck from "@/components/deck";
 import RoadMapLines from "@/components/deck/road-map-lines";
@@ -46,6 +47,7 @@ export default async function Home() {
                 height={76}
                 priority
                 data-snow
+                data-throw
                 className="w-15 h-15 lg:w-19 lg:h-19 rounded-full object-cover border border-line"
               />
               <div>
@@ -55,7 +57,7 @@ export default async function Home() {
                 <p className="text-[min(0.875rem,3.3vw)] text-slate">{SITE_ROLE}</p>
               </div>
             </div>
-            <h1 className="font-sans text-[min(2.125rem,8.7vw)] sm:text-5xl lg:text-[2.625rem] xl:text-[3.25rem] leading-[1.05]">
+            <h1 data-throw className="font-sans text-[min(2.125rem,8.7vw)] sm:text-5xl lg:text-[2.625rem] xl:text-[3.25rem] leading-[1.05]">
               <CaretText>{`${SITE_TAGLINE}.`}</CaretText>
             </h1>
             <dl className="flex gap-5 xl:gap-9 mt-2.5 lg:mt-5.5 leading-tight">
@@ -67,7 +69,7 @@ export default async function Home() {
                   <dt className="text-[min(0.8125rem,3.3vw)] lg:text-sm text-slate whitespace-nowrap">
                     {fact.label}
                   </dt>
-                  <dd className="text-xl lg:text-[1.75rem] lg:leading-tight font-bold tracking-tight text-ink">
+                  <dd data-throw className="text-xl lg:text-[1.75rem] lg:leading-tight font-bold tracking-tight text-ink">
                     {fact.value}
                   </dd>
                 </div>
@@ -89,6 +91,7 @@ export default async function Home() {
               location="hero"
               href="/resume"
               data-snow
+              data-throw
               className="btn btn-lg btn-primary md:flex-shrink-0 max-sm:h-11 max-sm:min-h-11 max-sm:py-0 max-sm:px-3.5 max-sm:gap-1.5 max-sm:text-[0.9375rem]"
             >
               Resume
@@ -104,11 +107,13 @@ export default async function Home() {
               location="hero"
               href="mailto:hi@brignano.io"
               data-snow
+              data-throw
               className="btn btn-lg btn-secondary md:flex-shrink-0 max-sm:h-11 max-sm:min-h-11 max-sm:py-0 max-sm:px-3.5 max-sm:gap-1.5 max-sm:text-[0.9375rem]"
             >
               Get in touch
               <EnvelopeIcon className="w-4 h-4" aria-hidden="true" />
             </CtaLink>
+            <Snowman />
           </div>
 
           <ProjectDeck>

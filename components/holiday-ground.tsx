@@ -1,14 +1,14 @@
 "use client";
 
-import { winterGround } from "@/lib/holiday-scenes";
+import { christmasTrees } from "@/lib/holiday-scenes";
 import { useHoliday } from "@/lib/use-holiday";
 
-const MARKUP = winterGround();
+const MARKUP = christmasTrees();
 
-/** Christmas week: trees in the snow, standing on the footer's line (ADR-0016). */
+/** Christmas: trees in the snow, standing on the footer's line (ADR-0016). */
 export default function HolidayGround() {
   const { holiday } = useHoliday();
-  if (holiday?.id !== "winter") return null;
+  if (holiday?.id !== "christmas") return null;
   return (
     <div
       data-print-hide

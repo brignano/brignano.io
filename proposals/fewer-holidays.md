@@ -1,6 +1,6 @@
 # Fewer holidays, and snow all winter
 
-Status: proposed · #517 · [mockup you can play with](https://claude.ai/artifact/AjgMtg2ZBgXQpGsAbkDC9H)
+Status: building (Anthony picked the four on 2026-12-29; ADR-0022) · #517 · [mockup you can play with](https://claude.ai/artifact/AjgMtg2ZBgXQpGsAbkDC9H)
 
 ## Why
 
@@ -19,7 +19,7 @@ a phone its flakes are tiny and nothing says you can play with it.
   the small ball that rolled along a button by itself.
 - **A few holidays stay.** Proposed: Christmas (Dec 15 to 25, lights and trees),
   New Year's (Dec 31 to Jan 2, the ball drop), the Fourth of July (Jul 2 to 5)
-  and Halloween (Oct 25 to 31). Anthony picks the final list.
+  and Halloween (Oct 25 to 31).
 - **The other themes go**, with their drawings, dates and colours.
 - **Nothing else from March to November.** No leaves, no summer theme.
 - **The same for everyone.** Each visitor's own date decides, as it does now.
@@ -30,4 +30,4 @@ With that list, 101 days in 2027 have something on them. Outside winter it's 11.
 ## What stays the same
 
 The snow covers no words and blocks no taps (ADR-0016), the header's snowflake
-turns it off, and with reduced motion it lies still and the snowman doesn't throw.
+turns it off, and with reduced motion nothing falls or flies.

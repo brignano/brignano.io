@@ -581,29 +581,10 @@ html[data-holiday] { --holiday-mark: var(--attention); }
    holiday colour as the logo cursor. Only those two: other mark-tinted art
    keeps the product mark. */
 html[data-holiday] :is(.caret, .comment-label) { --mark-current: var(--holiday-mark); }
-/* Each holiday's colour is one its own scene draws with (lib/holiday-scenes.ts),
-   so the cursor matches the art: the trees' green, the menorah's blue, the
-   pumpkins' and diyas' amber. Amber (--attention) is also the default. */
-html[data-holiday="hanukkah"],
-html[data-holiday="pi-day"],
+/* Each holiday's colour is one it draws with: the trees' green, the bunting's
+   blue. Amber (--attention) is New Year's and Halloween's. */
+html[data-holiday="christmas"] { --holiday-mark: var(--success); }
 html[data-holiday="independence-day"] { --holiday-mark: var(--action); }
-html[data-holiday="winter"],
-html[data-holiday="kwanzaa"],
-html[data-holiday="st-patricks"],
-html[data-holiday="earth-day"] { --holiday-mark: var(--success); }
-html[data-holiday="easter"],
-html[data-holiday="pride"] { --holiday-mark: var(--mark-violet); }
-html[data-holiday="valentines"],
-html[data-holiday="holi"] { --holiday-mark: var(--mark-magenta); }
-html[data-holiday="lunar-new-year"],
-html[data-holiday="juneteenth"] { --holiday-mark: var(--danger); }
-html[data-holiday="new-year"],
-html[data-holiday="thanksgiving"],
-html[data-holiday="eid-al-fitr"],
-html[data-holiday="eid-al-adha"],
-html[data-holiday="halloween"],
-html[data-holiday="dia-de-muertos"],
-html[data-holiday="diwali"] { --holiday-mark: var(--attention); }
 
 /* The slot keeps the page's usual top space on inner pages (it used to hold
    the holiday bar, ADR-0006). On the home page with a holiday on, it takes the band's
@@ -612,7 +593,7 @@ html[data-holiday="diwali"] { --holiday-mark: var(--attention); }
    empty band above the title (#420), so they keep the phone spacing. */
 .holiday-slot { position: relative; height: 2.3125rem; margin-bottom: 2.5rem; }
 @media (min-width: 64rem) { .holiday-slot[data-home] { margin-bottom: 7rem; } }
-html[data-holiday="winter"] .holiday-slot[data-home] { margin-bottom: 0; }
+html[data-holiday="christmas"] .holiday-slot[data-home] { margin-bottom: 0; }
 /* No holiday, or one that was hidden: the home page keeps none of that space,
    so hiding one never leaves a gap where it was. */
 html:not([data-holiday]) .holiday-slot[data-home] { height: 0; margin-bottom: -1.5rem; }
@@ -626,10 +607,6 @@ html:not([data-holiday]) .holiday-slot[data-home] { height: 0; margin-bottom: -1
   --hs-city: light-dark(
     color-mix(in srgb, var(--ink) 78%, var(--mark-violet)),
     color-mix(in srgb, var(--bg) 62%, var(--mark-violet))
-  );
-  --hs-wood: light-dark(
-    color-mix(in srgb, var(--danger) 55%, var(--ink)),
-    color-mix(in srgb, var(--danger) 45%, var(--bg))
   );
   position: absolute; inset: 0 auto auto 0; width: 100%;
   overflow: hidden; background: var(--card);
@@ -677,10 +654,6 @@ html[data-holiday-art] .holiday-slot[data-home] { height: calc(13rem + 2px); mar
 @media (prefers-reduced-motion: no-preference) {
   .holiday-scene .hs-tw { animation: hs-twinkle 1.6s ease-in-out var(--d, 0s) infinite alternate; }
   :is(.holiday-scene, .holiday-lights) .hs-gl { animation: hs-glow 4s ease-in-out var(--d, 0s) infinite alternate; }
-  .holiday-scene .hs-fl {
-    transform-box: fill-box; transform-origin: 50% 100%;
-    animation: hs-flicker 1.4s ease-in-out var(--d, 0s) infinite alternate;
-  }
   .holiday-scene .hs-bu {
     transform-box: fill-box; transform-origin: center;
     animation: hs-burst 3.6s ease-out var(--d, 0s) infinite both;
@@ -689,18 +662,9 @@ html[data-holiday-art] .holiday-slot[data-home] { height: calc(13rem + 2px); mar
     transform-box: fill-box; transform-origin: center;
     animation: hs-sway 3.2s ease-in-out var(--d, 0s) infinite alternate;
   }
-  .holiday-scene .hs-hg {
-    transform-box: fill-box; transform-origin: 50% var(--o, 0%);
-    animation: hs-hang 3.6s ease-in-out var(--d, 0s) infinite alternate;
-  }
 }
 @keyframes hs-twinkle { 0%, 30% { opacity: 1; } 100% { opacity: 0.12; } }
 @keyframes hs-glow { from { opacity: 1; } to { opacity: 0.5; } }
-@keyframes hs-flicker {
-  0% { transform: scale(1, 1); }
-  50% { transform: scale(0.9, 1.12) skewX(2deg); }
-  100% { transform: scale(1.05, 0.94) skewX(-2deg); }
-}
 @keyframes hs-burst {
   0% { transform: scale(0.2); opacity: 0; }
   12% { opacity: 1; }
@@ -708,28 +672,27 @@ html[data-holiday-art] .holiday-slot[data-home] { height: calc(13rem + 2px); mar
   75%, 100% { transform: scale(1.08); opacity: 0; }
 }
 @keyframes hs-sway { from { transform: rotate(-10deg); } to { transform: rotate(10deg); } }
-@keyframes hs-hang { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
 
 /* ── Snow (lib/snow.ts, ADR-0016) ───────────────────────────────────────────
    Flakes and settled snow are painted behind the content (z-index -1), so the
    body lets <html>'s identical ground show through while it's on. In light it
    is a pale blue, because white on a near-white page can't be seen. */
 html[data-snowing] body { background-color: transparent; }
-html[data-holiday="winter"] {
+html[data-winter] {
   --hs-snow: light-dark(var(--neutral-0), var(--neutral-800));
   --snow: light-dark(
-    color-mix(in srgb, var(--action) 13%, var(--neutral-0)),
-    color-mix(in srgb, var(--action) 10%, var(--neutral-800))
+    color-mix(in srgb, var(--action) 15%, var(--neutral-0)),
+    color-mix(in srgb, var(--action) 12%, var(--neutral-800))
   );
   --snow-edge: light-dark(
-    color-mix(in srgb, var(--action) 34%, var(--neutral-0)),
-    color-mix(in srgb, var(--action) 30%, var(--neutral-600))
+    color-mix(in srgb, var(--action) 46%, var(--neutral-0)),
+    color-mix(in srgb, var(--action) 34%, var(--neutral-600))
   );
 }
 /* `contain` keeps redrawing the snow from laying the page out again. */
 .snow-sky {
   position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%;
-  pointer-events: none; color: var(--snow-edge); opacity: 0.75;
+  pointer-events: none; color: var(--snow-edge); opacity: 0.85;
 }
 .snow-pile { contain: strict; position: absolute; top: 0; left: 0; z-index: -1; pointer-events: none; }
 .snow-pile path { fill: var(--snow); }
@@ -744,10 +707,10 @@ html[data-holiday="winter"] {
 .holiday-lights .hs-bulb { pointer-events: auto; transform-box: fill-box; transform-origin: 50% 0; }
 /* Trees stand on the footer's line, in the gap above it. */
 .holiday-ground { position: absolute; bottom: 100%; left: 0; width: 100%; height: 7.75rem; overflow: hidden; pointer-events: none; }
-html[data-holiday="winter"] .page-footer { margin-top: 8.75rem; }
+html[data-holiday="christmas"] .page-footer { margin-top: 8.75rem; }
 @media (max-width: 63.99rem) {
   .holiday-ground { height: 6.25rem; }
-  html[data-holiday="winter"] .page-footer { margin-top: 7rem; }
+  html[data-holiday="christmas"] .page-footer { margin-top: 7rem; }
 }
 /* Above everything only while it's in the air; at rest it covers no text. */
 .snow-ball {
@@ -765,17 +728,59 @@ html[data-holiday="winter"] .page-footer { margin-top: 8.75rem; }
 .snow-ball[data-face] .snow-ball-face { display: inline; }
 .snow-ball[data-face] .snow-ball-marks { display: none; }
 html[data-snow-held], html[data-snow-held] * { cursor: grabbing !important; user-select: none !important; }
+
+/* The off switch's place in the header is there from the first paint. */
+.snow-toggle { display: none; }
+html[data-snow-day] .snow-toggle[data-home], html[data-snow-day="christmas"] .snow-toggle { display: contents; }
+/* Snow on the photo needs a little room under the header on a phone. */
+@media (max-width: 63.99rem) { html[data-winter]:not([data-holiday]) .holiday-slot[data-home] { margin-bottom: -1rem; } }
+
+/* The snowman stands on the buttons' line and never makes their row taller. */
+.snowman {
+  flex: none; width: 3.5rem; height: 4.375rem; margin: -1.625rem 0 0 auto; border-radius: var(--radius-control);
+  cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+html:not([data-winter]) .snowman { display: none; }
+.snowman:focus-visible { outline: 2px solid var(--action-ink); outline-offset: 2px; }
+.snowman svg { display: block; width: 100%; height: 100%; overflow: visible; }
+@media (min-width: 40rem) { .snowman { width: 5rem; height: 6.25rem; margin: -3.25rem 0 0 1.25rem; } }
+/* The narrowest phones: the buttons give up their icons to make room for him. */
+@media (max-width: 22.4rem) {
+  html[data-winter] .hero-actions { flex-wrap: nowrap; }
+  html[data-winter] .hero-actions a svg { display: none; }
+  .snowman { width: 2.75rem; height: 3.4375rem; margin-top: -0.6875rem; }
+}
+.sm-snow { fill: var(--snow); stroke: var(--snow-edge); stroke-width: 1.5; }
+.sm-shade { fill: var(--snow-edge); opacity: 0.4; }
+.sm-ink { fill: light-dark(var(--ink), var(--bg)); }
+.sm-arm { fill: none; stroke: light-dark(var(--ink-soft), var(--slate)); stroke-width: 2.4; stroke-linecap: round; }
+.sm-nose { fill: var(--attention); }
+.sm-smile { fill: none; stroke: light-dark(var(--ink), var(--bg)); stroke-width: 1.8; stroke-linecap: round; }
+.sm-hat { fill: light-dark(var(--ink), var(--neutral-500)); }
+.sm-band { fill: var(--action); }
+.sm-throw { transform-origin: 22px 58px; }
+.sm-top { transform-origin: 37px 51px; }
+/* His snowball crosses over the page; where it lands sticks behind the words. */
+.snow-shot, .snow-splat { position: absolute; top: 0; left: 0; pointer-events: none; }
+.snow-shot { z-index: 60; width: 15px; height: 15px; border-radius: 50%; background: var(--snow); border: 1px solid var(--snow-edge); }
+.snow-splat { z-index: -1; width: 52px; height: 52px; }
+.snow-splat svg { display: block; width: 100%; height: 100%; overflow: visible; }
+/* Thinner in the dark, where the snow is nearly as light as the words over it. */
+.snow-splat path, .snow-splat circle {
+  fill: light-dark(var(--snow), color-mix(in srgb, var(--snow) 32%, transparent));
+  stroke: light-dark(var(--snow-edge), color-mix(in srgb, var(--snow-edge) 60%, transparent)); stroke-width: 1.5;
+}
 @media (prefers-reduced-motion: reduce) {
   .snow-hit { display: none !important; }
 }
 
 /* ── One thing in one place (ADR-0018) ──────────────────────────────────────
-   Kwanzaa and New Year's. It takes a row of its own at the top of the home
+   New Year's. It takes a row of its own at the top of the home
    page, over both halves on wide screens, so the hero below stays level and
    moves as one when it is hidden. Its space is held before the first paint. */
-html:is([data-holiday="kwanzaa"], [data-holiday="new-year"]) .holiday-slot[data-home] { height: 7rem; margin-bottom: -0.25rem; }
+html[data-holiday="new-year"] .holiday-slot[data-home] { height: 7rem; margin-bottom: -0.25rem; }
 @media (min-width: 64rem) {
-  html:is([data-holiday="kwanzaa"], [data-holiday="new-year"]) .holiday-slot[data-home] { height: 9.5rem; margin-bottom: -4rem; border-bottom: 1px solid var(--line); }
+  html[data-holiday="new-year"] .holiday-slot[data-home] { height: 9.5rem; margin-bottom: -4rem; border-bottom: 1px solid var(--line); }
 }
 .holiday-spot-place { position: absolute; z-index: 11; inset: 1.25rem 0 auto; max-width: 80rem; margin: 0 auto; padding: 0 1.5rem; pointer-events: none; }
 .holiday-spot { display: flex; align-items: center; gap: 1.25rem; pointer-events: auto; width: fit-content; }
@@ -794,65 +799,6 @@ html:is([data-holiday="kwanzaa"], [data-holiday="new-year"]) .holiday-slot[data-
 .holiday-spot-close { position: absolute; top: -1rem; right: 0.25rem; pointer-events: auto; }
 @media (min-width: 48rem) { .holiday-spot-close { right: 3.25rem; } }
 @media (min-width: 64rem) { .holiday-spot-close { top: -0.75rem; } }
-
-.kwanzaa {
-  --kw-black: light-dark(var(--ink), var(--bg));
-  --kw-edge: light-dark(var(--kw-black), var(--line-strong));
-  /* Deep red and green in both themes: the dark theme's own steps are made for
-     text, and on candles they read as salmon and mint. */
-  --kw-red: light-dark(var(--danger), var(--danger-fill));
-  --kw-green: light-dark(var(--success), color-mix(in srgb, var(--success) 58%, var(--bg)));
-  --kw-wood: color-mix(in srgb, var(--kw-red) 50%, var(--kw-black));
-  --kw-heart: light-dark(var(--neutral-0), var(--ink));
-  --kw-wax: light-dark(color-mix(in srgb, var(--attention) 40%, var(--neutral-0)), color-mix(in srgb, var(--attention) 65%, var(--bg)));
-  gap: 0.5rem;
-}
-.kw-stage { position: relative; display: flex; align-items: flex-end; flex: none; }
-.kw-stage > svg { flex: none; width: 11.5rem; height: auto; overflow: visible; touch-action: pan-y; }
-/* The narrowest phones: a smaller kinara, and the words clear of the close button. */
-@media (max-width: 22rem) {
-  .kw-stage > svg { width: 7.5rem; }
-  .kwanzaa .holiday-says { margin-top: 1.25rem; }
-}
-.kw-taper {
-  position: relative; z-index: 1; flex: none; width: 2.75rem; height: 6.25rem; margin-left: -0.25rem;
-  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-}
-.kw-taper svg { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.kw-taper[data-held] { cursor: grabbing; }
-.kw-taper[data-used] { opacity: 0; }
-.kw-burning { transform-origin: 0 0; transform: rotate(var(--lean, 0deg)); }
-.kw-wick { opacity: 0.35; }
-.kwanzaa[data-answered] .kw-wick { opacity: 0; }
-.kw-spark { opacity: 0; }
-/* The dark while the taper is in hand (lib/candlelight.ts), over everything, and
-   dark in the light theme too: there --ink is the near-black.
-   Its two colours are read from here: `color` and `outline-color`. */
-.kw-dark {
-  position: fixed; inset: 0; z-index: 70; width: 100%; height: 100lvh; pointer-events: none;
-  color: light-dark(var(--ink), var(--bg)); outline: 0 solid var(--attention);
-}
-/* The day's principle, shown in the dark by the candle's light. */
-.kw-word {
-  position: fixed; inset: 0; z-index: 71; display: grid; align-content: center; justify-items: center;
-  text-align: center; pointer-events: none; color: light-dark(var(--neutral-0), var(--ink));
-}
-.kw-word span:first-child {
-  font-size: var(--size); font-weight: 800; line-height: 1; letter-spacing: -0.03em;
-  color: color-mix(in srgb, var(--attention) 45%, light-dark(var(--neutral-0), var(--ink)));
-  text-shadow: 0 0 0.35em color-mix(in srgb, var(--attention) 70%, transparent);
-}
-.kw-word span:last-child { margin-top: 0.75rem; padding: 0 1.5rem; font-size: clamp(1.125rem, 3vw, 1.75rem); font-weight: 500; }
-.holiday-says .kw-day { margin-bottom: -0.375rem; }
-@media (max-width: 63.99rem) {
-  .kwanzaa .holiday-says { gap: 0.25rem; }
-  .kw-long { display: none; }
-  html[data-holiday="kwanzaa"] .holiday-slot[data-home] { height: 7.75rem; margin-bottom: 0.5rem; }
-}
-@media (min-width: 64rem) {
-  .kw-short { display: none; }
-  .kwanzaa { gap: 1.5rem; }
-}
 
 .ny {
   --pole: 6rem; --ball: 3.25rem;
@@ -892,18 +838,8 @@ html:is([data-holiday="kwanzaa"], [data-holiday="new-year"]) .holiday-slot[data-
   .ny { --pole: 6.5rem; --ball: 4rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .kw-flicker { transform-box: fill-box; transform-origin: 50% 100%; animation: hs-flicker 1.4s ease-in-out var(--d, 0s) infinite alternate; }
-  .kw-burning { transition: transform 0.35s ease-out; }
-  .kw-new { animation: kw-catch 0.9s cubic-bezier(.3, 1.6, .5, 1) both; }
-  .kw-spark { animation: kw-spark 0.9s ease-out calc(0.1s + var(--d)) both; }
-  .kw-taper { transition: opacity 0.4s; }
-  .kw-wick { animation: kw-wait 1.3s ease-in-out infinite alternate; }
-  .kwanzaa[data-answered] .kw-wick { animation: none; }
   .ny-crystal { animation: ny-glint 1.6s ease-in-out var(--d, 0s) infinite alternate; }
 }
-@keyframes kw-catch { 0% { transform: scale(0); } 45% { transform: scale(1.9, 2.1); } 100% { transform: scale(1); } }
-@keyframes kw-spark { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(var(--sx), var(--sy)); } }
-@keyframes kw-wait { from { opacity: 0.12; } to { opacity: 0.6; } }
 @keyframes ny-glint { from { opacity: 0.45; } to { opacity: 1; } }
 
 /* Where an icon's tooltip goes in browsers without `interestfor`, for the two

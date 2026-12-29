@@ -30,3 +30,4 @@ not here.
 | [0019](0019-home-opens-with-something-to-touch.md) | The home page opens with a map you can tap and ends on a mountain (amends 0018) | 2026-12-27 |
 | [0020](0020-home-shows-every-project.md) | The home page's first screen is a card that flips between projects (amends 0019) | 2026-12-28 |
 | [0021](0021-proud-of-is-for-reading.md) | "Work I'm proud of" is four stories to read; the cards show the projects (amends 0011, 0013, 0014, 0017) | 2026-12-29 |
+| [0022](0022-winter-and-four-holidays.md) | It snows all winter, with a snowman, and four holidays stay (replaces most of 0007 and 0018, amends 0016) | 2026-12-29 |

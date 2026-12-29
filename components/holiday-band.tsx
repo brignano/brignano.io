@@ -3,44 +3,30 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import HolidayClose from "@/components/holiday-close";
-import { sceneLine, sceneMarkup, sceneStep } from "@/lib/holiday-scenes";
+import { sceneMarkup } from "@/lib/holiday-scenes";
 import HolidayLights from "@/components/holiday-lights";
-import KwanzaaGreeting from "@/components/kwanzaa-greeting";
 import NewYearBall from "@/components/new-year-ball";
 import { useHoliday } from "@/lib/use-holiday";
 
-const SPOTS: Record<string, React.ComponentType<{ day: number }>> = {
-  kwanzaa: KwanzaaGreeting,
-  "new-year": NewYearBall,
-};
-
 /**
- * The holiday band (ADR-0007, wireframe proposals/wireframes/
- * holiday-moments.html). On the home page, while a holiday is on: a drawn
- * picture of it (lib/holiday-scenes.ts) and one line underneath that says
- * something only that holiday has (which night of Hanukkah) and a
- * close button that hides it for that holiday only. Other pages only get the
- * holiday's colour on the logo cursor. Christmas week is different: no band,
- * lights on every page (ADR-0016). Kwanzaa and New Year's have no band either:
- * each is one small thing in one place (ADR-0018).
+ * What the season puts at the top of the page (ADR-0022), and the snow.
+ *   Christmas: lights under the header, on every page (ADR-0016).
+ *   New Year's: the ball drop, on the home page (ADR-0018).
+ *   Fourth of July and Halloween: a drawn picture with one line under it, on
+ *   the home page (ADR-0007, lib/holiday-scenes.ts). It is a band of its own,
+ *   so it never covers text or takes clicks, and its gentle motion stops under
+ *   reduced motion.
  *
- * The picture is a band of its own, not laid over the page, so it never
- * covers text or takes clicks or focus. Its gentle motion (twinkling lights,
- * flickering candles, fireworks) stops under reduced motion (globals.css).
- *
- * The slot is always rendered. On the home page, CSS gives it the band's
- * height as soon as the pre-paint script marks <html> with `data-holiday`,
- * so the band filling in after hydration never moves the page; elsewhere it
- * keeps the page's usual top space.
+ * The slot is always rendered. CSS gives it its height as soon as the pre-paint
+ * script marks <html>, so filling it in after hydration never moves the page.
  */
 export default function HolidayBand() {
   const home = usePathname() === "/";
-  const { holiday, day, hide } = useHoliday();
+  const { holiday, day, snow, hide } = useHoliday();
 
-  // Christmas week has no band (ADR-0016): lights hang under the header, trees
-  // stand on the footer, and it snows on the home page (lib/snow.ts, loaded
-  // only while it's on). The header's snowflake button turns it all off.
-  const snowing = home && holiday?.id === "winter";
+  // It snows on the home page all winter (lib/snow.ts, loaded only while it's
+  // on). The header's snowflake button turns it off.
+  const snowing = home && snow;
   useEffect(() => {
     if (!snowing) return;
     let gone = false;
@@ -54,54 +40,27 @@ export default function HolidayBand() {
     };
   }, [snowing]);
 
-  if (holiday?.id === "winter") {
-    return (
-      <div data-print-hide data-home={home ? "" : undefined} className="holiday-slot">
-        <HolidayLights />
-      </div>
-    );
-  }
-
-  // One thing from that holiday's own customs, in one place on the home page
-  // (ADR-0018). Its space is held by CSS from before the first paint.
-  const Spot = holiday ? SPOTS[holiday.id] : undefined;
-  if (Spot) {
-    return (
-      <div data-print-hide data-home={home ? "" : undefined} className="holiday-slot">
-        {home && (
-          <div className="holiday-spot-place">
-            <Spot key={day} day={day} />
-            <HolidayClose label={holiday!.label} onClose={hide} className="holiday-spot-close" word />
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  const show = home && holiday;
-  const scene = show ? sceneMarkup(holiday.id, sceneStep(holiday.id, day)) : null;
+  const scene = home && holiday ? sceneMarkup(holiday.id) : null;
 
   return (
     <div data-print-hide data-home={home ? "" : undefined} className="holiday-slot">
-      {show && (
+      {holiday?.id === "christmas" && <HolidayLights />}
+      {home && holiday?.id === "new-year" && (
+        <div className="holiday-spot-place">
+          <NewYearBall key={day} day={day} />
+          <HolidayClose label={holiday.label} onClose={hide} className="holiday-spot-close" word />
+        </div>
+      )}
+      {holiday && scene && (
         <section aria-label={holiday.label} className="holiday-band">
-          {scene && (
-            <div
-              className="holiday-scene"
-              // Built only from constants in lib/holiday-scenes.ts.
-              dangerouslySetInnerHTML={{ __html: scene }}
-            />
-          )}
+          <div
+            className="holiday-scene"
+            // Built only from constants in lib/holiday-scenes.ts.
+            dangerouslySetInnerHTML={{ __html: scene }}
+          />
           <div className="holiday-line">
             <div className="max-w-6xl mx-auto flex items-center gap-3 md:gap-4">
-              <p className="flex-1 font-semibold text-ink leading-snug">
-                {sceneLine(holiday, day)}
-                {!scene && (
-                  <span aria-hidden="true" className="ml-1.5">
-                    {holiday.emoji}
-                  </span>
-                )}
-              </p>
+              <p className="flex-1 font-semibold text-ink leading-snug">{holiday.line}</p>
               <HolidayClose label={holiday.label} onClose={hide} className="-mr-2 shrink-0" />
             </div>
           </div>
