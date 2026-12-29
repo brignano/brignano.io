@@ -2,7 +2,8 @@
 // every road on the map, plays every project card, scrolls to the mountain and
 // taps both people on it. Checks that the pictures draw, move, and stop when
 // asked, even before they load, and that a tap never restarts the snowboarder's
-// run (ADR-0019, ADR-0020). Run against a production server:
+// run (ADR-0019, ADR-0020). Also that Christmas week's snow falls, settles and
+// moves under a finger (ADR-0016). Run against a production server:
 //
 //   npm run build && npm start &
 //   node scripts/safari-check.mjs          # BASE_URL=http://localhost:3000
@@ -252,7 +253,58 @@ async function checkMountainTaps() {
   console.log("ok taps on the mountain");
 }
 
+// Snow at iPhone size (ADR-0016): it falls, it builds up on the first button,
+// and a swipe along that button moves it.
+async function checkSnow() {
+  const context = await browser.newContext({ ...playwright.devices["iPhone 15"], colorScheme: "light" });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto(`${BASE_URL}/?holiday=winter`, { waitUntil: "load" });
+  await page.waitForSelector(".snow-sky", { state: "attached" });
+  const flakes = () =>
+    page.locator(".snow-sky").evaluate((canvas) => {
+      const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+      let drawn = 0;
+      let where = 0;
+      for (let i = 3; i < data.length; i += 4) if (data[i]) { drawn++; where = (where * 31 + i) | 0; }
+      return { drawn, where };
+    });
+  await page.waitForTimeout(1500);
+  const before = await flakes();
+  await page.waitForTimeout(500);
+  const after = await flakes();
+  assert.ok(before.drawn > 100, `no snow is falling on a phone: ${before.drawn} pixels`);
+  assert.notEqual(before.where, after.where, "the snow hangs still on a phone");
+
+  // Settled snow is one outline per ledge, and gaps in it have no length. The
+  // photo is first, then the buttons.
+  const pile = () => page.locator(".snow-crest").nth(1).evaluate((p) => p.getTotalLength());
+  await page.waitForFunction(() => document.querySelectorAll(".snow-crest")[1]?.getTotalLength() > 60, null, { timeout: 30_000 });
+  await page.waitForTimeout(6000);
+  await page.screenshot({ path: `${OUT_DIR}/safari-iphone-15-snow.png` });
+  const settled = await pile();
+  await page.locator(".hero-actions a").first().evaluate(async (a) => {
+    const r = a.getBoundingClientRect();
+    const touch = (type, x) =>
+      window.dispatchEvent(new PointerEvent(type, { pointerId: 9, pointerType: "touch", clientX: x, clientY: r.top - 4, bubbles: true }));
+    touch("pointerdown", r.left + 4);
+    for (let x = r.left + 4; x < r.right - 10; x += 6) {
+      await new Promise(requestAnimationFrame);
+      touch("pointermove", x);
+    }
+    touch("pointerup", r.right - 10);
+  });
+  await page.waitForTimeout(500);
+  const swept = await pile();
+  assert.ok(swept < settled * 0.6, `a swipe doesn't move the snow: ${settled} wide, then ${swept}`);
+  assert.deepEqual(errors, []);
+  await context.close();
+  console.log(`snow, iPhone 15: ok (${before.drawn} pixels of flakes, ${Math.round(settled)}px settled, ${Math.round(swept)}px after a swipe)`);
+}
+
 const checks = [
+  checkSnow,
   checkMountainTaps,
   checkSteady,
   checkEarlyTaps,
