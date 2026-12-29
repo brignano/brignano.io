@@ -301,13 +301,48 @@ async function checkSnow() {
   }
   assert.ok(before.drawn > 100, `no snow is falling on a phone: ${before.drawn} pixels, errors: ${errors}`);
   const took = Date.now() - start;
-  await page.waitForTimeout(500);
-  const after = await flakes();
+  let after = before;
+  while (after.where === before.where && Date.now() - start < 20_000) {
+    await page.waitForTimeout(250);
+    after = await flakes();
+  }
   assert.notEqual(before.where, after.where, "the snow hangs still on a phone");
+  const moved = Date.now() - start;
+  // Snow has to stay cheap: frames in two seconds, with it and with it turned off.
+  const frames = () =>
+    page.evaluate(async () => {
+      const from = performance.now();
+      let n = 0;
+      while (performance.now() - from < 2000) {
+        await new Promise(requestAnimationFrame);
+        n++;
+      }
+      return n;
+    });
+  await page.waitForTimeout(3000);
+  const snowing = await frames();
+  await page.getByRole("button", { name: "Turn off the snow" }).tap();
+  await page.locator(".snow-sky").waitFor({ state: "detached" });
+  const bare = await frames();
+  await page.getByRole("button", { name: "Turn on the snow" }).tap();
+  await page.locator(".snow-sky").waitFor({ state: "attached" });
+  assert.ok(snowing > bare / 2, `the snow slows the page down: ${snowing} frames in 2 s, ${bare} without it`);
 
   // Settled snow is one outline per ledge: the photo, then the buttons.
   await page.waitForFunction(() => document.querySelectorAll(".snow-crest")[1]?.getTotalLength() > 60, null, { timeout: 30_000 });
   await page.waitForTimeout(6000);
+  // Snow along most of the first button before anyone swipes it.
+  await page.waitForFunction(
+    () => {
+      const a = document.querySelector(".hero-actions a").getBoundingClientRect();
+      return [...document.querySelectorAll(".snow-pile .snow-crest")].some((pile) => {
+        const r = pile.getBoundingClientRect();
+        return Math.abs(r.bottom - a.top) < 14 && r.left >= a.left - 2 && r.right <= a.right + 2 && r.width > a.width / 2;
+      });
+    },
+    null,
+    { timeout: 20_000 }
+  );
   await page.screenshot({ path: `${OUT_DIR}/safari-iphone-15-snow.png` });
   const balls = await page.locator(".hero-actions a").first().evaluate(async (a) => {
     const count = () => document.querySelectorAll(".snow-ball").length;
@@ -340,7 +375,7 @@ async function checkSnow() {
   await page.waitForFunction(() => !document.querySelector(".snow-shot"), null, { timeout: 5000 });
   assert.deepEqual(errors, []);
   await context.close();
-  console.log(`snow, iPhone 15: ok (falls after ${took} ms, settles, a swipe rolls it up, and the snowman throws)`);
+  console.log(`snow, iPhone 15: ok (drawn after ${took} ms, moving after ${moved} ms, ${snowing} frames in 2 s and ${bare} without it, settles, a swipe rolls it up, and the snowman throws)`);
 }
 
 const checks = [
