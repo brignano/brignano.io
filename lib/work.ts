@@ -2,8 +2,8 @@
 // write-ups that change a few times a year do not need one, and keeping them
 // in code means the same integrity rules that govern the hero metrics
 // (proposals/site-modernization.md §5.7) govern these. Every number below is
-// one that already appears on the resume or the homepage; nothing is stated
-// that is not documented and current, and where a figure does not exist yet
+// one that already appears on the resume or the homepage, or that Anthony
+// confirmed for that note; nothing is stated that is not documented and current, and where a figure does not exist yet
 // the text says so instead of inventing one.
 
 export interface Fact {
