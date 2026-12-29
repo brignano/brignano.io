@@ -14,6 +14,10 @@ export interface Fact {
 export interface Section {
   heading: string;
   paragraphs: string[];
+  /** Turns the first mention of `text` into a link to another note. */
+  link?: { text: string; slug: string };
+  /** A drawing after the section (components/case-study-article.tsx). */
+  picture?: "migration";
 }
 
 export interface CaseStudy {
@@ -27,7 +31,7 @@ export interface CaseStudy {
   /** The "at a glance" strip under the lede. Keep to four. */
   facts: Fact[];
   sections: Section[];
-  stack: string[];
+  stack?: string[];
   /** 150–160 characters for search results. */
   description: string;
 }
@@ -207,65 +211,58 @@ export const caseStudies: CaseStudy[] = [
   {
     slug: "github-enterprise-cloud-migration",
     title: "10,000+ repositories to GitHub Enterprise Cloud",
-    eyebrow: "Case study · Source control",
-    lede: "Every active repository at The Hartford moved from a self-hosted GitHub Enterprise Server to GitHub Enterprise Cloud, in waves ordered by impact, with thousands of engineers shipping the whole time.",
+    eyebrow: "Case study · Source control · 2024 to 2025",
+    lede: "I designed The Hartford's move off its own GitHub server and led the setup and the first waves. Every active repository moved to GitHub's cloud with zero downtime, while thousands of engineers kept shipping.",
     description:
       "How The Hartford moved 10,000+ repositories from GitHub Enterprise Server to GitHub Enterprise Cloud in under 12 months of execution, in impact-ordered waves, with 50+ integration points running against both.",
     facts: [
-      { label: "Repositories migrated", value: "10,000+" },
-      { label: "Execution, after planning", value: "Under 12 months" },
-      { label: "Integration points", value: "50+" },
-      { label: "Cutover", value: "Waves, by impact" },
+      { label: "Repositories moved", value: "10,000+" },
+      { label: "First wave to last", value: "Under 12 months" },
+      { label: "Connected tools and integrations", value: "50+" },
+      { label: "Downtime", value: "Zero" },
     ],
     sections: [
       {
-        heading: "The problem",
+        heading: "Why we moved",
         paragraphs: [
-          "A self-hosted GitHub Enterprise Server is a product the company has to run: every upgrade, every integration, every outage, and the infrastructure under all of it. That cost of maintenance was the first reason to move.",
-          "The second was capability. GitHub ships its AI-first features to the cloud product first, and a server install puts a ceiling on what a platform team can offer its engineers. At The Hartford that ceiling sat over 10,000+ repositories and the CI/CD toolchain wired to them. Moving was the prerequisite for the developer platform that followed.",
+          "Running our own GitHub server meant owning every upgrade and every outage. It also held us back: GitHub ships its AI features to the cloud first, and the developer platform we wanted to build next needed them.",
+        ],
+        picture: "migration",
+      },
+      {
+        heading: "The hard part was everything plugged in",
+        paragraphs: [
+          "More than fifty integrations pointed at the old server: Jenkins, Harness, Terraform, AWS, Azure DevOps, security scanning and our own release gate among them. Each had to work with both the server and the cloud until the last wave landed. I designed those changes, agreed them with the teams that owned the tools, and my engineers built them ahead of time.",
+          "We didn't know about all fifty on day one. Usage reports kept turning up pipelines nobody had listed, and there were a lot of them. When we asked, people told us they didn't use that one, that it was old, that it didn't work anymore. We tracked them all in a spreadsheet, updated by hand every day. That is why we built ATLAS. Today the company has more than 100,000 pipelines in total.",
+        ],
+        link: { text: "ATLAS", slug: "atlas-developer-platform" },
+      },
+      {
+        heading: "Done before Monday morning in India",
+        paragraphs: [
+          "We moved in at least five waves, quiet repositories first and the ones everything relied on last. A weekend moved 1,000 to 4,000 of them in a matter of hours. The deadline wasn't Monday in Hartford. Our partners in India start first, so everything had to work by their Monday morning.",
+          "GitHub's own importer didn't fit our needs at the time, so we built our own tooling. It carried over the full history, pull requests, issues and wikis. A contracted team, working under my direction, wrote and tested many of the scripts.",
         ],
       },
       {
-        heading: "Constraints",
+        heading: "One open copy, with a way back",
         paragraphs: [
-          "The company is a regulated insurer, so access, audit and retention requirements came with every repository, not just the sensitive ones. Secrets that had found their way into repositories over the years set hard cutover deadlines, agreed with the security team, that the plan had to meet.",
-          "Thousands of engineers could not stop shipping for a migration. Pipelines across Jenkins, Harness, AWS CodePipeline and the rest of the toolchain pointed at the old host and had to keep working through the move, which meant the two platforms had to coexist cleanly for as long as the program ran.",
-        ],
-      },
-      {
-        heading: "How it ran",
-        paragraphs: [
-          "Repositories moved in waves ordered by impact: the least-referenced ones first, the ones everything else depended on last. That proved the integrations on low-stakes repositories before the high-stakes ones moved, and it kept each hard deadline survivable.",
-          "GitHub's own importer did the moving, wrapped in custom scripts that fit it to the enterprise's organization, team and permission model. A contracted vendor executed the migration itself and was accountable for it end to end. The scope was active repositories; whether an inactive one was archived instead was left to the application team that owned it, and few were.",
-          "I designed and led the program. The hardest part was not moving repositories. GitHub Enterprise Server had more than fifty integration points: the CI/CD toolchain, Ansible, Azure DevOps, Plutora, Prisma Cloud, security scanning, an internal release-gating framework, and more. Every one had to be designed to work against both Server and Cloud while the waves ran, then cut over cleanly once the last wave landed. I designed those changes and agreed them with each owning team, and my engineers built them.",
-          "Not all fifty were known on day one. Usage analysis across the platforms kept surfacing pipelines that teams had built ad hoc, outside the program's knowledge or scope, each one a cutover nobody had planned for. For the length of the migration the inventory lived in a spreadsheet, updated by hand every day.",
-          "Planning took its time. The execution, from the first wave to the last, ran in under twelve months.",
+          "If two copies of a repository both take changes, they drift apart. So only one was ever open. We locked the old copy, moved it, and its team could push to the new one as soon as it landed.",
+          "If a team's builds broke days later, automation locked the cloud copy, carried the new commits back and reopened the old one. Going forward again worked the same way.",
         ],
       },
       {
         heading: "What changed",
         paragraphs: [
-          "The company's code lives on GitHub Enterprise Cloud. The self-hosted install and its maintenance are gone, and the rest of GitHub's roadmap, Copilot and the AI-first tooling included, is now something the platform can offer rather than wait for.",
-          "The migration is the foundation the developer platform stands on: the single pane of glass used by 4,000+ engineers tracks 13,000+ repositories today, a number that only exists because they are all in one place.",
-          "And that daily spreadsheet is the origin of the DevOps intelligence work in the ATLAS case study. Discovering pipelines by accident, one usage report at a time, is what made the case for real-time pipeline monitoring, compliance and discoverability as a platform capability rather than a migration chore.",
+          "The old server and its upkeep are gone, and Copilot and the rest of GitHub's AI tools are now something the platform can offer. Several developers told me the move felt seamless.",
         ],
       },
       {
         heading: "What I would tell the next person",
         paragraphs: [
-          "Order the waves by blast radius, not by convenience. Moving the quiet repositories first buys you the evidence you need before the loud ones move.",
-          "The migration is the easy part. Count the integration points before you plan anything else, assume the count is wrong, and budget for the period when both platforms are live, because that is where the engineering is.",
-          "Let a hard deadline do some of the work. The secrets cutover dates were a constraint, and they were also the thing that kept the program from drifting.",
+          "Count the integrations first, then assume the count is wrong. The time when both systems are live is where the engineering is.",
         ],
       },
-    ],
-    stack: [
-      "GitHub Enterprise Cloud",
-      "GitHub Actions",
-      "Jenkins",
-      "Harness",
-      "AWS CodePipeline",
-      "Terraform",
     ],
   },
 ];

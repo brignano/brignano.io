@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Fragment } from "react";
 import BreadcrumbSchema from "@/components/breadcrumb-schema";
+import MigrationPicture from "@/components/migration-picture";
 import { NOTES_LABEL, NOTES_PATH, noteHref } from "@/lib/notes-path";
-import { caseStudies, type CaseStudy } from "@/lib/work";
+import { caseStudies, type CaseStudy, type Section } from "@/lib/work";
 
 // One case study at /notes/<slug>. app/notes/[slug]/page.tsx decides whether
 // a slug is a case study or a post.
@@ -21,6 +23,26 @@ export function caseStudyMetadata(study: CaseStudy): Metadata {
       description: study.description,
     },
   };
+}
+
+const PICTURES = { migration: MigrationPicture };
+
+/** A paragraph, with the section's link on the first mention of its text. */
+function linked(paragraph: string, link: Section["link"]) {
+  const at = link ? paragraph.indexOf(link.text) : -1;
+  if (!link || at < 0) return paragraph;
+  return (
+    <>
+      {paragraph.slice(0, at)}
+      <Link
+        href={noteHref(link.slug)}
+        className="underline text-interactive-ink"
+      >
+        {link.text}
+      </Link>
+      {paragraph.slice(at + link.text.length)}
+    </>
+  );
 }
 
 export default function CaseStudyArticle({ study }: { study: CaseStudy }) {
@@ -80,34 +102,37 @@ export default function CaseStudyArticle({ study }: { study: CaseStudy }) {
             ))}
           </dl>
 
-          {study.sections.map((section) => (
-            <section key={section.heading} className="mb-10">
-              <h2 className="font-sans text-2xl sm:text-3xl mb-4">
-                {section.heading}
-              </h2>
-              <div className="space-y-4 text-base sm:text-lg text-ink-soft leading-relaxed">
-                {section.paragraphs.map((paragraph, i) => (
-                  <p key={i}>{paragraph}</p>
-                ))}
-              </div>
-            </section>
-          ))}
+          {study.sections.map((section) => {
+            const Picture = section.picture && PICTURES[section.picture];
+            return (
+              <Fragment key={section.heading}>
+                <section className="mb-10">
+                  <h2 className="font-sans text-2xl sm:text-3xl mb-4">
+                    {section.heading}
+                  </h2>
+                  <div className="space-y-4 text-base sm:text-lg text-ink-soft leading-relaxed">
+                    {section.paragraphs.map((paragraph, i) => (
+                      <p key={i}>{linked(paragraph, section.link)}</p>
+                    ))}
+                  </div>
+                </section>
+                {Picture && <Picture />}
+              </Fragment>
+            );
+          })}
 
-          <section className="mb-12">
-            <h2 className="font-sans text-xl mb-3">
-              Stack
-            </h2>
-            <ul className="flex flex-wrap gap-2">
-              {study.stack.map((item) => (
-                <li
-                  key={item}
-                  className="pill"
-                >
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </section>
+          {study.stack && (
+            <section className="mb-12">
+              <h2 className="font-sans text-xl mb-3">Stack</h2>
+              <ul className="flex flex-wrap gap-2">
+                {study.stack.map((item) => (
+                  <li key={item} className="pill">
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <footer className="border-t border-line pt-8 flex flex-col gap-6">
             <Link
