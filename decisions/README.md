@@ -29,3 +29,4 @@ not here.
 | [0018](0018-each-holiday-from-its-own-customs.md) | Each holiday comes from its own customs: Kwanzaa's greeting, New Year's ball drop (amends 0007) | 2026-12-24 |
 | [0019](0019-home-opens-with-something-to-touch.md) | The home page opens with a map you can tap and ends on a mountain (amends 0018) | 2026-12-27 |
 | [0020](0020-home-shows-every-project.md) | The home page's first screen is a card that flips between projects (amends 0019) | 2026-12-28 |
+| [0021](0021-proud-of-is-for-reading.md) | "Work I'm proud of" is four stories to read; the cards show the projects (amends 0011, 0013, 0014, 0017) | 2026-12-29 |

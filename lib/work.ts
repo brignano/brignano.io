@@ -30,26 +30,11 @@ export interface CaseStudy {
   stack: string[];
   /** 150–160 characters for search results. */
   description: string;
-  /** The homepage card: a headline that reads on its own, then one plain
-   *  sentence. Written for someone who has never heard of CI/CD; the case
-   *  study carries the detail. A number goes in the headline only when it is
-   *  documented and means something without a caption. A bare stat ("Hours")
-   *  read as noise, so there is no separate stat slot. */
-  home: {
-    kicker: string;
-    headline: string;
-    line: string;
-  };
 }
 
 export const caseStudies: CaseStudy[] = [
   {
     slug: "atlas-developer-platform",
-    home: {
-      kicker: "Developer platform",
-      headline: "2,000+ devices run the desktop app I designed and built",
-      line: "My day job: ATLAS, the platform at The Hartford that puts setup, builds and AI tools in one place for engineers.",
-    },
     title: "ATLAS: one platform for 4,000+ engineers",
     eyebrow: "Case study · Developer platform",
     lede: "The Hartford's developer platform is a CLI, a desktop agent and IDE extensions that put onboarding, builds, policy, telemetry and AI tooling in one place for 4,000+ engineers. The next step is one build and pipeline system in place of seven.",
@@ -127,11 +112,6 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     slug: "self-service-developer-onboarding",
-    home: {
-      kicker: "Onboarding",
-      headline: "Self-service setup for every new engineer",
-      line: "I lead the technical delivery of cutting the wait from hire to first commit. The rollout is underway.",
-    },
     // The title used to read "40+ days to hours", which paired two different
     // measures. The 40+ days is hire to first commit; "hours" is one machine,
     // unboxed to building. The hire-to-first-commit result is still being
@@ -226,11 +206,6 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     slug: "github-enterprise-cloud-migration",
-    home: {
-      kicker: "Migration",
-      headline: "10,000+ code repositories moved to GitHub Enterprise Cloud",
-      line: "I designed and led the move, in waves with zero downtime, while thousands of engineers kept shipping.",
-    },
     title: "10,000+ repositories to GitHub Enterprise Cloud",
     eyebrow: "Case study · Source control",
     lede: "Every active repository at The Hartford moved from a self-hosted GitHub Enterprise Server to GitHub Enterprise Cloud, in waves ordered by impact, with thousands of engineers shipping the whole time.",

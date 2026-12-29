@@ -1,55 +1,56 @@
-// The home page's "Work I'm proud of": one short list, day job and own
-// projects mixed, ordered by what Anthony would show first (ADR-0011). No
-// groups or labels: each row's link says where it goes. Case studies open
-// their story on /notes; own projects open their own site. Copy lives with
-// the thing it describes: `home` in lib/work.ts or lib/constants.ts.
+// The home page's "Work I'm proud of": four stories to read, two from the day
+// job and two of Anthony's own (ADR-0021). Every row opens a note, never a
+// product: the cards above already show the projects (lib/side-projects.ts).
 //
-// Keep it to four: three of his own projects and one day-job story. Everything else is one tap away on /notes and /projects.
-import { caseStudies } from "@/lib/work";
-import { projects } from "@/lib/constants";
-import { noteHref } from "@/lib/notes-path";
+// Keep it to four. Titles come from the note unless they need a headline that
+// reads on its own; reading times are worked out from the text. Lines state
+// only what the note says.
+import { getNotes } from "@/lib/notes";
 
-export interface ProudItem {
+interface Pick {
   slug: string;
   kicker: string;
-  headline: string;
+  headline?: string;
   line: string;
-  href: string;
-  label: string;
-  external: boolean;
 }
 
-// Three of Anthony's own, then one from the day job (his ask, 2026-12-22).
-// Rows say whose they are in their own words, never with group labels.
-const ORDER: { kind: "story" | "project"; slug: string }[] = [
-  { kind: "project", slug: "driftwood" },
-  { kind: "project", slug: "traffic" },
-  { kind: "project", slug: "homelab" },
-  { kind: "story", slug: "atlas-developer-platform" },
+const PICKS: Pick[] = [
+  {
+    slug: "atlas-developer-platform",
+    kicker: "Developer platform",
+    headline: "Putting everything an engineer needs in one place",
+    line: "I'm the tech lead of ATLAS, The Hartford's developer platform. What was broken, how it caught on, and what I learned.",
+  },
+  {
+    slug: "blackjack-coach",
+    kicker: "Blackjack",
+    line: "My friends play a lot of blackjack. I wanted to know why a play is right, so I built the coach I wanted.",
+  },
+  {
+    slug: "github-enterprise-cloud-migration",
+    kicker: "Migration",
+    headline: "Moving 10,000+ code repositories while everyone kept working",
+    line: "I designed and led The Hartford's move to GitHub Enterprise Cloud. Moving the code was the easy part.",
+  },
+  {
+    slug: "what-my-homelab-taught-me",
+    kicker: "Home server",
+    line: "Dashboards that looked fine and weren't, a backup drive that didn't come back, and what fixed each one.",
+  },
 ];
 
-export const proudOf: ProudItem[] = ORDER.map(({ kind, slug }) => {
-  if (kind === "story") {
-    const study = caseStudies.find((s) => s.slug === slug);
-    if (!study) throw new Error(`proudOf: no case study "${slug}"`);
+export async function getProudOf() {
+  const notes = await getNotes();
+  return PICKS.map(({ slug, kicker, headline, line }) => {
+    const note = notes.find((n) => n.slug === slug);
+    if (!note) throw new Error(`getProudOf: no published note "${slug}"`);
     return {
       slug,
-      ...study.home,
-      href: noteHref(slug),
-      label: "Read the story →",
-      external: false,
+      kicker,
+      headline: headline ?? note.title,
+      line,
+      href: note.href,
+      minutes: note.readingTime,
     };
-  }
-  const project = projects.find((p) => p.slug === slug);
-  const link = project?.links?.[0];
-  if (!project?.home || !link)
-    throw new Error(`proudOf: project "${slug}" needs home copy and a link`);
-  return {
-    slug,
-    ...project.home,
-    href: link.url,
-    // A link inside the site (/projects/homelab) opens in place.
-    label: link.url.startsWith("/") ? `${link.label} →` : `${link.label} ↗`,
-    external: !link.url.startsWith("/"),
-  };
-});
+  });
+}
