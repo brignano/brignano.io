@@ -1,6 +1,6 @@
 // The /notes list: case studies, then posts. Naming and paths are in
 // lib/notes-path.ts.
-import { formatPostDate, getAllPosts } from "@/lib/blog";
+import { formatPostDate, getAllPosts, readingTime } from "@/lib/blog";
 import { noteHref } from "@/lib/notes-path";
 import { caseStudies } from "@/lib/work";
 
@@ -14,10 +14,11 @@ export interface NoteEntry {
   href: string;
   title: string;
   summary: string;
-  /** Posts only: ISO date, its display form, and whole minutes. */
+  /** Whole minutes, worked out from the text. */
+  readingTime: number;
+  /** Posts only: ISO date and its display form. */
   date?: string;
   dateLabel?: string;
-  readingTime?: number;
   draft?: boolean;
 }
 
@@ -43,6 +44,9 @@ export async function getNotes(): Promise<NoteEntry[]> {
       href: noteHref(c.slug),
       title: c.title,
       summary: c.lede,
+      readingTime: readingTime(
+        c.sections.flatMap((s) => [s.heading, ...s.paragraphs]).join(" ")
+      ),
     })),
     ...posts.map((p): NoteEntry => ({
       kind: "post",

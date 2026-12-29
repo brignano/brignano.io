@@ -304,17 +304,8 @@ export type Project = {
   status: ProjectStatus;
   kind: ProjectKind;
   /** Named in the resume's one side-projects line. Keep this to three. The
-   *  home page's list is lib/proud.ts, not this flag. */
+   *  home page's cards are picked in lib/side-projects.ts, not by this flag. */
   featured?: boolean;
-  /** The homepage row under "Work I'm proud of" (lib/proud.ts), in the same
-   *  shape as a case study's `home` in lib/work.ts: a headline that says why
-   *  it's worth showing, then one plain sentence that is honest about its
-   *  stage. Only projects listed in lib/proud.ts need one. Facts only. */
-  home?: {
-    kicker: string;
-    headline: string;
-    line: string;
-  };
   /** The first is the card's action. A url starting with "/" is a page here. */
   links?: { label: string; url: string }[];
 };
@@ -378,7 +369,7 @@ export const nowBuilding: NowItem[] = [
 
 // Ordered by impact at scale, biggest first; /projects renders this array
 // as-is and the resume names the three `featured` ones. The home page's
-// "Work I'm proud of" picks its own short list in lib/proud.ts.
+// cards pick their own order in lib/side-projects.ts.
 //   1. Driftwood: a tool for platform teams, where one install changes how a
 //      whole engineering org works, and it is live in beta.
 //   2. Traffic: roads everyone in a state drives, and the easiest one for a
@@ -416,12 +407,6 @@ export const projects: Project[] = [
     kind: "product",
     // First on the resume's side-projects line: the strongest idea, in beta.
     featured: true,
-    // Written for anyone who'd use it, not about Anthony's own repos (his ask).
-    home: {
-      kicker: "Developer tool",
-      headline: "Driftwood draws your architecture from what's really deployed",
-      line: "A tool I built for platform teams. It reads Terraform or CloudFormation and redraws the diagram before a change merges, after it deploys, and when the two drift apart.",
-    },
     links: [
       { label: "Open Driftwood", url: "https://driftwood.brignano.io" },
       // No "Source" link: the repo is private, so visitors would get a 404.
@@ -439,13 +424,7 @@ export const projects: Project[] = [
     tech: ["Python", "SUMO", "JavaScript", "Leaflet", "Cloudflare Workers"],
     status: "beta",
     kind: "product",
-    // On the home page's "Work I'm proud of" (lib/proud.ts). Always say the
-    // numbers are estimates.
-    home: {
-      kicker: "Public map",
-      headline: "Why highways back up, and what would fix them",
-      line: "A map I built from public road records, starting with Connecticut. It estimates where highways run out of room, what causes the worst backups on two of them, and which change would help most.",
-    },
+    // Always say the numbers are estimates.
     // No "Source" link: the repo is private.
     links: [{ label: "Open the map", url: "https://traffic.brignano.io" }],
   },
@@ -499,13 +478,7 @@ export const projects: Project[] = [
     tech: ["Python", "Tkinter", "PyInstaller", "JavaScript", "GitHub Actions"],
     status: "live",
     kind: "product",
-    // Ready for the home page's list (lib/proud.ts), which it left in
-    // ADR-0017. A set of casino tools, never only pot odds.
-    home: {
-      kicker: "Casino tools",
-      headline: "Breakeven: free casino tools anyone can use",
-      line: "Something I built and keep adding to: a blackjack card counter and trainer, and pot odds for Texas Hold'em. Free on the web and desktop.",
-    },
+    // A set of casino tools, never only pot odds.
     links: [
       { label: "See Breakeven", url: "https://breakeven.brignano.io" },
       { label: "Download", url: "https://github.com/brignano/breakeven/releases/latest" },
@@ -598,12 +571,6 @@ export const projects: Project[] = [
     tech: ["Proxmox", "Docker", "Tailscale", "Prometheus", "Grafana", "Home Assistant"],
     status: "live",
     kind: "practice",
-    // On the home page's "Work I'm proud of" (lib/proud.ts).
-    home: {
-      kicker: "Home server",
-      headline: "I run my own servers on a mini PC at home",
-      line: "Movies, photos, the smart home and tests for my other projects, on one box I set up myself and can rebuild from the repo.",
-    },
     links: [
       { label: "See how it grew", url: "/projects/homelab" },
       { label: "Source", url: "https://github.com/brignano/homelab" },

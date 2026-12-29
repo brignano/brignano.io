@@ -1,5 +1,3 @@
-"use client";
-
 import Image from "next/image";
 import Link from "next/link";
 import { DocumentTextIcon, EnvelopeIcon } from "@heroicons/react/24/outline";
@@ -11,8 +9,9 @@ import {
   SITE_ROLE,
   SITE_TAGLINE,
 } from "@/lib/constants";
-import { proudOf } from "@/lib/proud";
-import { event } from "@/lib/gtag";
+import { getNotes, NOTES_LABEL, NOTES_PATH } from "@/lib/notes";
+import { getProudOf } from "@/lib/proud";
+import CtaLink from "@/components/cta-link";
 import CaretText from "@/components/caret-text";
 import Mountain from "@/components/mountain";
 import ProjectDeck from "@/components/deck";
@@ -25,7 +24,9 @@ const HOME_BREADCRUMBS = [
   },
 ];
 
-export default function Home() {
+export default async function Home() {
+  const [stories, notes] = await Promise.all([getProudOf(), getNotes()]);
+
   return (
     <>
       <BreadcrumbSchema items={HOME_BREADCRUMBS} />
@@ -83,41 +84,31 @@ export default function Home() {
           </p>
 
           <div className="hero-actions flex flex-wrap gap-2 sm:gap-3 items-center">
-            <Link
+            <CtaLink
+              cta="resume"
+              location="hero"
               href="/resume"
               data-snow
               className="btn btn-lg btn-primary md:flex-shrink-0 max-sm:h-11 max-sm:min-h-11 max-sm:py-0 max-sm:px-3.5 max-sm:gap-1.5 max-sm:text-[0.9375rem]"
-              onClick={() => {
-                event("cta_clicked", {
-                  cta: "resume",
-                  location: "hero",
-                  transport_type: "beacon",
-                });
-              }}
             >
               Resume
               <DocumentTextIcon
                 className="w-4 h-4"
                 aria-hidden="true"
               />
-            </Link>
+            </CtaLink>
             {/* The second CTA used to be Coding Activity, the most
                 engineers-only page on the site. Email works for everyone. */}
-            <a
+            <CtaLink
+              cta="contact"
+              location="hero"
               href="mailto:hi@brignano.io"
               data-snow
               className="btn btn-lg btn-secondary md:flex-shrink-0 max-sm:h-11 max-sm:min-h-11 max-sm:py-0 max-sm:px-3.5 max-sm:gap-1.5 max-sm:text-[0.9375rem]"
-              onClick={() => {
-                event("cta_clicked", {
-                  cta: "contact",
-                  location: "hero",
-                  transport_type: "beacon",
-                });
-              }}
             >
               Get in touch
               <EnvelopeIcon className="w-4 h-4" aria-hidden="true" />
-            </a>
+            </CtaLink>
           </div>
 
           <ProjectDeck>
@@ -131,12 +122,12 @@ export default function Home() {
             has a page of its own: the full role on /resume, the stories on
             /notes, the commit feed and contribution graph on /coding, every
             project on /projects. Before adding a section here, check it says
-            something the others don't. ADR-0002, ADR-0011. */}
+            something the others don't. ADR-0002, ADR-0021. */}
 
         <div className="max-w-7xl mx-auto md:px-16 px-6">
-        {/* Work: one short list of what Anthony is proud of, day job and his
-            own projects mixed in one order (lib/proud.ts, ADR-0011). Area, a
-            headline that reads on its own, one plain line, and where it goes. */}
+        {/* Work: a few stories to read, day job and his own (lib/proud.ts,
+            ADR-0021). Every row opens on /notes. The cards above show the
+            projects, so no row here opens a product. */}
         <section
           id="work"
           data-snow
@@ -144,78 +135,42 @@ export default function Home() {
           data-aos="fade-up"
           data-aos-duration={800}
         >
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-6 md:mb-8">
-            <h2 className="font-sans text-2xl md:text-4xl">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 mb-5 md:mb-8">
+            <h2 className="font-sans text-[min(1.625rem,6.9vw)]! md:text-4xl! whitespace-nowrap">
               Work I&apos;m proud of
             </h2>
             <Link
-              href="/notes"
+              href={NOTES_PATH}
               className="text-sm text-interactive-ink hover:underline"
             >
-              All notes →
+              All {notes.length} {NOTES_LABEL.toLowerCase()} →
             </Link>
           </div>
           <ul data-snow className="border-t border-line-strong">
-            {proudOf.map((item) => {
-              const body = (
-                <>
+            {stories.map((story) => (
+              <li key={story.slug} className="border-b border-line">
+                <Link
+                  href={story.href}
+                  className="group grid gap-1 py-4 md:py-6 md:grid-cols-[12rem_minmax(0,1fr)_auto] md:gap-x-8 md:items-baseline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-interactive-ink rounded-sm"
+                >
                   <span className="font-mono text-xs text-slate">
-                    {item.kicker}
+                    {story.kicker}
                   </span>
                   <span>
                     <span className="block text-lg md:text-2xl font-semibold tracking-tight leading-snug text-ink text-balance group-hover:underline underline-offset-4 decoration-1">
-                      {item.headline}
+                      {story.headline}
                     </span>
                     <span className="block mt-1 text-sm text-ink-soft leading-relaxed">
-                      {item.line}
+                      {story.line}
                     </span>
                   </span>
                   <span className="text-sm text-interactive-ink md:text-right whitespace-nowrap">
-                    {item.label}
+                    {story.minutes} min read →
                   </span>
-                </>
-              );
-              const cls =
-                "group grid gap-1 py-4 md:py-6 md:grid-cols-[12rem_minmax(0,1fr)_auto] md:gap-x-8 md:items-baseline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-interactive-ink rounded-sm";
-              return (
-                <li key={item.slug} className="border-b border-line">
-                  {item.external ? (
-                    <a
-                      href={item.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={cls}
-                      onClick={() => {
-                        event("project_link_clicked", {
-                          project: item.slug,
-                          link: item.label,
-                          location: "home",
-                          transport_type: "beacon",
-                        });
-                      }}
-                    >
-                      {body}
-                    </a>
-                  ) : (
-                    <Link href={item.href} className={cls}>
-                      {body}
-                    </Link>
-                  )}
-                </li>
-              );
-            })}
+                </Link>
+              </li>
+            ))}
           </ul>
-          <p className="mt-6 text-ink-soft">
-            More stories in{" "}
-            <Link href="/notes" className="underline text-interactive-ink">
-              Notes
-            </Link>
-            , and everything I build in{" "}
-            <Link href="/projects" className="underline text-interactive-ink">
-              Projects
-            </Link>
-            .
-          </p>
         </section>
         </div>
 
@@ -251,21 +206,16 @@ export default function Home() {
               camera in hand. Want to talk platforms or AI, or got beta for a
               problem I keep falling off? I&apos;d love to hear from you.
             </p>
-            <a
+            <CtaLink
+              cta="contact_bottom"
+              location="bottom"
               href="mailto:hi@brignano.io"
               data-snow
               className="btn btn-lg btn-primary"
-              onClick={() => {
-                event("cta_clicked", {
-                  cta: "contact_bottom",
-                  location: "bottom",
-                  transport_type: "beacon",
-                });
-              }}
             >
               <EnvelopeIcon className="w-5 h-5" aria-hidden="true" />
               Get in touch
-            </a>
+            </CtaLink>
             <p className="mt-4 text-sm text-slate">hi@brignano.io</p>
           </div>
         </section>

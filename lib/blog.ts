@@ -67,7 +67,8 @@ function parseFrontmatter(file: string, raw: unknown): PostFrontmatter {
   };
 }
 
-function readingTime(body: string): number {
+/** Whole minutes to read some text, at least one. */
+export function readingTime(body: string): number {
   const words = body.trim().split(/\s+/).length;
   return Math.max(1, Math.round(words / WORDS_PER_MINUTE));
 }
