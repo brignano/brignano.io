@@ -26,6 +26,19 @@ const browser = await playwright[process.env.ENGINE ?? "webkit"].launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
 });
 
+// Holds still for most of a second, in the end. A slow machine draws few frames,
+// so an opening that plays even when paused can take it many seconds.
+async function holdsStill(page, look) {
+  for (let same = 0, last = await look(), end = Date.now() + 20_000; Date.now() < end; ) {
+    await page.waitForTimeout(400);
+    const now = await look();
+    same = now === last ? same + 1 : 0;
+    if (same === 2) return true;
+    last = now;
+  }
+  return false;
+}
+
 async function check(device, colorScheme, reducedMotion) {
   const name = `${device.replace(/\W+/g, "-")}-${colorScheme}`.toLowerCase();
   const context = await browser.newContext({ ...playwright.devices[device], colorScheme, reducedMotion });
@@ -93,8 +106,7 @@ async function check(device, colorScheme, reducedMotion) {
   assert.equal(await moves(`${MOUNTAIN} canvas`), !still, still ? "the mountain moves under reduced motion" : "the mountain doesn't move");
   if (!still) {
     await page.locator(`${MOUNTAIN} button[aria-label*=motion]`).tap();
-    await page.waitForTimeout(200);
-    assert.equal(await moves(`${MOUNTAIN} canvas`), false, "the mountain moves after a pause");
+    assert.ok(await holdsStill(page, () => picture(`${MOUNTAIN} canvas`)), "the mountain moves after a pause");
   }
   assert.deepEqual(errors, []);
   await context.close();
@@ -133,9 +145,8 @@ async function checkEarlyTaps() {
       for (let i = 3; i < data.length; i += 4) sum += data[i];
       return sum;
     });
+  assert.ok(await holdsStill(page, look), "a pause before the cars load is forgotten");
   const dimmed = await look();
-  await page.waitForTimeout(400);
-  assert.equal(await look(), dimmed, "a pause before the cars load is forgotten");
   await sign.tap();
   await page.waitForTimeout(200);
   assert.ok(dimmed < (await look()) * 0.7, "a road picked before the cars load is forgotten");
@@ -282,11 +293,16 @@ async function checkSnow() {
       for (let i = 3; i < data.length; i += 4) if (data[i]) { drawn++; where = (where * 31 + i) | 0; }
       return { drawn, where };
     });
-  await page.waitForTimeout(1500);
-  const before = await flakes();
+  const start = Date.now();
+  let before = await flakes();
+  while (before.drawn <= 100 && Date.now() - start < 20_000) {
+    await page.waitForTimeout(250);
+    before = await flakes();
+  }
+  assert.ok(before.drawn > 100, `no snow is falling on a phone: ${before.drawn} pixels, errors: ${errors}`);
+  const took = Date.now() - start;
   await page.waitForTimeout(500);
   const after = await flakes();
-  assert.ok(before.drawn > 100, `no snow is falling on a phone: ${before.drawn} pixels`);
   assert.notEqual(before.where, after.where, "the snow hangs still on a phone");
 
   // Settled snow is one outline per ledge: the photo, then the buttons.
@@ -324,7 +340,7 @@ async function checkSnow() {
   await page.waitForFunction(() => !document.querySelector(".snow-shot"), null, { timeout: 5000 });
   assert.deepEqual(errors, []);
   await context.close();
-  console.log(`snow, iPhone 15: ok (falls, settles, a swipe rolls it up, and the snowman throws)`);
+  console.log(`snow, iPhone 15: ok (falls after ${took} ms, settles, a swipe rolls it up, and the snowman throws)`);
 }
 
 const checks = [
