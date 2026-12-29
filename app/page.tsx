@@ -248,8 +248,8 @@ export default function Home() {
             <p className="text-ink-soft mb-8 max-w-xl text-lg leading-relaxed">
               When I&apos;m not working I&apos;m usually outside: climbing,
               snowboarding through the trees, or hiking somewhere with a view,
-              camera in hand. Want to talk platforms or AI, or swap
-              snowboarding stories? I&apos;d love to hear from you.
+              camera in hand. Want to talk platforms or AI, or got beta for a
+              problem I keep falling off? I&apos;d love to hear from you.
             </p>
             <a
               href="mailto:hi@brignano.io"
