@@ -230,13 +230,22 @@ async function checkMountainTaps() {
     await settled("after_");
     return page.locator(`${MOUNTAIN} canvas`).evaluate((canvas) => {
       const edge = canvas.parentElement.querySelector("button[aria-label*=slip]").offsetWidth * (canvas.width / canvas.clientWidth);
-      const out = { wiped: 0, laid: 0, rope: 0 };
+      const out = { wiped: 0, laid: 0, fell: 0 };
+      // Where the climber was and is now: the middle of what went and what came.
+      const went = { n: 0, y: 0 };
+      const came = { n: 0, y: 0 };
       window.after_.forEach((a, k) => {
         const b = window.before_[k];
-        if (k % canvas.width < edge) out.rope += Math.abs(a - b);
-        else if (b > a) out.wiped++;
+        if (k % canvas.width < edge) {
+          if (a === b) return;
+          const side = b > a ? went : came;
+          side.n++;
+          side.y += Math.floor(k / canvas.width);
+        } else if (b > a) out.wiped++;
         else if (a > b) out.laid++;
       });
+      const scale = canvas.height / canvas.clientHeight;
+      out.fell = Math.round((came.y / came.n - went.y / went.n) / scale) || 0;
       return out;
     });
   };
@@ -248,7 +257,8 @@ async function checkMountainTaps() {
   assert.ok(riding.laid, `the snowboarder didn't move, so this checks nothing: ${seen}`);
   assert.ok(jump.wiped < riding.laid / 2 && slip.wiped < riding.laid * 3, `a tap restarted the run: ${seen}`);
   assert.ok(jump.laid < riding.laid * 0.6, `tapping the snowboarder doesn't make them jump: ${seen}`);
-  assert.ok(slip.rope > riding.rope * 1.4, `tapping the climber doesn't make them slip: ${seen}`);
+  // Left alone they climb about 10px in this time; a slip drops them about 35px.
+  assert.ok(riding.fell < 0 && slip.fell > 15, `tapping the climber doesn't make them slip: ${seen}`);
   await context.close();
   console.log("ok taps on the mountain");
 }
