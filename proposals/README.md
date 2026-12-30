@@ -15,7 +15,7 @@ The fleet standard for proposals and decisions is in brignano/ai-tools
 | [Signature homepage experience ("The Trail")](signature-experience.md) | parked | prototyped twice and removed |
 | [Resume on phones: one page with a section bar](resume-phone-nav.md) | building | #421 |
 | [Look inside the homelab in 3D](homelab-3d.md) | shipped, replaced by the timeline | #462 |
-| [How my homelab grew: a timeline](homelab-timeline.md) | building | #481 |
+| [How my homelab grew: a timeline](homelab-timeline.md) | shipped, opening changed by ADR-0023 | #481 |
 | [/coding rework: columns that end together](coding-rework.md) | building | #418 |
 | [Home page: something to touch first, a mountain last](home-opening.md) | shipped | #506 |
 | [Home page: a card for every project](home-projects.md) | building | #512 |

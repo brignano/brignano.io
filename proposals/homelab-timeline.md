@@ -1,6 +1,6 @@
 # How my homelab grew: a timeline
 
-Status: building
+Status: shipped; how it opens and what a tap does changed in [ADR-0023](../decisions/0023-homelab-opens-on-today.md)
 Issue: #481 · Wireframe: [homelab-timeline.html](wireframes/homelab-timeline.html) · Decision: [ADR-0015](../decisions/0015-homelab-page-is-a-timeline.md)
 
 ## What visitors get

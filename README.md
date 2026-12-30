@@ -324,7 +324,7 @@ Optional:
 - `/` - Home page
 - `/notes` - Case studies (`lib/work.ts`) and posts (`content/blog/posts/`) in one list with an All / Case studies / Posts filter (`?show=`); each at `/notes/<slug>`. `/work` and `/blog` redirect here
 - `/projects` - Side projects (`lib/constants.ts`)
-- `/projects/homelab` - How the homelab grew, as a timeline with a 3D model: the chapters are in `lib/homelab-chapters.ts` (add one entry to add a chapter), the three.js scene in `lib/homelab-scene.ts` (loaded only here). After changing the scene or adding a room, run `node scripts/homelab-stills.mjs`. See ADR-0012 and ADR-0015 for what stays off it
+- `/projects/homelab` - How the homelab grew, as a timeline with a 3D model: the chapters are in `lib/homelab-chapters.ts` (add one entry to add a chapter), the three.js scene in `lib/homelab-scene.ts` (loaded only here). It opens on the box today, and rooms can be opened (ADR-0023). After changing the scene or what is in the box, run `node scripts/homelab-stills.mjs`. See ADR-0012 and ADR-0015 for what stays off it
 - `/coding` - Coding Activity (WakaTime tiles + GitHub contribution calendar)
 - `/resume` - Resume page
 - `/sitemap.xml` - Generated sitemap

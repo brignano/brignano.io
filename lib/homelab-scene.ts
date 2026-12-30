@@ -7,7 +7,12 @@
 // It draws a frame only while something is moving, so an idle page costs
 // nothing. Units: the box is 6 wide; y is up; the front faces +z.
 import * as T from "three";
-import { ROOM_IDS, ROOMS, type RoomId } from "@/lib/homelab-chapters";
+import {
+  NAMED,
+  ROOM_IDS,
+  type Named,
+  type RoomId,
+} from "@/lib/homelab-chapters";
 
 /** A design token, or a pair of [light theme, dark theme] tokens. */
 type Token = string | [string, string];
@@ -19,12 +24,12 @@ type Drawn = {
 
 /** Everything the model can show. Each value eases to what it is given. */
 export interface World {
-  /** Where the camera looks. */
-  shot: "start" | "phone" | RoomId;
+  /** Where the camera looks: the whole box, a part of it, or inside a room. */
+  shot: "whole" | "today" | "phone" | "dark" | "left" | "right" | RoomId;
   /** Rooms in the box, and rooms with power. */
   rooms: RoomId[];
   lit: RoomId[];
-  labels: (RoomId | "drive")[];
+  labels: Named[];
   plugged: boolean;
   /** The box and the drive have power. */
   box: boolean;
@@ -37,28 +42,28 @@ export interface World {
 
 export interface HomelabScene {
   show(world: World): void;
+  /** Opens the room at a point on the screen, as a tap there does. */
+  tap(x: number, y: number): void;
   dispose(): void;
 }
 
 export function createHomelabScene(
   stage: HTMLElement,
-  { onPick }: { onPick: (room: RoomId) => void }
+  {
+    first,
+    names,
+    onPick,
+  }: {
+    /** What it shows from its first frame. */
+    first: World;
+    /** The names over the model; this file only places them. */
+    names: Record<Named, HTMLElement>;
+    onPick: (room: RoomId) => void;
+  }
 ): HomelabScene {
   const listeners = new AbortController(),
     { signal } = listeners;
-  let world: World = {
-    shot: "start",
-    rooms: [],
-    lit: [],
-    labels: [],
-    plugged: true,
-    box: true,
-    driveOn: true,
-    night: false,
-    drive: false,
-    phone: "away",
-    parcel: false,
-  };
+  let world = first;
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
   renderer.shadowMap.enabled = true;
@@ -894,22 +899,19 @@ export function createHomelabScene(
   const clamp = (v: number, a: number, b: number) =>
       Math.min(b, Math.max(a, v)),
     ease = (v: number) => v * v * (3 - 2 * v);
-  // Where the camera looks, how much it fits, and from where. A room's own shot
-  // leans toward it.
+  // Where the camera looks, how much it fits, and from where.
+  const SHOTS: Partial<Record<World["shot"], number[]>> = {
+    whole: [0.35, 0.1, 0.75, 4.6, 0.46, 0.8],
+    today: [0.5, 0.1, 0.7, 4.3, 0.46, 0.8],
+    dark: [0.45, 0.1, 1.9, 5, 0.42, 0.85],
+    phone: [0.75, 0.1, 4.6, 2.9, 0.42, 0.95],
+    left: [-1.6, 0.3, 0.1, 2.9, 0.42, 0.82],
+    right: [1.2, 0.3, 0.1, 3, 0.42, 0.82],
+  };
+  for (const r of ROOM_IDS)
+    SHOTS[r] = [at[r][0], 0.45, at[r][1] + 0.05, 1.75, 0.36, 0.88];
   function aim(shot: World["shot"]) {
-    const [x, y, z, r, yaw, pitch] =
-      shot === "start"
-        ? [-0.15, 0.2, 0.55, 5.2, 0.5, 0.78]
-        : shot === "phone"
-          ? [-0.05, 0.1, 1.9, 5, 0.42, 0.8]
-          : [
-              -0.1 + at[shot][0] * 0.08,
-              0.2,
-              0.5 + at[shot][1] * 0.15,
-              5,
-              0.42,
-              0.86,
-            ];
+    const [x, y, z, r, yaw, pitch] = SHOTS[shot]!;
     Object.assign(to, { x, y, z, r, yaw, pitch });
   }
   function show(next: World) {
@@ -927,15 +929,6 @@ export function createHomelabScene(
       parcel: +next.parcel,
     });
     wake();
-  }
-  const TAGS = [...ROOM_IDS, "drive"] as const;
-  const tags = {} as Record<(typeof TAGS)[number], HTMLSpanElement>;
-  for (const r of TAGS) {
-    const e = document.createElement("span");
-    e.textContent = r === "drive" ? "The drive" : ROOMS[r].name;
-    e.setAttribute("aria-hidden", "true");
-    stage.append(e);
-    tags[r] = e;
   }
   const v3 = new T.Vector3();
   function draw() {
@@ -1002,14 +995,26 @@ export function createHomelabScene(
     );
     cam.lookAt(S.x, S.y, S.z);
     cam.updateMatrixWorld();
-    for (const r of TAGS) {
+    for (const r of NAMED) {
       if (r === "drive") v3.set(4.35, 1.1, 0.9);
-      // The back corner's two names would touch, so one sits higher.
-      else v3.set(at[r][0], r === "desktop" ? 2.3 : 1.75, at[r][1] - 0.3);
+      // Names stand behind the back rooms and in front of the front ones, off
+      // the things inside. Movies moves over and the desktop up, or the back
+      // three would touch.
+      else {
+        const [x, z] = at[r],
+          front = z > 0;
+        v3.set(
+          x - (r === "movies" ? 1.15 : 0),
+          front ? 0.1 : r === "desktop" ? 2.15 : 1.7,
+          z + (front ? 1.75 : -0.6)
+        );
+      }
       v3.project(cam);
-      const e = tags[r];
-      e.style.transform = `translate(${(((v3.x + 1) / 2) * w).toFixed(1)}px, ${(((1 - v3.y) / 2) * hh).toFixed(1)}px) translate(-50%, -50%)`;
-      e.toggleAttribute("data-on", world.labels.includes(r));
+      const left = clamp(((v3.x + 1) / 2) * w, 54, w - 54),
+        top = clamp(((1 - v3.y) / 2) * hh, 18, hh - 18);
+      names[r].style.transform =
+        `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px) translate(-50%, -50%)`;
+      names[r].toggleAttribute("data-on", world.labels.includes(r));
     }
     renderer.render(scene, cam);
   }
@@ -1092,46 +1097,49 @@ export function createHomelabScene(
   );
   const ray = new T.Raycaster(),
     plane = new T.Plane(new T.Vector3(0, 1, 0), -0.7);
+  function tap(cx: number, cy: number) {
+    const b = canvas.getBoundingClientRect();
+    ray.setFromCamera(
+      new T.Vector2(
+        ((cx - b.left) / b.width) * 2 - 1,
+        1 - ((cy - b.top) / b.height) * 2
+      ),
+      cam
+    );
+    const hit = ray.intersectObjects(
+      world.rooms.map((r) => G[r]),
+      true
+    )[0];
+    let r: RoomId | undefined;
+    if (hit) {
+      let o: T.Object3D | null = hit.object;
+      while (o && !r) {
+        r = world.rooms.find((n) => G[n] === o);
+        o = o.parent;
+      }
+    } else if (
+      world.rooms.length &&
+      ray.ray.intersectPlane(plane, v3) &&
+      Math.abs(v3.x) < 3.4 &&
+      Math.abs(v3.z) < 3.4
+    )
+      r = world.rooms.reduce((a, n) =>
+        Math.hypot(v3.x - at[n][0], v3.z - at[n][1]) <
+        Math.hypot(v3.x - at[a][0], v3.z - at[a][1])
+          ? n
+          : a
+      );
+    if (r) onPick(r);
+  }
   canvas.addEventListener(
     "pointerup",
     (e) => {
       if (!down || !e.isPrimary) return;
-      const tap = !down.moved;
+      const turned = down.moved;
       down = null;
       dragging = false;
-      if (!tap) return;
-      const b = canvas.getBoundingClientRect();
-      ray.setFromCamera(
-        new T.Vector2(
-          ((e.clientX - b.left) / b.width) * 2 - 1,
-          1 - ((e.clientY - b.top) / b.height) * 2
-        ),
-        cam
-      );
-      const hit = ray.intersectObjects(
-        world.rooms.map((r) => G[r]),
-        true
-      )[0];
-      let r: RoomId | undefined;
-      if (hit) {
-        let o: T.Object3D | null = hit.object;
-        while (o && !r) {
-          r = world.rooms.find((n) => G[n] === o);
-          o = o.parent;
-        }
-      } else if (
-        world.rooms.length &&
-        ray.ray.intersectPlane(plane, v3) &&
-        Math.abs(v3.x) < 3.4 &&
-        Math.abs(v3.z) < 3.4
-      )
-        r = world.rooms.reduce((a, n) =>
-          Math.hypot(v3.x - at[n][0], v3.z - at[n][1]) <
-          Math.hypot(v3.x - at[a][0], v3.z - at[a][1])
-            ? n
-            : a
-        );
-      if (r) onPick(r);
+      if (turned) return;
+      tap(e.clientX, e.clientY);
     },
     { signal }
   );
@@ -1171,11 +1179,17 @@ export function createHomelabScene(
   });
   size();
   theme();
-  aim("start");
+  aim(first.shot);
+  show(first);
   Object.assign(S, to);
+  for (const r of ROOM_IDS) {
+    here[r] = +first.rooms.includes(r);
+    lit[r] = +first.lit.includes(r);
+  }
   draw(); // now, so the still it replaces never gives way to a blank stage
   return {
     show,
+    tap,
     dispose() {
       gone = true;
       cancelAnimationFrame(raf);
@@ -1187,7 +1201,6 @@ export function createHomelabScene(
       renderer.forceContextLoss();
       canvas.remove();
       probe.remove();
-      for (const r of TAGS) tags[r].remove();
     },
   };
 }

@@ -3,7 +3,8 @@
 // taps both people on it. Checks that the pictures draw, move, and stop when
 // asked, even before they load, and that a tap never restarts the snowboarder's
 // run (ADR-0019, ADR-0020). Also that winter's snow falls, settles and
-// moves under a finger, and the snowman throws (ADR-0016, ADR-0022). Run against a production server:
+// moves under a finger, and the snowman throws (ADR-0016, ADR-0022). And that
+// the homelab opens a room from a tap, even before its model loads (ADR-0023). Run against a production server:
 //
 //   npm run build && npm start &
 //   node scripts/safari-check.mjs          # BASE_URL=http://localhost:3000
@@ -378,7 +379,54 @@ async function checkSnow() {
   console.log(`snow, iPhone 15: ok (drawn after ${took} ms, moving after ${moved} ms, ${snowing} frames in 2 s and ${bare} without it, settles, a swipe rolls it up, and the snowman throws)`);
 }
 
+// The homelab page: a tap on the picture before the model is here still opens
+// that room, a name opens its room, and the story plays to the end and back.
+async function checkHomelab() {
+  const context = await browser.newContext({ ...playwright.devices["iPhone 15"] });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto(`${BASE_URL}/projects/homelab`, { waitUntil: "load" });
+  await page.waitForTimeout(1500);
+  const press = (name) => page.getByRole("button", { name, exact: true }).tap();
+  const reads = (title) => page.locator("main h2", { hasText: title }).waitFor({ timeout: 30_000 });
+  const stage = await page.locator("[data-stage]").boundingBox();
+  const side = Math.min(stage.width, stage.height);
+  await page.touchscreen.tap(stage.x + stage.width / 2 - side * 0.12, stage.y + stage.height / 2 + side * 0.06);
+  await reads("Photos");
+  await page.locator("[data-stage] canvas").waitFor();
+  await press("Whole box");
+  await page.waitForTimeout(3000);
+  await page.screenshot({ path: `${OUT_DIR}/safari-iphone-15-homelab.png` });
+  // Nothing lies over a name.
+  const covered = await page.$$eval("[data-stage] button[data-on]", (names) =>
+    names.filter((n) => {
+      const b = n.getBoundingClientRect();
+      const top = document.elementFromPoint(b.left + 4, b.top + b.height / 2);
+      return !top?.closest("[data-name]");
+    }).map((n) => n.textContent)
+  );
+  assert.deepEqual(covered, [], "a room's name is covered");
+  await press("Movies");
+  await reads("Movies");
+  await page.waitForTimeout(3000);
+  await page.screenshot({ path: `${OUT_DIR}/safari-iphone-15-homelab-room.png` });
+  await press("Whole box");
+  await press("Watch it grow");
+  await reads("It starts as an empty box");
+  for (let i = 0; i < 5; i++) await press("Next");
+  await press("Power on");
+  for (let i = 0; i < 2; i++) await press("Next");
+  await press("Today");
+  await reads("six jobs");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "the page scrolls sideways");
+  assert.deepEqual(errors, []);
+  await context.close();
+  console.log("homelab, iPhone 15: ok (an early tap opens a room, names open theirs, the story plays through)");
+}
+
 const checks = [
+  checkHomelab,
   checkSnow,
   checkMountainTaps,
   checkSteady,
