@@ -379,6 +379,40 @@ async function checkSnow() {
   console.log(`snow, iPhone 15: ok (drawn after ${took} ms, moving after ${moved} ms, ${snowing} frames in 2 s and ${bare} without it, settles, a swipe rolls it up, and the snowman throws)`);
 }
 
+// The homelab on a slow phone: a tap on the picture opens that room when the
+// model arrives, wherever the page has scrolled to, unless the visitor has moved on.
+async function checkHomelabEarlyTaps() {
+  for (const then of ["scroll", "Watch it grow", "Workshop"]) {
+    const context = await browser.newContext({ ...playwright.devices["iPhone 15"] });
+    const page = await context.newPage();
+    // Everything the page asks for after it has loaded is the model.
+    let loaded = false;
+    let arrive;
+    const held = new Promise((done) => (arrive = done));
+    await page.route("**/_next/static/chunks/*.js", async (route) => {
+      if (loaded) await held;
+      await route.continue();
+    });
+    await page.goto(`${BASE_URL}/projects/homelab`, { waitUntil: "load" });
+    await page.waitForTimeout(1500);
+    loaded = true;
+    const stage = await page.locator("[data-stage]").boundingBox();
+    const side = Math.min(stage.width, stage.height);
+    await page.touchscreen.tap(stage.x + stage.width / 2 - side * 0.12, stage.y + stage.height / 2 + side * 0.06);
+    if (then === "scroll") await page.evaluate(() => scrollBy(0, 60));
+    else await page.getByRole("button", { name: then, exact: true }).tap();
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator("[data-stage] canvas").count(), 0, "the model wasn't held back");
+    arrive();
+    await page.locator("[data-stage] canvas").waitFor();
+    await page.waitForTimeout(1500);
+    const title = { scroll: "Photos", "Watch it grow": "It starts as an empty box", Workshop: "Workshop" }[then];
+    assert.equal(await page.locator("main h2").first().textContent(), title, `after an early tap, then ${then}`);
+    await context.close();
+  }
+  console.log("homelab, early taps: ok (kept through a scroll, dropped when the visitor moves on)");
+}
+
 // The homelab page: a tap on the picture before the model is here still opens
 // that room, a name opens its room, and the story plays to the end and back.
 async function checkHomelab() {
@@ -426,6 +460,7 @@ async function checkHomelab() {
 }
 
 const checks = [
+  checkHomelabEarlyTaps,
   checkHomelab,
   checkSnow,
   checkMountainTaps,

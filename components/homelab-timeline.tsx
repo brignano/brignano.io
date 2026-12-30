@@ -72,7 +72,8 @@ export default function HomelabTimeline() {
   const nextRef = useRef<HTMLButtonElement>(null);
   const nameRefs = useRef({} as Record<Named, HTMLElement>);
   const sceneRef = useRef<HomelabScene | null>(null);
-  /** A tap on the still, for the model to answer once it is here. */
+  /** A tap on the still, from the stage's corner, for the model to answer once
+   *  it is here. Moving on drops it. */
   const tapRef = useRef<{ x: number; y: number } | null>(null);
   const darkRef = useRef(false);
   const [model, setModel] = useState<"waiting" | "ready" | "failed">("waiting");
@@ -88,7 +89,8 @@ export default function HomelabTimeline() {
   const words = (restored && chapter.outage?.after) || chapter;
   const inside = contents(at).rooms;
 
-  const go = (to: number, more: Partial<Place> = {}) =>
+  const go = (to: number, more: Partial<Place> = {}) => {
+    tapRef.current = null;
     setPlace((was) => ({
       at: to,
       from: was.at,
@@ -96,10 +98,13 @@ export default function HomelabTimeline() {
       passing: false,
       ...more,
     }));
-  const enter = (r?: RoomId) =>
+  };
+  const enter = (r?: RoomId) => {
+    tapRef.current = null;
     setPlace((was) =>
       r && !contents(was.at).rooms.includes(r) ? was : { ...was, room: r }
     );
+  };
 
   function next() {
     if (room) enter(inside[(inside.indexOf(room) + 1) % inside.length]);
@@ -146,7 +151,10 @@ export default function HomelabTimeline() {
           });
           sceneRef.current = scene;
           setModel("ready");
-          if (tapRef.current) scene.tap(tapRef.current.x, tapRef.current.y);
+          if (tapRef.current) {
+            const { left, top } = stageRef.current.getBoundingClientRect();
+            scene.tap(left + tapRef.current.x, top + tapRef.current.y);
+          }
         })
         .catch(() => {
           if (!left) setModel("failed");
@@ -285,8 +293,10 @@ export default function HomelabTimeline() {
         data-stage
         data-failed={model === "failed" || undefined}
         onClick={(e) => {
-          if (model === "waiting" && !(e.target instanceof HTMLButtonElement))
-            tapRef.current = { x: e.clientX, y: e.clientY };
+          if (model !== "waiting" || e.target instanceof HTMLButtonElement)
+            return;
+          const { left, top } = e.currentTarget.getBoundingClientRect();
+          tapRef.current = { x: e.clientX - left, y: e.clientY - top };
         }}
       >
         {model === "waiting" && <div className={styles.still} />}
