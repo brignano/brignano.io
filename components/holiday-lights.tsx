@@ -1,8 +1,8 @@
 "use client";
 
-import { winterLights } from "@/lib/holiday-scenes";
+import { christmasLights } from "@/lib/holiday-scenes";
 
-const MARKUP = winterLights();
+const MARKUP = christmasLights();
 
 /**
  * A string of lights hanging from the header's edge (ADR-0016), in the space

@@ -1,6 +1,6 @@
 # ADR-0018: Each holiday comes from its own customs, one at a time
 
-**Status:** accepted · 2026-12-24 · #499 · amends ADR-0007 (Kwanzaa and New Year's have no band)
+**Status:** partly replaced by ADR-0022 (only New Year's stays) · 2026-12-24 · #499 · amends ADR-0007 (Kwanzaa and New Year's have no band)
 
 ## Context
 

@@ -1,26 +1,28 @@
-import { holidayRanges } from "@/lib/holidays";
+import { HOLIDAYS, SNOW_MONTHS } from "@/lib/holidays";
 import { SCENE_IDS } from "@/lib/holiday-scenes";
 
+/** What the visitor turned off: holiday ids, and "winter" for the snow. */
 export const HOLIDAY_OFF_KEY = "holiday-themes-off";
 
 /**
- * The pre-paint script for app/layout.tsx. Before the first frame it works
- * out today's holiday in the visitor's own calendar, skips one they closed,
- * and marks <html> with `data-holiday="<id>"` (plus `data-holiday-art` when
- * it has a drawn scene). CSS uses that to colour the logo cursor and to hold
- * the band's space on the home page, so the scene appearing after hydration
- * never moves the page (ADR-0007). It also leaves the answer in
- * `window.__holiday` (and `window.__holidayToday`, closed or not) for lib/use-holiday.ts, so the two can't disagree.
+ * The pre-paint script for app/layout.tsx. Before the first frame it works out,
+ * in the visitor's own calendar, whether it snows today and which holiday it
+ * is, skips what they turned off, and marks <html>:
+ *   data-winter          it is snowing
+ *   data-snow-day        it could be ("christmas" in Christmas week), so the
+ *                        header holds the off switch's place even while it's off
+ *   data-holiday="<id>"  today's holiday, plus data-holiday-art if it has a scene
+ * CSS uses these to hold every space from the start, so nothing jumps when the
+ * page wakes up. The same answers go in `window.__season` for lib/use-holiday.ts,
+ * so the two can't disagree. Christmas goes on and off with the snow.
  *
- * The windows are worked out at build time for a few years around the build
- * (the hand-listed Hindu dates and the browser calendars both live in
- * lib/holidays.ts); the alternation rule copies `activeHoliday`.
- * `?holiday=<id>` previews one; anything else (like `?holiday=off`) shows none.
+ * `?holiday=<id>` previews a holiday, `?holiday=winter` plain snow, and anything
+ * else (like `?holiday=off`) shows none.
  */
-export function holidayScript(buildYear = new Date().getFullYear()): string {
-  const ranges = JSON.stringify(
-    holidayRanges([buildYear - 1, buildYear, buildYear + 1, buildYear + 2]),
-  );
+export function holidayScript(): string {
+  const num = ([m, d]: readonly [number, number]) => m * 100 + d;
+  const days = JSON.stringify(HOLIDAYS.map((h) => [h.id, num(h.from), num(h.to)]));
   const art = JSON.stringify(SCENE_IDS);
-  return `(function(){try{var R=${ranges},A=${art},r=document.documentElement,q=new URLSearchParams(location.search).get("holiday"),n=new Date(),y=n.getFullYear(),k=y*10000+(n.getMonth()+1)*100+n.getDate(),id=null;if(q!==null){id=null;for(var j=0;j<R.length;j++)if(R[j][0]===q)id=q;window.__holidayToday=id}else{var o=[];for(var i=0;i<R.length;i++){if(k>=R[i][1]&&k<=R[i][2]&&o.indexOf(R[i][0])<0)o.push(R[i][0])}if(o.length){var t=new Date(y,n.getMonth(),n.getDate()),doy=Math.floor((t-new Date(y,0,0))/864e5);id=o[doy%o.length]}window.__holidayToday=id;var off=[];try{off=JSON.parse(localStorage.getItem(${JSON.stringify(HOLIDAY_OFF_KEY)})||"[]")}catch(e){}if(id&&off.indexOf(id)>=0)id=null}window.__holiday=id;if(id){r.setAttribute("data-holiday",id);if(A.indexOf(id)>=0)r.setAttribute("data-holiday-art","")}}catch(e){}})();`;
+  const snows = JSON.stringify(SNOW_MONTHS);
+  return `(function(){try{var H=${days},r=document.documentElement,q=new URLSearchParams(location.search).get("holiday"),n=new Date(),m=n.getMonth()+1,k=m*100+n.getDate(),id=null,off=[];H.forEach(function(h){var a=h[1],b=h[2];if(q!==null?q===h[0]:a<=b?k>=a&&k<=b:k>=a||k<=b){id=h[0];if(q!==null)m=Math.floor(a/100)}});var w=q==="winter"||((q===null||id)&&${snows}.indexOf(m)>=0);if(q===null)try{off=JSON.parse(localStorage.getItem(${JSON.stringify(HOLIDAY_OFF_KEY)})||"[]")}catch(e){}var s=window.__season={snows:w,snow:w&&off.indexOf("winter")<0,today:id,holiday:id&&off.indexOf(id)<0?id:null};if(id==="christmas"&&!s.snow)s.holiday=null;if(w)r.setAttribute("data-snow-day",id==="christmas"?id:"");if(s.snow)r.setAttribute("data-winter","");if(s.holiday){r.setAttribute("data-holiday",s.holiday);if(${art}.indexOf(s.holiday)>=0)r.setAttribute("data-holiday-art","")}}catch(e){}})();`;
 }

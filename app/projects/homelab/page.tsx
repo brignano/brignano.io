@@ -38,7 +38,7 @@ export default function Homelab() {
       {/* Pulled up into the header's bottom margin: the model brings its own
           space, and the slider and buttons under it belong on the first screen.
           Less so in Christmas week, when lights hang there (ADR-0016). */}
-      <main className="max-w-6xl mx-auto md:px-16 px-6 pb-12 -mt-10 lg:-mt-16 [html[data-holiday=winter]_&]:-mt-8">
+      <main className="max-w-6xl mx-auto md:px-16 px-6 pb-12 -mt-10 lg:-mt-16 [html[data-holiday=christmas]_&]:-mt-8">
         <HomelabTimeline />
         <p className="flex flex-wrap gap-x-6 gap-y-1 border-t border-line mt-10 pt-6">
           <Link href={noteHref("what-my-homelab-taught-me")} className={LINK}>

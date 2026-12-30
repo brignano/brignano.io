@@ -1,4 +1,4 @@
-// Snow that reacts to you (ADR-0016). Flakes fall behind the page and settle on
+// Snow that reacts to you (ADR-0016), all winter, and a snowman (ADR-0022). Flakes fall behind the page and settle on
 // the elements marked `data-snow`. Pass the pointer along settled snow (or
 // swipe along it on a phone) and it rolls up into a ball in front of you, off
 // the edge, and on to the next thing. A ball that rolls into another hops on
@@ -63,7 +63,12 @@ const MAX_BALLS = 8;
 const PACK = 1.8; // how much ball a given amount of snow makes
 const GRAVITY = 1700;
 const GATHER = 24; // seconds for a ledge to collect its first snow
-const HINTED_KEY = "snow-hinted";
+const EASES_AFTER = 45; // seconds of full snowfall
+const SHOW_AFTER = 3.5; // seconds before the snowman throws one by himself
+const THREW_KEY = "snowman-threw";
+const SPLAT =
+  `<path d="M0,-32C9,-38 17,-28 24,-23C33,-22 29,-9 33,0C39,8 27,15 24,24C19,34 9,27 0,33C-9,38 -15,27 -24,23C-34,20 -28,9 -32,0C-37,-9 -27,-16 -22,-23C-17,-32 -8,-27 0,-32Z"/>` +
+  `<circle cx="41" cy="-14" r="4"/><circle cx="-39" cy="19" r="5"/><circle cx="11" cy="43" r="3.5"/><circle cx="-21" cy="-40" r="3"/>`;
 const SNOW_BELOW = 1; // the snow starts just under the edge, on its border
 const HIT = 28;
 const NS = "http://www.w3.org/2000/svg";
@@ -426,7 +431,6 @@ export function startSnow(): () => void {
           if (got > 10) puff(x, top - 4, 5, vx, 0);
           continue;
         }
-        learned();
         const ahead = balls.find(
           (b) => b.mode === "resting" && b.ledge === l && Math.abs(b.x - x) < b.r + 18,
         );
@@ -548,6 +552,9 @@ export function startSnow(): () => void {
       if (b.on) {
         b.x = b.on.x;
         b.y = b.on.y - b.on.r - b.r * 0.82;
+        // The ball under it was pushed along: never leave a head under words.
+        if (!isClear(b.x, b.y, b.r)) letFall(b);
+        return;
       }
       if (!l) return;
       // Follow the ledge if the page re-flowed, and keep rolling to a stop.
@@ -615,7 +622,7 @@ export function startSnow(): () => void {
     return {
       x: Math.random() * vw,
       y: anywhere ? Math.random() * vh : -6,
-      r: 0.8 + near * 1.8,
+      r: 1.1 + near * 2.1,
       v: 22 + near * 40,
       phase: Math.random() * 6.3,
       lands: near > 0.35,
@@ -656,47 +663,143 @@ export function startSnow(): () => void {
     });
   }
 
-  /**
-   * Nothing says the snow can be played with, so once per visit, when the
-   * first button has some snow, a small ball rolls a little way along it by
-   * itself. Anyone who has already moved some snow doesn't need showing.
-   */
-  let hinted = false;
+  // ── The snowman ───────────────────────────────────────────────────────
+  // Stands beside the buttons (components/snowman.tsx). Tap him and he throws a
+  // snowball at the next thing marked `data-throw`. It adds to the snow on a
+  // ledge; on words it sticks behind them, then slides off. Under reduced motion
+  // the splat just shows and goes,
+  // on a ledge as well.
+
+  type Shot = {
+    x0: number; y0: number; x1: number; y1: number; // from his hand to the target
+    up: number; // how high it arcs
+    age: number;
+    time: number;
+    el: HTMLElement;
+    hit: HTMLElement;
+    ledge?: Ledge;
+  };
+  let shots: Shot[] = [];
+  const man = document.querySelector<HTMLElement>(".snowman");
+  let turn = 0;
+  let threw = false;
   try {
-    hinted = sessionStorage.getItem(HINTED_KEY) !== null;
+    threw = sessionStorage.getItem(THREW_KEY) !== null;
   } catch {
-    /* storage blocked: it shows once per page load */
+    /* storage blocked: he shows it once per page load */
   }
-  function learned() {
-    if (hinted) return;
-    hinted = true;
+
+  /** Winds up: leans back, then swings through (degrees). */
+  function swing(part: string, back: number, through: number) {
+    man?.querySelector(part)?.animate(
+      [0, back, through, 0].map((d, i) => ({ transform: `rotate(${d}deg)`, offset: [0, 0.25, 0.5, 1][i] })),
+      { duration: 450, easing: "ease-out" },
+    );
+  }
+
+  function toss() {
+    if (!man) return;
+    threw = true;
     try {
-      sessionStorage.setItem(HINTED_KEY, "1");
+      sessionStorage.setItem(THREW_KEY, "1");
     } catch {
       /* as above */
     }
+    // Only at what can be seen: below the sticky header, above the fold.
+    const targets = [...document.querySelectorAll<HTMLElement>("[data-throw]")].filter((e) => {
+      const r = e.getBoundingClientRect();
+      return r.width > 0 && r.top > 70 && r.bottom < vh + 40;
+    });
+    if (!targets.length) return;
+    const hit = targets[turn++ % targets.length];
+    const ledge = ledges.find((l) => l.el === hit);
+    const range = document.createRange();
+    range.selectNodeContents(hit);
+    // A headline is several lines, each its own width: aim at one of them.
+    const lines = ledge ? [] : [...range.getClientRects()].filter((r) => r.width > 30);
+    const r = lines[Math.floor(Math.random() * lines.length)] ?? hit.getBoundingClientRect();
+    const hand = man.querySelector(".sm-throw")!.getBoundingClientRect();
+    const x0 = hand.left + 4 + window.scrollX;
+    const y0 = hand.top + window.scrollY;
+    const x1 = r.left + r.width * (0.2 + Math.random() * 0.6) + window.scrollX;
+    const y1 = ledge ? ledge.top + 2 : r.top + r.height * (0.35 + Math.random() * 0.3) + window.scrollY;
+    const far = Math.hypot(x1 - x0, y1 - y0);
+    const el = document.createElement("div");
+    el.className = "snow-shot";
+    const shot = { x0, y0, x1, y1, up: 40 + far * 0.16, age: -0.17, time: clamp(far / 900, 0.3, 0.6), el, hit, ledge };
+    if (still) return splat(shot);
+    swing(".sm-throw", 38, -70);
+    swing(".sm-top", 6, -9);
+    shots.push(shot);
   }
-  function hint(sy: number) {
-    if (hinted) return;
-    const l = ledges.find(
-      (o) => o.shown && !o.wide && o.radius <= 20 && o.sent >= o.due * 0.3
-        && o.top > sy + 100 && o.top < sy + vh - 40,
+
+  function splat({ x0, x1, y1, hit, ledge }: Shot) {
+    if (!still) puff(x1, y1, 11, (x1 - x0) * 0.6, 0);
+    if (ledge) {
+      for (let k = -2; k <= 2; k++) addSnow(ledge, x1 + k * 9, 34);
+      // A pile this full barely changes, so where nothing flies it gets a splat too.
+      if (!still) return;
+      drawLedge(ledge);
+    }
+    const mark = document.createElement("div");
+    mark.className = "snow-splat";
+    mark.innerHTML = `<svg viewBox="-50 -50 100 100"><g transform="rotate(${Math.round(Math.random() * 360)})">${SPLAT}</g></svg>`;
+    Object.assign(mark.style, { left: `${x1 - 26}px`, top: `${y1 - 26}px` });
+    layer.append(mark);
+    const slide = mark.animate(
+      still
+        ? [{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
+        : [
+            { transform: "scale(0.4)", opacity: 1 },
+            { transform: "scale(1)", opacity: 1, offset: 0.03 },
+            { transform: "translateY(3px)", opacity: 1, offset: 0.6 },
+            { transform: "translateY(26px) scale(0.9, 1.15)", opacity: 0 },
+          ],
+      { duration: 3600, easing: "ease-in" },
     );
-    if (!l) return;
-    learned();
-    const x = l.left + l.width * 0.2;
-    const b = makeBall(x, l.top, Math.max(5, Math.sqrt((takeSnow(l, x, 8) * PACK) / Math.PI)));
-    Object.assign(b, { mode: "resting", ledge: l, vx: Math.min(l.width, 150) * 1.1 });
+    slide.onfinish = () => mark.remove();
+    if (!still) {
+      hit.animate(
+        ["none", "translate(-2px, -1px)", "translate(1px, 1px)", "none"].map((transform) => ({ transform })),
+        { duration: 160 },
+      );
+    }
+  }
+
+  function stepShots(dt: number) {
+    shots = shots.filter((p) => {
+      p.age += dt;
+      if (p.age < 0) return true; // still winding up
+      if (!p.el.isConnected) layer.append(p.el);
+      const k = Math.min(1, p.age / p.time);
+      const x = p.x0 + (p.x1 - p.x0) * k;
+      const y = p.y0 + (p.y1 - p.y0) * k - 4 * p.up * k * (1 - k);
+      p.el.style.transform = `translate(${x - 7.5}px, ${y - 7.5}px)`;
+      if (k < 1) return true;
+      p.el.remove();
+      splat(p);
+      return false;
+    });
+  }
+
+  /** Nothing says he throws, so once per visit he does it by himself. */
+  function showOff() {
+    if (threw || snowed < SHOW_AFTER || !man) return;
+    const r = man.getBoundingClientRect();
+    if (r.top > 0 && r.bottom < vh) toss();
   }
 
   let lastScroll = window.scrollY;
+  let snowed = 0; // seconds it has been snowing
   let colour = "";
 
   function stepSky(t: number, dt: number) {
     if (!ctx) return;
-    const want = Math.round(clamp((vw * vh) / 11000, 30, 110));
+    snowed += dt;
+    // Full snowfall while the page is being covered, then only a few flakes.
+    const ease = 1 - 0.65 * clamp((snowed - EASES_AFTER) / 20, 0, 1);
+    const want = Math.round(clamp((vw * vh) / 9000, 58, 130) * ease);
     while (flakes.length < want) flakes.push(newFlake(true));
-    flakes.length = want;
     const sy = window.scrollY;
     const scrolled = sy - lastScroll;
     lastScroll = sy;
@@ -714,7 +817,7 @@ export function startSnow(): () => void {
     if (tick % 30 === 1) colour = getComputedStyle(canvas).color; // follows the theme
     ctx.fillStyle = colour;
     ctx.beginPath();
-    for (const p of flakes) {
+    for (const p of [...flakes]) {
       // Nearer flakes move more with the page, which gives it some depth.
       p.y -= scrolled * (p.r / 4);
       if (p.y < -20 || p.y > vh + 20) p.y = Math.random() * vh; // a long jump: spread them out again
@@ -739,12 +842,18 @@ export function startSnow(): () => void {
           break;
         }
       }
-      if (landed || p.y > vh + 6) { Object.assign(p, newFlake(false)); continue; }
+      if (landed || p.y > vh + 6) {
+        // More than it wants now: this one was the last of its line.
+        if (flakes.length > want) flakes.splice(flakes.indexOf(p), 1);
+        else Object.assign(p, newFlake(false));
+        continue;
+      }
       ctx.moveTo(p.x + p.r, p.y);
       ctx.arc(p.x, p.y, p.r, 0, 6.3);
     }
     gather(dt, sy);
-    hint(sy);
+    showOff();
+    stepShots(dt);
     for (const p of sent) {
       const r = p.r * Math.min(1, p.age * 3); // eases in, rather than appearing
       ctx.moveTo(p.x + r, p.y - sy);
@@ -810,6 +919,7 @@ export function startSnow(): () => void {
   }
 
   relayout();
+  man?.addEventListener("click", toss);
   const ro = new ResizeObserver(relayout);
   ro.observe(document.body);
   window.addEventListener("resize", relayout);
@@ -834,6 +944,7 @@ export function startSnow(): () => void {
     window.removeEventListener("pointerup", release);
     window.removeEventListener("pointercancel", release);
     document.removeEventListener("visibilitychange", visibility);
+    man?.removeEventListener("click", toss);
     root.removeAttribute("data-snowing");
     root.removeAttribute("data-snow-held");
     layer.remove();

@@ -2,7 +2,8 @@
 // every road on the map, plays every project card, scrolls to the mountain and
 // taps both people on it. Checks that the pictures draw, move, and stop when
 // asked, even before they load, and that a tap never restarts the snowboarder's
-// run (ADR-0019, ADR-0020). Run against a production server:
+// run (ADR-0019, ADR-0020). Also that winter's snow falls, settles and
+// moves under a finger, and the snowman throws (ADR-0016, ADR-0022). Run against a production server:
 //
 //   npm run build && npm start &
 //   node scripts/safari-check.mjs          # BASE_URL=http://localhost:3000
@@ -24,6 +25,19 @@ await mkdir(OUT_DIR, { recursive: true });
 const browser = await playwright[process.env.ENGINE ?? "webkit"].launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
 });
+
+// Holds still for most of a second, in the end. A slow machine draws few frames,
+// so an opening that plays even when paused can take it many seconds.
+async function holdsStill(page, look) {
+  for (let same = 0, last = await look(), end = Date.now() + 20_000; Date.now() < end; ) {
+    await page.waitForTimeout(400);
+    const now = await look();
+    same = now === last ? same + 1 : 0;
+    if (same === 2) return true;
+    last = now;
+  }
+  return false;
+}
 
 async function check(device, colorScheme, reducedMotion) {
   const name = `${device.replace(/\W+/g, "-")}-${colorScheme}`.toLowerCase();
@@ -92,8 +106,7 @@ async function check(device, colorScheme, reducedMotion) {
   assert.equal(await moves(`${MOUNTAIN} canvas`), !still, still ? "the mountain moves under reduced motion" : "the mountain doesn't move");
   if (!still) {
     await page.locator(`${MOUNTAIN} button[aria-label*=motion]`).tap();
-    await page.waitForTimeout(200);
-    assert.equal(await moves(`${MOUNTAIN} canvas`), false, "the mountain moves after a pause");
+    assert.ok(await holdsStill(page, () => picture(`${MOUNTAIN} canvas`)), "the mountain moves after a pause");
   }
   assert.deepEqual(errors, []);
   await context.close();
@@ -132,9 +145,8 @@ async function checkEarlyTaps() {
       for (let i = 3; i < data.length; i += 4) sum += data[i];
       return sum;
     });
+  assert.ok(await holdsStill(page, look), "a pause before the cars load is forgotten");
   const dimmed = await look();
-  await page.waitForTimeout(400);
-  assert.equal(await look(), dimmed, "a pause before the cars load is forgotten");
   await sign.tap();
   await page.waitForTimeout(200);
   assert.ok(dimmed < (await look()) * 0.7, "a road picked before the cars load is forgotten");
@@ -229,13 +241,22 @@ async function checkMountainTaps() {
     await settled("after_");
     return page.locator(`${MOUNTAIN} canvas`).evaluate((canvas) => {
       const edge = canvas.parentElement.querySelector("button[aria-label*=slip]").offsetWidth * (canvas.width / canvas.clientWidth);
-      const out = { wiped: 0, laid: 0, rope: 0 };
+      const out = { wiped: 0, laid: 0, fell: 0 };
+      // Where the climber was and is now: the middle of what went and what came.
+      const went = { n: 0, y: 0 };
+      const came = { n: 0, y: 0 };
       window.after_.forEach((a, k) => {
         const b = window.before_[k];
-        if (k % canvas.width < edge) out.rope += Math.abs(a - b);
-        else if (b > a) out.wiped++;
+        if (k % canvas.width < edge) {
+          if (a === b) return;
+          const side = b > a ? went : came;
+          side.n++;
+          side.y += Math.floor(k / canvas.width);
+        } else if (b > a) out.wiped++;
         else if (a > b) out.laid++;
       });
+      const scale = canvas.height / canvas.clientHeight;
+      out.fell = Math.round((came.y / came.n - went.y / went.n) / scale) || 0;
       return out;
     });
   };
@@ -247,12 +268,118 @@ async function checkMountainTaps() {
   assert.ok(riding.laid, `the snowboarder didn't move, so this checks nothing: ${seen}`);
   assert.ok(jump.wiped < riding.laid / 2 && slip.wiped < riding.laid * 3, `a tap restarted the run: ${seen}`);
   assert.ok(jump.laid < riding.laid * 0.6, `tapping the snowboarder doesn't make them jump: ${seen}`);
-  assert.ok(slip.rope > riding.rope * 1.4, `tapping the climber doesn't make them slip: ${seen}`);
+  // Left alone they climb about 10px in this time; a slip drops them about 35px.
+  assert.ok(riding.fell < 0 && slip.fell > 15, `tapping the climber doesn't make them slip: ${seen}`);
   await context.close();
   console.log("ok taps on the mountain");
 }
 
+// Snow at iPhone size (ADR-0016, ADR-0022): it falls, it builds up on the first button,
+// a swipe along that button rolls it up, and the snowman throws when tapped.
+async function checkSnow() {
+  const context = await browser.newContext({ ...playwright.devices["iPhone 15"], colorScheme: "light" });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  // The snowman throws when tapped, not by himself.
+  await page.addInitScript(() => sessionStorage.setItem("snowman-threw", "1"));
+  await page.goto(`${BASE_URL}/?holiday=winter`, { waitUntil: "load" });
+  await page.waitForSelector(".snow-sky", { state: "attached" });
+  const flakes = () =>
+    page.locator(".snow-sky").evaluate((canvas) => {
+      const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+      let drawn = 0;
+      let where = 0;
+      for (let i = 3; i < data.length; i += 4) if (data[i]) { drawn++; where = (where * 31 + i) | 0; }
+      return { drawn, where };
+    });
+  const start = Date.now();
+  let before = await flakes();
+  while (before.drawn <= 100 && Date.now() - start < 20_000) {
+    await page.waitForTimeout(250);
+    before = await flakes();
+  }
+  assert.ok(before.drawn > 100, `no snow is falling on a phone: ${before.drawn} pixels, errors: ${errors}`);
+  const took = Date.now() - start;
+  let after = before;
+  while (after.where === before.where && Date.now() - start < 20_000) {
+    await page.waitForTimeout(250);
+    after = await flakes();
+  }
+  assert.notEqual(before.where, after.where, "the snow hangs still on a phone");
+  const moved = Date.now() - start;
+  // For the log: frames in two seconds, with the snow and with it turned off. CI has no
+  // graphics chip, so a full screen of snow costs far more there than on a phone.
+  const frames = () =>
+    page.evaluate(async () => {
+      const from = performance.now();
+      let n = 0;
+      while (performance.now() - from < 2000) {
+        await new Promise(requestAnimationFrame);
+        n++;
+      }
+      return n;
+    });
+  await page.waitForTimeout(3000);
+  const snowing = await frames();
+  await page.getByRole("button", { name: "Turn off the snow" }).tap();
+  await page.locator(".snow-sky").waitFor({ state: "detached" });
+  const bare = await frames();
+  await page.getByRole("button", { name: "Turn on the snow" }).tap();
+  await page.locator(".snow-sky").waitFor({ state: "attached" });
+
+  // Settled snow is one outline per ledge: the photo, then the buttons.
+  await page.waitForFunction(() => document.querySelectorAll(".snow-crest")[1]?.getTotalLength() > 60, null, { timeout: 30_000 });
+  await page.waitForTimeout(6000);
+  // Snow along most of the first button before anyone swipes it.
+  await page.waitForFunction(
+    () => {
+      const a = document.querySelector(".hero-actions a").getBoundingClientRect();
+      return [...document.querySelectorAll(".snow-pile .snow-crest")].some((pile) => {
+        const r = pile.getBoundingClientRect();
+        return Math.abs(r.bottom - a.top) < 14 && r.left >= a.left - 2 && r.right <= a.right + 2 && r.width > a.width / 2;
+      });
+    },
+    null,
+    { timeout: 20_000 }
+  );
+  await page.screenshot({ path: `${OUT_DIR}/safari-iphone-15-snow.png` });
+  const balls = await page.locator(".hero-actions a").first().evaluate(async (a) => {
+    const count = () => document.querySelectorAll(".snow-ball").length;
+    const before = count();
+    let most = before;
+    const r = a.getBoundingClientRect();
+    const touch = (type, x) =>
+      window.dispatchEvent(new PointerEvent(type, { pointerId: 9, pointerType: "touch", clientX: x, clientY: r.top - 4, bubbles: true }));
+    touch("pointerdown", r.left + 4);
+    for (let x = r.left + 4; x < r.right - 10; x += 6) {
+      await new Promise(requestAnimationFrame);
+      touch("pointermove", x);
+      most = Math.max(most, count());
+    }
+    touch("pointerup", r.right - 10);
+    return { before, most };
+  });
+  assert.equal(balls.before, 0, "a snowball was there before anyone touched the snow");
+  assert.ok(balls.most > 0, "a swipe along the snow doesn't roll it into a ball");
+  // One tap on the snowman, one snowball that leaves its mark.
+  assert.equal(await page.locator(".snow-shot, .snow-splat").count(), 0, "the snowman threw before he was tapped");
+  await page.evaluate(() => {
+    window.__shots = 0;
+    new MutationObserver((list) => {
+      for (const m of list) for (const n of m.addedNodes) if (n.className === "snow-shot") window.__shots++;
+    }).observe(document.querySelector(".snow"), { childList: true });
+  });
+  await page.getByRole("button", { name: "Throw a snowball" }).tap();
+  await page.waitForFunction(() => window.__shots === 1, null, { timeout: 5000 });
+  await page.waitForFunction(() => !document.querySelector(".snow-shot"), null, { timeout: 5000 });
+  assert.deepEqual(errors, []);
+  await context.close();
+  console.log(`snow, iPhone 15: ok (drawn after ${took} ms, moving after ${moved} ms, ${snowing} frames in 2 s and ${bare} without it, settles, a swipe rolls it up, and the snowman throws)`);
+}
+
 const checks = [
+  checkSnow,
   checkMountainTaps,
   checkSteady,
   checkEarlyTaps,

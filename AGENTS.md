@@ -21,7 +21,7 @@ Workflow, merge and wireframe rules live in brignano/ai-tools `fleet/README.md`.
 
 ### Releases
 
-Releases are the site's visual history: a version, what the site did then, and pictures. The tag is the version, so don't bump `package.json`. Cut one with the Site release workflow, only when Anthony says "publish X" (brignano/ai-tools `releases` skill, "Site releases"). `/?holiday=` shows the home page with no holiday on it. Pushing and removing a snapshot commit makes Vercel cancel the build of the commit under it, so push the snapshot before your last real commit.
+Releases are the site's visual history: a version, what the site did then, and pictures. The tag is the version, so don't bump `package.json`. Cut one with the Site release workflow, only when Anthony says "publish X" (brignano/ai-tools `releases` skill, "Site releases"). `/?holiday=` shows the home page with no snow or holiday on it, and `/?holiday=winter` plain snow (ADR-0022). Pushing and removing a snapshot commit makes Vercel cancel the build of the commit under it, so push the snapshot before your last real commit.
 
 ### Production and logs
 
