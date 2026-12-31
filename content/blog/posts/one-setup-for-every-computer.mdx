@@ -38,8 +38,8 @@ There are more than 20 like it, for git and for jumping between folders.
 ## The same connections
 
 Claude can only use GitHub or my to-do list on a machine where that connection
-is set up. One file lists all six of mine, and the script adds each one. If a
-machine is missing something, it skips that connection and says why.
+is set up. One file lists the six that each machine needs, and the script adds
+them. If a machine is missing something, it skips that connection and says why.
 
 Keys never go in the repo. The file holds a blank for each one, and I fill
 them in once per machine.
@@ -61,12 +61,14 @@ only when it needs one.
 
 ## A rule that can't be forgotten
 
-Claude can miss a written rule, so the important ones are code. Before Claude
-sends anything to a public repo, a small program looks for keys, personal email
-addresses and phone numbers. If it finds one, nothing is sent.
+Claude can miss a written rule, so the important ones are code. When Claude
+pushes code or posts to a public repo from the command line, a small program
+first looks for keys, personal email addresses and phone numbers. If it spots
+one, nothing goes out.
 
-It can't spot everything. Nothing about a name or a private plan looks wrong to
-a program, so those are still a written rule and a review.
+It can't catch everything. It only watches the command line, and nothing about
+a name or a private plan looks wrong to a program. Those are still a written
+rule and a review.
 
 ## Keeping them the same
 
