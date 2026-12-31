@@ -398,7 +398,9 @@ async function checkHomelabEarlyTaps() {
     loaded = true;
     const stage = await page.locator("[data-stage]").boundingBox();
     const side = Math.min(stage.width, stage.height);
-    await page.touchscreen.tap(stage.x + stage.width / 2 - side * 0.12, stage.y + stage.height / 2 + side * 0.06);
+    // Photos, or for the story the spare desktop, which its first chapter has.
+    const [dx, dy] = then === "Watch it grow" ? [0.02, -0.16] : [-0.12, 0.06];
+    await page.touchscreen.tap(stage.x + stage.width / 2 + side * dx, stage.y + stage.height / 2 + side * dy);
     if (then === "scroll") await page.evaluate(() => scrollBy(0, 60));
     else await page.getByRole("button", { name: then, exact: true }).tap();
     await page.waitForTimeout(300);
