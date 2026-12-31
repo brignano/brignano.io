@@ -1,5 +1,5 @@
 // The homelab's story on /projects/homelab, oldest first. The page's slider,
-// words, 3D model, "In the box today" list and share card all read this file.
+// words, 3D model, room names and share card all read this file.
 //
 // To add a chapter, add one entry at the end of CHAPTERS. Only date, title,
 // text and call are needed. A new kind of room also needs an entry in ROOMS
@@ -19,6 +19,10 @@ export const ROOM_IDS = [
   "workshop",
 ] as const;
 export type RoomId = (typeof ROOM_IDS)[number];
+
+/** What the model can put a name on: the rooms, and the drive beside the box. */
+export const NAMED = [...ROOM_IDS, "drive"] as const;
+export type Named = (typeof NAMED)[number];
 
 export const ROOMS: Record<RoomId, { name: string; about: string }> = {
   health: {
@@ -59,8 +63,8 @@ export interface Chapter extends Words {
   /** Rooms that move in or out. */
   add?: RoomId[];
   remove?: RoomId[];
-  /** The room the model leans toward. */
-  focus?: RoomId;
+  /** What the model goes in close on: a room, or one side of the box. */
+  focus?: RoomId | "left" | "right";
   /** "drive" stays from then on; "phone" and "parcel" are for this chapter. */
   show?: "drive" | "phone" | "parcel";
   /** The power goes out. These rooms stay dark when it comes back, which is
@@ -75,6 +79,7 @@ export const CHAPTERS: Chapter[] = [
     text: "I wiped a small PC and made it my own server. By the end of the weekend it watched its own health, had a spare Linux desktop and ran a small AI model.",
     call: "There’s only 16 GB of memory, so I had every part share it instead of reserving a slice each.",
     add: ["health", "desktop", "ai"],
+    focus: "right",
   },
   {
     date: "2026-08-23",
@@ -90,7 +95,7 @@ export const CHAPTERS: Chapter[] = [
     call: "Big files got their own drive beside the box. The graphics chip already inside does the video work.",
     add: ["movies", "house"],
     show: "drive",
-    focus: "movies",
+    focus: "left",
   },
   {
     date: "2026-10-31",
@@ -113,7 +118,7 @@ export const CHAPTERS: Chapter[] = [
     text: "It’s 12:25 AM and everything stops. August’s fix does its job: the box goes quiet, and I get a message.",
     outage: {
       dark: ["movies", "photos"],
-      button: "Power it back on",
+      button: "Power on",
       after: {
         title: "Two rooms stay dark",
         text: "Movies and photos keep their files on the drive beside the box, and it wakes up slower. They looked too early, found nothing and gave up.",
@@ -127,7 +132,6 @@ export const CHAPTERS: Chapter[] = [
     text: "The AI model from the first weekend sat in memory all day, and I’d stopped using it. So it went.",
     call: "Anything I stop using gives its space back.",
     remove: ["ai"],
-    focus: "workshop",
   },
   {
     date: "2026-12-13",
