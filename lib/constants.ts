@@ -552,13 +552,16 @@ export const projects: Project[] = [
     title: "AI Tools",
     description:
       "One source of truth for my AI-agent setup — context, slash commands, output styles, permissions and MCP servers — symlinked into place by an installer so every machine I work on behaves the same way.",
-    blurb: "One setup for my AI coding agents, installed the same way on every machine.",
+    blurb: "One script sets up any computer I use: the same shortcuts, the same AI connections and the same rules for how I work.",
     meta: "Agent setup",
     mark: "olive",
     tech: ["Shell", "PowerShell", "Claude Code", "MCP"],
     status: "live",
     kind: "practice",
-    links: [{ label: "Source", url: "https://github.com/brignano/ai-tools" }],
+    links: [
+      { label: "Read how it works", url: "/notes/one-setup-for-every-computer" },
+      { label: "Source", url: "https://github.com/brignano/ai-tools" },
+    ],
   },
   {
     slug: "homelab",

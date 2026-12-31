@@ -1,0 +1,89 @@
+---
+title: "Every computer I use works the same"
+description: "One script gives my Mac, my PC and any new machine the same shortcuts, AI connections and rules. Here's what's in it, with pieces you can copy."
+date: 2026-12-30
+tags: ["ai-agents", "claude-code", "developer-experience"]
+published: true
+---
+
+I write code on a Mac and a Windows PC, with Claude helping on both. A tool
+set up on one doesn't show up on the other. Neither does anything I've taught
+Claude.
+
+So the setup lives in one public repo, [ai-tools](https://github.com/brignano/ai-tools),
+and a script puts it on each machine:
+
+```bash
+git clone https://github.com/brignano/ai-tools ~/.ai-tools
+~/.ai-tools/install.sh
+```
+
+Windows has its own version of the script. Here's what they install.
+
+## The same shortcuts
+
+I type `gst` to see what I've changed. Macs and Windows PCs define shortcuts
+differently, so each one is written twice, under the same name:
+
+```bash
+# Mac
+alias gst='git status'
+
+# Windows
+function gst { git status @args }
+```
+
+There are more than 20 like it, for git and for jumping between folders.
+
+## The same connections
+
+Claude can only use GitHub or my to-do list on a machine where that connection
+is set up. One file lists the six that each machine needs, and the script adds
+them. If a machine is missing something, it skips that connection and says why.
+
+Keys never go in the repo. The file holds a blank for each one, and I fill
+them in once per machine.
+
+## The same rules
+
+Claude starts each session without knowing how I work. When I correct it on
+something that will come up again, that becomes a short note, and every session
+starts by reading them. There are 31 so far. Three real ones:
+
+> Products are built to cost $0 a month until they earn revenue.
+
+> EXIF and GPS data is stripped from personal photos before they are published.
+
+> Anthony prefers short, concrete steps when something is his to do.
+
+Longer jobs, like cutting a release, get a step-by-step guide that Claude opens
+only when it needs one.
+
+## A rule that can't be forgotten
+
+Claude can miss a written rule, so the important ones are code. When Claude
+pushes code or posts to a public repo from the command line, a small program
+first looks for keys, personal email addresses and phone numbers. If it spots
+one, nothing goes out.
+
+It can't catch everything. It only watches the command line, and nothing about
+a name or a private plan looks wrong to a program. Those are still a written
+rule and a review.
+
+## Keeping them the same
+
+When I change something, I run one command on each machine:
+
+```bash
+ai-refresh
+```
+
+It downloads the latest version and runs the script again. Claude's cloud
+sessions fetch the latest rules on their own.
+
+## If you want to try it
+
+Start with the rules. Next time you correct your AI, write the correction in a
+file it reads every time. The [notes](https://github.com/brignano/ai-tools/tree/main/memory)
+and the [script](https://github.com/brignano/ai-tools/blob/main/install.sh) are
+there to copy.
