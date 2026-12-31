@@ -81,16 +81,17 @@
 }
 .row b { font-size: 0.9375rem; font-weight: 500; color: var(--ink); }
 .row small { margin-left: auto; font-size: 0.8125rem; color: var(--slate); }
+/* Guidebook's own marker, so it takes Guidebook's violet, not this site's blue. */
 .ring {
-  position: absolute; pointer-events: none; border: 2px solid var(--action-ink); border-radius: calc(var(--radius-control) + 4px);
+  position: absolute; pointer-events: none; border: 2px solid var(--mark-violet); border-radius: calc(var(--radius-control) + 4px);
   transition: left 0.45s var(--ease), top 0.45s var(--ease), width 0.45s var(--ease), height 0.45s var(--ease);
 }
 /* Three pulses, then still: nothing here has a pause button. */
-.ring::after { content: ""; position: absolute; inset: -2px; border: 2px solid var(--action-ink); border-radius: inherit; animation: pulse 1.6s 3 ease-out both; }
+.ring::after { content: ""; position: absolute; inset: -2px; border: 2px solid var(--mark-violet); border-radius: inherit; animation: pulse 1.6s 3 ease-out both; }
 @keyframes pulse { to { inset: -10px; opacity: 0; } }
 .ring span {
   position: absolute; top: 50%; translate: 0 -50%; right: calc(100% + 0.625rem); padding: 0.125rem 0.625rem; white-space: nowrap;
-  border-radius: var(--radius-sm); background: var(--action); color: var(--on-action); font-size: 0.8125rem; font-weight: 600;
+  border-radius: var(--radius-sm); background: var(--mark-violet-fill); color: var(--on-mark); font-size: 0.8125rem; font-weight: 600;
 }
 .ring[data-row] span { right: 0.75rem; }
 
