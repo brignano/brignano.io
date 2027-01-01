@@ -46,7 +46,19 @@ export default function Projects() {
             Projects
           </h1>
           <p className="text-ink-soft text-lg">
-            {PROJECTS_LEAD} Open any one for the details.
+            {PROJECTS_LEAD} Open any one for the details, or{" "}
+            <a
+              href="https://architecture.brignano.io"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-interactive-ink underline underline-offset-4"
+            >
+              see how some of them work, one picture each
+              <span aria-hidden="true" className="ml-1">
+                ↗
+              </span>
+            </a>
+            .
           </p>
         </header>
 
