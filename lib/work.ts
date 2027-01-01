@@ -85,7 +85,7 @@ export const caseStudies: CaseStudy[] = [
         heading: "Where it is going",
         paragraphs: [
           "This section is plans, not results. The remote build server is in progress: the same build command with a --remote flag will run on platform compute instead of the laptop, and on every push and pull request for real-time feedback and analysis.",
-          "That is the path off the seven pipeline tools. With builds on platform compute and policy already in configuration, pipelines consolidate onto one platform with OPA controls built in. The Checkmarx One migration is the kind of change that would then be a reconfiguration in the CLI, applied once, rather than a campaign across tools and teams. The 100,000+ pipelines the platform supports today are the population this is designed for; none of it is claimed until it lands.",
+          "That is the path off the seven pipeline tools. With builds on platform compute and policy already in configuration, pipelines consolidate onto one platform with OPA controls built in. The Checkmarx One migration is the kind of change that would then be a reconfiguration in the CLI, applied once, rather than a campaign across tools and teams. The 95,000+ pipelines the platform supports today are the population this is designed for; none of it is claimed until it lands.",
         ],
       },
       {
@@ -233,7 +233,7 @@ export const caseStudies: CaseStudy[] = [
         heading: "The hard part was everything plugged in",
         paragraphs: [
           "More than fifty integrations pointed at the old server: Jenkins, Harness, Terraform, AWS, Azure DevOps, security scanning and our own release gate among them. Each had to work with both the server and the cloud until the last wave landed. I designed those changes, agreed them with the teams that owned the tools, and my engineers built them ahead of time.",
-          "We didn't know about all fifty on day one. Usage reports kept turning up pipelines nobody had listed, and there were a lot of them. When we asked, people told us they didn't use that one, that it was old, that it didn't work anymore. We tracked them all in a spreadsheet, updated by hand every day. That is why we built ATLAS. Today the company has more than 100,000 pipelines in total.",
+          "We didn't know about all fifty on day one. Usage reports kept turning up pipelines nobody had listed, and there were a lot of them. When we asked, people told us they didn't use that one, that it was old, that it didn't work anymore. We tracked them all in a spreadsheet, updated by hand every day. That is why we built ATLAS. Today the company has 95,000+ pipelines in total.",
         ],
         link: { text: "ATLAS", slug: "atlas-developer-platform" },
       },

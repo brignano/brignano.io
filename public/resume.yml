@@ -17,7 +17,7 @@ experience:
     summary: |
       Principal engineer in The Hartford's platform engineering organization. I continue to lead ATLAS, the internal developer platform for 4,000+ engineers, as one centralized experience for developers: the platform, its CLI tooling and desktop application, and the supporting tooling such as platform health.
     highlights:
-      - Technical lead on ATLAS, the developer platform behind 4,000+ engineers, 13,000+ repositories, and 100,000+ pipelines
+      - Technical lead on ATLAS, the developer platform behind 4,000+ engineers, 13,000+ repositories, and 95,000+ pipelines
       - Consolidating build tooling into ATLAS as one unified build platform, including Terraform and Ansible
       - Lead artifact traceability — artifacts traced through deployments to vulnerabilities, SBOMs, and CBOMs
       - Lead delivery of the CEO-sponsored self-service onboarding initiative — a new machine building in hours
@@ -39,7 +39,7 @@ experience:
     summary: |
       Technical Lead for The Hartford's enterprise developer platform and developer experience strategy — the single pane of glass for 4,000+ engineers today, rolling out toward the full 8,000-engineer organization — owning the architecture and evolution of CI/CD, DevOps intelligence, internal developer tooling, and AI-native delivery patterns across the 13,000+ repositories the platform tracks.
     highlights:
-      - Technical lead on ATLAS, the developer platform behind 4,000+ engineers, 13,000+ repositories, and 100,000+ pipelines, leading delivery for 6–8 engineers (10–12 during the GitHub migration)
+      - Technical lead on ATLAS, the developer platform behind 4,000+ engineers, 13,000+ repositories, and 95,000+ pipelines, leading delivery for 6–8 engineers (10–12 during the GitHub migration)
       - Designed, launched, and delivered ATLAS Desktop (Electron, TypeScript), bridging browser, CLI, and IDE so a button on the site runs a native command — now on 2,000+ devices; the unified surface reached 1,000+ engineers in 90 days
       - Designed and led the GitHub Enterprise Server to Cloud migration — 10,000+ repositories in under 12 months — with zero downtime, personally designing changes to 52 integration points and retiring the self-hosted server and its costs
       - Made the platform AI-native with MCP servers and a catalog of 140+ vetted skills, servers, and agents that operate enterprise CI/CD safely, and moved tool-version and scan rules into OPA policy
