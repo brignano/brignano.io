@@ -53,7 +53,7 @@ export default function Projects() {
               rel="noopener noreferrer"
               className="text-interactive-ink underline underline-offset-4"
             >
-              see how each one works in one picture
+              see how some of them work, one picture each
               <span aria-hidden="true" className="ml-1">
                 ↗
               </span>
