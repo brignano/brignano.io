@@ -51,7 +51,7 @@ export default function Projects() {
               href="https://architecture.brignano.io"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-interactive-ink hover:underline underline-offset-4"
+              className="text-interactive-ink underline underline-offset-4"
             >
               see how each one works in one picture
               <span aria-hidden="true" className="ml-1">
