@@ -84,9 +84,9 @@ const structuredData = {
   ],
 };
 
-const isProduction =
-  process.env.VERCEL_ENV === "production" ||
-  process.env.NODE_ENV === "production";
+// Not NODE_ENV: Vercel sets that to "production" for previews too, and their
+// visits would be counted with the real site's.
+const isProduction = process.env.VERCEL_ENV === "production";
 
 export default function RootLayout({
   children,
